@@ -37,6 +37,13 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/artifacts/";
           },
+        },{id: "nav-explainers",
+          title: "Explainers",
+          description: "Interactive visual guides to research papers.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/explainers/";
+          },
         },{id: "nav-cmu-online",
           title: "CMU Online",
           description: "Publicly Accessible CMU Courses",
