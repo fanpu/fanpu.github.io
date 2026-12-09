@@ -275,7 +275,7 @@ $$v_{t,k}=\operatorname{clip}\!\Big(\underbrace{(1-\lambda)\,v_{t-1,k}+\lambda\,
 <div class="read" id="dyOut"></div>
 </div>
 
-<p>Two things in the toy are worth noticing. First, the three lines reproduce the shape of the poster's Figure 1. The state machine moves in steps, the history average barely notices the theft, and equation 2 drops fast and recovers gradually.</p>
+<p>Two things in the toy stand out. First, the three lines reproduce the shape of the poster's Figure 1. The state machine moves in steps, the history average barely notices the theft, and equation 2 drops fast and recovers gradually.</p>
 <p>Second, the rude remark shows a limit. The poster says the engine "dampens single-turn noise yet drops Trust" quickly under betrayal. Any smoothing filter does shrink a one-turn blip compared with a sustained shift. But on the first turn the filter cannot know which one it is seeing. If a remark and a theft both arrive as $\delta=-1$, trust drops by $0.45$ either way. And momentum makes the blip worse. One turn after the remark trust is $0.33$ with momentum and $0.46$ without. So telling noise from betrayal rests on the event parser giving the remark a milder $\delta$, and the poster does not describe the parser.</p>
 
 <details><summary>Is this hysteresis? And when does momentum overshoot?</summary>
@@ -426,7 +426,7 @@ $$R_t=\operatorname{Refine}(R^0_t,\,N_t,\,\text{critique})\quad\text{if}\quad D(
 <tr><td>Empathy</td><td class="n">3.8</td><td class="n">3.2</td><td class="n">+0.6</td></tr>
 <tr><td>Memory use</td><td class="n">4.0</td><td class="n">3.6</td><td class="n">+0.4</td></tr>
 </table></div>
-<p>The poster gives ICC $=0.74$. ICC is the intraclass correlation, a measure of how much raters agree, where 1 is perfect agreement. A nearly uniform $+0.6$ on four different axes can also be a halo effect, where raters who like one system mark it up on everything. It also says C3 beat Self-RAG and MemGPT in this study but prints no numbers for those.</p>
+<p>The poster gives ICC $=0.74$. ICC is the intraclass correlation, a measure of how much raters agree, where 1 is perfect agreement. A nearly uniform $+0.6$ on four different axes can also be a halo effect, where raters who like one system mark it up on everything. The poster also says C3 beat Self-RAG and MemGPT in this study, but it prints no numbers for those.</p>
 <p class="take">On the author's benchmark C3 leads every baseline on every judge, and the largest gain and all of the token saving arrive at the memory rewriting step.</p>
 
 <h2 id="sec11">11. Wrapping up</h2>
@@ -483,7 +483,7 @@ $$R_t=\operatorname{Refine}(R^0_t,\,N_t,\,\text{critique})\quad\text{if}\quad D(
 <li><b>Mood and memory.</b> Psychology has studied both halves of C3. State-dependent retrieval is the idea that a memory is easier to recall in the mood it was stored in, which is what the align term rewards (Bower 1981 is the classic reference, and the effect has replicated unevenly). Mood-congruent interpretation is the tendency to read events in line with the current mood, which is what the state lens does on purpose. Cognitive reappraisal (studied by Gross) is the related skill of reinterpreting an event to change how you feel, so it runs in the opposite direction.</li>
 <li><b>Appraisal models in game AI.</b> The OCC model (Ortony, Clore and Collins 1988) derives emotions from how an agent appraises events against its goals. It is the classical, pre-LLM way to get from "theft" to "anger", and it is one candidate for what the event parser is doing.</li>
 <li><b>Second-order filters.</b> Equation 2 is the heavy-ball method from optimization (Polyak 1964) and, in signal-processing terms, a two-pole filter. Its response to a step input, including overshoot, is textbook control theory. A Schmitt trigger is the standard example of true hysteresis.</li>
-<li><b>Steering inside the model.</b> Another way to hold a persona is to push the model's internal activations along a "persona" direction. A December 2026 preprint, "Persona Lives in the Window" (Han), reports that such pushes fade within a turn while text written into the context carries the persona forward. If that holds, it supports C3's choice to fix the text.</li>
+<li><b>Steering inside the model.</b> Another way to hold a persona is to push the model's internal activations along a "persona" direction. A December 2026 preprint, "Persona Lives in the Window" (Han), reports that such pushes fade within a turn while text written into the context carries the persona forward. If that holds, it supports C3's choice to change the text in context.</li>
 <li><b>Role-play benchmarks.</b> CharacterEval, PersonaGym and CoSER are public benchmarks for LLM role-play. The poster mentions none of them, which makes its numbers hard to compare with other work.</li>
 </ul>
 
