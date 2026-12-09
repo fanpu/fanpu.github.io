@@ -90,7 +90,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 
 <p>Weather, turbulence, and many other systems are noisy, so a useful forecast is a cloud of possible futures and not one answer. Learned surrogates today either squash that cloud to a single point, or get the cloud's shape right while moving it the wrong way, or get everything right at 20 to 100 network calls per time step.</p>
 
-<p>This paper asks whether a deterministic model, called once per step, can get both the shape of the cloud and the way mass moves inside it. The answer is yes for a specific and well-defined set of quantities, and the training loss turns out to be a short regression on three consecutive points of each recorded trajectory.</p>
+<p>This paper asks whether a deterministic model, called once per step, can get both the shape of the cloud and the way mass moves inside it. The answer is yes for a well-defined set of quantities, the time marginals and the expected values of current-like trajectory statistics. The training loss turns out to be a short regression on three consecutive points of each recorded trajectory.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -188,7 +188,7 @@ $$\partial_t\rho=-\partial_x(\rho\,u)\qquad\text{and in }d\text{ dimensions}\qqu
 $$\cv(t,x)=\cb(t,x)-\tfrac12\,\Sigma(t)\,\nabla\log\rho(t,x)\qquad\text{so that}\qquad\partial_t\rho=-\nabla\cdot(\rho\,\cv).$$
 <p>This is the general form in $d$ dimensions, with $\Sigma$ in place of $\sigma^2$. The field $\cv$ is the <span class="cv">probability current velocity</span>, and $\rho\cv$ is the probability current. The term $\nabla\log\rho$ is called the score in the diffusion-model literature.</p>
 
-<p>The consequence is the key fact of the whole paper. If you move particles with the plain ODE $\dot x=\cv(t,x)$, with no noise at all, their density evolves exactly as the density of the SDE does. This holds as long as the particles start from the same initial density $\rho(0)$.</p>
+<p>This gives the fact the whole paper rests on. If you move particles with the plain ODE $\dot x=\cv(t,x)$, with no noise at all, their density evolves exactly as the density of the SDE does. This holds as long as the particles start from the same initial density $\rho(0)$.</p>
 
 <h3>A tiny example with numbers</h3>
 <p>Take the one-dimensional version of the running example with $\gamma=1$ and $D=1$, so $\cb(x)=-x$, $\sigma^2=2$, and the stationary density is $\mathcal N(0,1)$ with $\partial_x\log\rho=-x$. At $x=1$ the drift is $-1$, pointing inward. The diffusive term is $-\tfrac12\cdot2\cdot(-1)=+1$, pointing outward. They cancel and $\cv=0$. The density is not changing and nothing circulates, so the current is zero even though every particle is in constant motion.</p>
@@ -202,7 +202,7 @@ $$\cv(x)=\underbrace{-\gamma x+\Omega Rx}_{\cb}-\tfrac12\cdot2D\cdot\underbrace{
 
 <p>Suppose all you care about is the density at each time. Then $\cv$ is not the only velocity field that works. Add to $\rho\cv$ any flux $w$ that has zero divergence, meaning it flows in closed loops and piles up nowhere. The density evolution does not change.</p>
 $$u=\cv+\frac{w}{\rho}\quad\text{with}\quad\nabla\cdot w=0\qquad\Longrightarrow\qquad-\nabla\cdot(\rho u)=-\nabla\cdot(\rho\cv)-\underbrace{\nabla\cdot w}_{0}.$$
-<p>The rotating example shows this in the most extreme way. The blob is stationary, so the field $u=0$ reproduces every snapshot perfectly. So does $\cv=\Omega Rx$, and so does a rotation at any other speed. Snapshots of a round blob cannot tell you whether it is spinning.</p>
+<p>The rotating example is the extreme case. The blob is stationary, so the field $u=0$ reproduces every snapshot perfectly. So does $\cv=\Omega Rx$, and so does a rotation at any other speed. Snapshots of a round blob cannot tell you whether it is spinning.</p>
 
 <p>The paper sorts existing surrogates by what they do with this freedom.</p>
 
@@ -257,7 +257,7 @@ $$u=\cv+\frac{w}{\rho}\quad\text{with}\quad\nabla\cdot w=0\qquad\Longrightarrow\
 <li><b>Where did they come from?</b> The average of the backward difference $\dfrac{X(t)-X(t-h)}{h}$ is something else, <span class="cbk">$\cb-\Sigma\nabla\log\rho$</span>.</li>
 </ul>
 
-<p>The second answer is surprising at first. The reason is a selection effect. Particles found at $x$ are more likely to have come from the crowded side, simply because there were more particles over there to come from. So looking backwards, the average previous position is shifted toward higher density, beyond what the drift alone explains.</p>
+<p>The second answer is surprising at first. The reason is a selection effect. Particles found at $x$ are more likely to have come from the crowded side, because there were more particles over there to come from. So looking backwards, the average previous position is shifted toward higher density, beyond what the drift alone explains.</p>
 
 <details><summary>Derivation of the backward average in one dimension</summary>
 <p>Let $x'$ be the position at time $t-h$. Bayes' rule says the probability that a particle now at $x$ came from $x'$ is proportional to how many particles were at $x'$ times the chance of stepping from $x'$ to $x$.</p>
@@ -388,13 +388,13 @@ $$J_T(\theta)=\mathbb E\Big[\frac1T\int_0^T\|v_\theta\|^2\,dt-\frac2T\int_0^Tv_\
 
 <p>The centered difference has a flaw that step 1 already hinted at. The numerator $X(t+h)-X(t-h)$ contains noise of size $\sqrt h$, and it is divided by $2h$. So one sample of $Y_h$ has noise of size $1/\sqrt h$, and its variance grows like $1/h$ as the data gets finer.</p>
 
-<p>Numbers for the running example with $D=0.35$. At $h=0.1$ the noise in each component of $Y_h$ has standard deviation about $1.8$, already larger than the typical size of a component of $\cv$, which is about $1$. At $h=0.001$ it is about $19$.</p>
+<p>Here are numbers for the running example with $D=0.35$. At $h=0.1$ the noise in each component of $Y_h$ has standard deviation about $1.8$, already larger than the typical size of a component of $\cv$, which is about $1$. At $h=0.001$ it is about $19$.</p>
 
 <p>A coarse step has the opposite problem. The centered difference is only equal to $\cv$ in the limit, and at finite $h$ it is off by an amount proportional to $h$. The paper's Proposition 5 puts both effects in one bound for the one-step loss.</p>
 $$\mathbb E\big[(\widehat J_h-J)^2\big]\;\le\;\underbrace{4C^2V^2h^2}_{\text{bias squared}}\;+\;\underbrace{\frac{6V^2d\,\sigma_{\max}}{Nh}+\frac{3V^4+6b_{\max}^2V^2}{N}}_{\text{variance}}.$$
 <p>Here $J$ is the ideal loss with the constant dropped and $\widehat J_h$ is its estimate from $N$ trajectory triples. $V$ bounds $\|v_\theta\|$. $v_h$ is the exact average centered difference at step $h$ (the left side of the limit in step 5), and $C$ is the constant in the assumption $\|v_h-\cv\|\le Ch$. $b_{\max}$ bounds the drift, $\sigma_{\max}$ bounds the largest eigenvalue of $\Sigma$, and $d$ is the dimension. The bound is for a fixed $\theta$ and for one triple per trajectory. The paper's Lemma 1 shows the $1/(Nh)$ term is not an artifact of the proof. For pure Brownian motion the error really does grow like $1/(Nh)$.</p>
 
-<p>To push both terms down to a target size $\epsilon^2$ together you need $h\sim\epsilon$ and $Nh\sim\epsilon^{-2}$, so $N\sim h^{-3}$. The paper calls this the balanced regime. Read it carefully. It says that if you want the 4 times smaller squared bias that a halved step offers, you must pay 8 times the samples. If you only want to hold the error where it was, the variance term needs $N$ to double. And finer data never forces a worse result, since you can skip points or use the chunks described below.</p>
+<p>To push both terms down to a target size $\epsilon^2$ together you need $h\sim\epsilon$ and $Nh\sim\epsilon^{-2}$, so $N\sim h^{-3}$. The paper calls this the balanced regime. It describes the cost of improving accuracy. If you want the 4 times smaller squared bias that a halved step offers, you must pay 8 times the samples. If you only want to hold the error where it was, the variance term needs $N$ to double. Finer data never forces a worse result, since you can skip points or use the chunks described below.</p>
 
 <div class="predwrap">
 <div class="pred" id="pC">
@@ -508,7 +508,7 @@ $$W_2^2\big(\hat\rho_\theta(t),\rho(t)\big)\le e^{(2L_v+1)t}\,\epsilon^2,$$
 <li><b>Figure 1's flow matching panel</b> is drawn with exact Euler-Maruyama sample paths as a stand-in, not with a trained model.</li>
 <li><b>Exponential constants.</b> Both guarantees grow like $e^{\text{const}\cdot T}$. For chaotic systems $L_v$ is large, so the bounds say little about long rollouts. The turbulence results are encouraging evidence, not a consequence of the theory.</li>
 </ul>
-<p>How much should this move your beliefs? The core mathematical point is solid and old. A deterministic flow along $\cv$ matches marginals and currents. The new and useful part is the simulation-free loss that learns it without estimating a score, plus an honest bias-variance analysis. I would treat the PDE-scale results as promising and not yet independently confirmed, since there is no public code.</p>
+<p>How much should this move your beliefs? The core mathematical point, that a deterministic flow along $\cv$ matches marginals and currents, is solid and old. The new and useful part is the simulation-free loss that learns it without estimating a score, plus an honest bias-variance analysis. I would treat the PDE-scale results as promising and not yet independently confirmed, since there is no public code.</p>
 
 <h2 id="ask">Questions to ask the authors</h2>
 <ol>
