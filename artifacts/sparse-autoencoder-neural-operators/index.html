@@ -190,7 +190,7 @@ $$\hat x[t]=\sum_{c=1}^{p}\,(D_c * z_c)[t]=\sum_{c=1}^{p}\sum_{\tau=0}^{N-1} D_c
 <p>Any list of $N$ numbers can be written as a sum of $N$ waves of different frequencies. The discrete Fourier transform (DFT) computes how much of each wave is present. Wave number $q$ completes $q$ full cycles across the grid. Small $q$ are slow, smooth waves and larger $q$ wiggle faster. (On a grid of $N$ points the fastest wave is $q=N/2$. Beyond that, wave $N-q$ is wave $q$ running the other way, so "low modes" always means small $\min(q,N-q)$.)</p>
 $$X_q=(\mathcal F x)_q=\sum_{n=0}^{N-1}x[n]\,e^{-2\pi i\,qn/N},\qquad q=0,\dots,N-1 .$$
 <p>Here $e^{i\theta}=\cos\theta+i\sin\theta$ is the standard way to carry a cosine and a sine together in one complex number, so that a single coefficient records both how big a wave is and where its peaks sit. $X_q$ is called the $q$-th Fourier coefficient or mode. The inverse transform $\mathcal F^{-1}$ rebuilds $x$ from the $X_q$.</p>
-<p>The fact that matters is the convolution theorem. Convolving two signals multiplies their Fourier coefficients, mode by mode. Here is the derivation.</p>
+<p>The fact the paper relies on is the convolution theorem. Convolving two signals multiplies their Fourier coefficients, mode by mode. The derivation takes four lines.</p>
 <div class="deriv">
 <div>$$\mathcal F(D*z)_q=\sum_t\Big(\sum_\tau D[t-\tau]\,z[\tau]\Big)e^{-2\pi i\,qt/N}$$</div><div class="why">Definition of the DFT applied to the definition of convolution.</div>
 <div>$$=\sum_\tau z[\tau]\,e^{-2\pi i\,q\tau/N}\sum_t D[t-\tau]\,e^{-2\pi i\,q(t-\tau)/N}$$</div><div class="why">Split the exponent using $t=(t-\tau)+\tau$ and move everything that depends only on $\tau$ outside the inner sum.</div>
@@ -211,7 +211,7 @@ $$\hat x=\mathcal F^{-1}\Big(\sum_{c=1}^{p}W_c\cdot\mathcal F z_c\Big),\qquad W_
 <p class="take">Stored as Fourier weights, a kernel is a short list of wave amplitudes, and applying it is a mode-by-mode multiplication.</p>
 
 <h2 id="sec5">5. Functions, grids and neural operators</h2>
-<p>The last widget hid an idea worth stating plainly. A photo at 28×28 and the same photo at 56×56 are two samplings of one underlying function of position. A model whose parameters are tied to pixels (a weight per pixel) only makes sense on the grid it was trained on. A model whose parameters describe the function can be evaluated on any grid.</p>
+<p>The last widget relied on an idea worth stating directly. A photo at 28×28 and the same photo at 56×56 are two samplings of one underlying function of position. A model whose parameters are tied to pixels (a weight per pixel) only makes sense on the grid it was trained on. A model whose parameters describe the function can be evaluated on any grid.</p>
 <p>A neural operator is a network designed the second way. It maps input functions to output functions, and its parameters do not depend on how finely the functions are sampled. Kovachki et al. (2023) give the general definition. The property is called discretization invariance. As the grid gets finer, the outputs settle toward one answer.</p>
 <p>The Fourier neural operator (FNO) of Li et al. (2021) is the best known example. Each layer takes the DFT of its input, multiplies the lowest $M$ modes by learned weights, and transforms back. Wave number $q$ means "$q$ cycles across the domain" at every resolution, so the same weights apply to a 32-point grid and a 128-point grid. FNOs were built for learning solvers of physical equations, where inputs and outputs are fields like pressure or velocity.</p>
 <p>The numbers are easy to count. A real-valued 1D kernel with $M=8$ modes is 17 real numbers (one constant plus a cosine and a sine weight for each of 8 waves) at any resolution. A vector concept for a 28×28 image is 784 numbers, and it has no meaning at 56×56, where an input has 3136.</p>
@@ -336,7 +336,7 @@ $$\mathrm{Hoyer}(v)=\frac{\sqrt N-\|v\|_1/\|v\|_2}{\sqrt N-1},$$
 
 <h2 id="sec10">10. What the resolution test measures</h2>
 <p>The last claim is discretization generalization. A model trained on 28×28 MNIST with $p=1000$ is tested on images upsampled to higher resolutions. On the poster's plot, SAE-MLP's error jumps by several orders of magnitude at 56×56 while the SAE-FNO curves rise only slightly. Those are my readings of a photo of a log-scale plot.</p>
-<p>How do you even run a vector SAE at a new resolution? The appendix says its weights are reshaped into images, bilinearly interpolated to the new size, and flattened again. That choice matters, and the toy below shows why.</p>
+<p>How do you even run a vector SAE at a new resolution? The appendix says its weights are reshaped into images, bilinearly interpolated to the new size, and flattened again. The toy below shows why that choice matters.</p>
 <div><div class="pred" id="p3"><div class="q">Pause and predict. A vector concept is stretched from 32 to 64 points by interpolation, and the input is sampled at 64 points too. The encoder computes an inner product, a sum over all points. What happens to the score?</div>
 <div class="opts"><button data-a="0">Stays about the same</button><button data-a="1">Roughly doubles</button><button data-a="2">Roughly halves</button></div><div class="fb"></div></div></div>
 <div class="fig">
