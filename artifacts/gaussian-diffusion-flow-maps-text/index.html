@@ -146,7 +146,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 <!-- STEP 1 -->
 <h2 id="sec1">1. Why go continuous <span class="src rec">reconstruction</span></h2>
 
-<p>Recall Part 1's toy language. Its sentences include "New York is big" and "Los Angeles is sunny". Masked diffusion with one step sampled each position from its own marginal and produced "New Angeles is sunny" 86% of the time. The issue is that each discrete step is <i>random</i> per position. Two positions cannot coordinate their coin flips.</p>
+<p>Recall Part 1's toy language. Its sentences include "New York is big" and "Los Angeles is sunny". Masked diffusion with one step sampled each position from its own marginal and produced an invalid sentence, such as "New Angeles is sunny", 86% of the time. The issue is that each discrete step is <i>random</i> per position. Two positions cannot coordinate their coin flips.</p>
 
 <p>Gaussian diffusion has a property discrete diffusion lacks. Its sampling can be made fully <b>deterministic</b>. You draw all the randomness once, as a noise vector at the start, and then follow a fixed path to the data. Every position moves according to the same shared state, so there are no independent coin flips to disagree. Part 1 also showed the two worlds are linked, since uniform-state diffusion is the argmax of Gaussian diffusion on one-hot vectors (Duo).</p>
 
@@ -201,9 +201,9 @@ $$I_t=(1-t)\,\xzero+t\,\xone$$
 <!-- STEP 4 -->
 <h2 id="sec4">4. ODEs from scratch. Sampling by following arrows <span class="src tut">tutorial outline</span></h2>
 
-<p>An ordinary differential equation (ODE) here is just a rule. "If you are at $x$ at time $t$, move with velocity $\bt(x)$." Written as $\tfrac{dx}{dt}=\bt(x)$. A solution is a path that obeys the rule at every instant. Given a starting point, there is exactly one such path (for well-behaved velocity fields).</p>
+<p>An ordinary differential equation (ODE) here is just a rule. "If you are at $x$ at time $t$, move with velocity $\bt(x)$." We write this as $\tfrac{dx}{dt}=\bt(x)$. A solution is a path that obeys the rule at every instant. Given a starting point, there is exactly one such path (for well-behaved velocity fields).</p>
 
-<p>Sampling is: draw $x$ at $t=0$ from $\mathcal N(0,I)$, follow the ODE to $t=1$, and read off the tokens by argmax at each position. The key fact of flow matching is that if you start with the noise distribution and follow this velocity, then at every time $t$ your points are distributed exactly like $I_t$, so at $t=1$ they are distributed like the data. I am not proving this here. The idea is that $\bt$ was defined as the average motion of the interpolant, and moving every point with the average motion moves the whole cloud the same way the interpolant's cloud moves. The monograph and flow-matching papers prove it with the continuity equation.</p>
+<p>To sample, draw $x$ at $t=0$ from $\mathcal N(0,I)$, follow the ODE to $t=1$, and read off the tokens by argmax at each position. The key fact of flow matching is that if you start with the noise distribution and follow this velocity, then at every time $t$ your points are distributed exactly like $I_t$, so at $t=1$ they are distributed like the data. I am not proving this here. The idea is that $\bt$ was defined as the average motion of the interpolant, and moving every point with the average motion moves the whole cloud the same way the interpolant's cloud moves. The monograph and flow-matching papers prove it with the continuity equation.</p>
 
 <p>Computers follow an ODE with small straight steps. <b>Euler's method</b> with $N$ steps does $x\leftarrow x+\tfrac1N\,\bt(x)$ at $t=0,\tfrac1N,\dots$. More steps track the curved path more closely. Each step costs one network call.</p>
 
