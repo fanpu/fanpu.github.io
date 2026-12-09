@@ -223,7 +223,7 @@ $$C_i=-\frac1k\sum_{j=1}^{k}\log P_i(j),\qquad C_{G}=\frac{1}{|G|}\sum_{i\in G}C
 <!-- STEP 6 -->
 <h2 id="sec6">6. A belief that updates with evidence</h2>
 <p>Papamarkou et al. (2026), with Shelmanov as last author, frame a coding agent as a detective collecting evidence. The agent holds a single number $\bel$, its belief that the current code is correct. It starts from a prior, the generator's typical pass rate on that kind of task.</p>
-<p>Each cheap check is a <b>critic</b>, such as a syntax check, the public tests, or an LLM judge. A critic is described by two numbers. How often it passes correct code, and how often it wrongly passes broken code. Their difference $\gamma_i$ measures how informative the critic is. Each critic result moves the belief by Bayes' rule.</p>
+<p>Each cheap check is a <b>critic</b>, such as a syntax check, the public tests, or an LLM judge. A critic is described by two numbers, how often it passes correct code and how often it wrongly passes broken code. Their difference $\gamma_i$ measures how informative the critic is. Each critic result moves the belief by Bayes' rule.</p>
 <p>Tiny example. The prior is 0.30. The public tests pass correct code 95% of the time and broken code 35% of the time. They pass. The new belief is $\frac{0.95\times0.30}{0.95\times0.30+0.35\times0.70}=\frac{0.285}{0.530}\approx0.54$. A pass from a weak critic moves you a little. A fail from a critic that rarely fails correct code moves you a lot.</p>
 
 <div class="fig">
@@ -337,7 +337,7 @@ $$b'=b\,(1-p_{10})+(1-b)\,p_{01}$$
 <ul>
 <li><b>Correlated critics.</b> Replace the naive-Bayes update with a learned joint model of critic outcomes and see how much the controller improves.</li>
 <li><b>Transfer of calibration.</b> Methods to estimate critic reliability on the fly in a new repository, without a labelled calibration set.</li>
-<li><b>Uncertainty for retrieval and deferral.</b> The outline names these decisions, but public evidence is thin. A careful benchmark would be valuable.</li>
+<li><b>Uncertainty for retrieval and deferral.</b> The outline names these decisions, but public evidence is thin. A careful benchmark would help.</li>
 <li><b>Training with the controller in the loop.</b> Use the belief or step-level uncertainty as a reward, so the model learns to be uncertain in useful ways.</li>
 <li><b>Model-agnostic step verifiers.</b> Heads that transfer across model versions would make ReProbe-style verification practical in production.</li>
 </ul>
