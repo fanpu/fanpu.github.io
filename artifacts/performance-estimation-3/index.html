@@ -147,7 +147,7 @@ $$\min_{\alpha}\; \ct{\tau(\alpha)} = \min_{\alpha}\;\max_{f \in \mathcal F_{\mu
 <p><span class="src-tag src-tut">tutorial</span>Replace the inner max by its dual from Part 1. The worst case becomes a min over $\ct\tau$ and $\cl\lambda$, and the design problem becomes a joint min over $(\alpha, \tau, \lambda)$. For one step and the distance metric, the dual constraint from Part 1 is</p>
 $$\begin{pmatrix} \tau - 1 + \frac{\lambda L\mu}{L-\mu} & \alpha - \frac{\lambda(\mu+L)}{2(L-\mu)} \\ \alpha - \frac{\lambda(\mu+L)}{2(L-\mu)} & \frac{\lambda}{L-\mu} - \alpha^2 \end{pmatrix} \succeq 0 .$$
 <p>It looks nonconvex because of the $-\alpha^2$ term. But a Schur complement removes it. The slides use the fact that for $C \succ 0$, $\begin{pmatrix}A & B\\ B^\top & C\end{pmatrix}\succeq 0$ exactly when $A - BC^{-1}B^\top \succeq 0$. Read backwards, the $2\times 2$ constraint above is equivalent to a $3\times 3$ matrix inequality that is linear in $(\tau,\lambda,\alpha)$, with the extra row and column $(0, -\alpha, 1)$. So for one step, optimizing the step size is a single convex SDP.</p>
-<p>The answer is the familiar one. For distance on $\mathcal F_{0.1,1}$ the slides report $\tau = 0.6694$ at $\alpha = 1.8182$, which is $2/(L+\mu)$. Part 1 showed the other surprise. For function values on smooth convex functions, the best single step is $1.5/L$, not $1/L$.</p>
+<p>The answer is the familiar one. For distance on $\mathcal F_{0.1,1}$ the slides report $\tau = 0.6694$ at $\alpha = 1.8182$, which is $2/(L+\mu)$. Part 1 also showed a less familiar result. For function values on smooth convex functions, the best single step is $1.5/L$, not $1/L$.</p>
 <div class="fig" id="f1">
 <p class="try"><span class="real">real SDP</span><b>Try this.</b> Each point is a PEP solve for one step with coefficient $\alpha$. The ring marks the minimizer, found by golden-section search. Switch the metric and watch the best step move.</p>
 <div class="ctl">
@@ -174,7 +174,7 @@ $$\begin{pmatrix} \tau - 1 + \frac{\lambda L\mu}{L-\mu} & \alpha - \frac{\lambda
 <div class="read" id="f2o"></div>
 </div>
 <p class="small">The slides report, for $L=1$ and $\mu=0.1$, a distance worst case of $0.3769$ with $\alpha_{1,0} = 1.5466$, $\alpha_{2,0}=0.2038$, $\alpha_{2,1} = 2.4961$, and a function-value worst case of $0.3554$ with $\alpha_{1,0} = 2.0095$, $\alpha_{2,0}=0.4229$, $\alpha_{2,1} = 2.0095$.</p>
-<p>Two patterns are worth noticing. The optimized methods use a long last step, longer than $2/L$, which constant-step gradient descent could never take safely. And the optimal coefficients depend on the metric. For function values they come out symmetric, the same forwards and backwards, which stays true at $n = 3$ and 4 in the slides' tables. For longer horizons the slides list distance worst cases of $0.1932$ at $n=3$ and $0.0944$ at $n=4$. The solver on this page confirms both from the listed coefficients.</p>
+<p>The optimized methods use a long last step, longer than $2/L$, which constant-step gradient descent could never take safely. The optimal coefficients also depend on the metric. For function values they come out symmetric, the same forwards and backwards, which stays true at $n = 3$ and 4 in the slides' tables. For longer horizons the slides list distance worst cases of $0.1932$ at $n=3$ and $0.0944$ at $n=4$. The solver on this page confirms both from the listed coefficients.</p>
 <p class="take">Takeaway. For a few steps, numerically optimized methods clearly beat tuned gradient descent, and their shapes, like long final steps, hint at structure.</p>
 
 <!-- ================= STEP 4 ================= -->
@@ -191,7 +191,7 @@ $$f(x_n) - f_\star \le \frac{L\|x_0 - x_\star\|^2}{2\theta_n^2}.$$
 <div class="ctl"><label>steps $n$ <input type="range" id="f3n" min="1" max="6" step="1" value="3"><span id="f3nv"></span></label></div>
 <div class="read" id="f3o"></div>
 </div>
-<p>One detail worth knowing. For $n=1$, OGM is a single gradient step of size $1.5/L$, the same best step found in Part 1 and in step 2 above.</p>
+<p>For $n=1$, OGM is a single gradient step of size $1.5/L$, the same best step found in Part 1 and in step 2 above.</p>
 <p class="take">Takeaway. OGM is what you get by solving the PEP design problem exactly for smooth convex functions. Its guarantee is about half of Nesterov's classical one.</p>
 
 <!-- ================= STEP 5 ================= -->
@@ -206,8 +206,8 @@ $$f(x_n) - f_\star \ge \frac{L\|x_0-x_\star\|^2}{2\theta_n^2},$$
 <h2 id="sec6">6. Design through idealized methods</h2>
 <p><span class="src-tag src-tut">tutorial</span>Session 3's last technique avoids the nonconvex search entirely. Start from an idealized method that is too expensive to run, the greedy method that picks the best point in the span of all gradients so far,</p>
 $$w_{k+1} \in \arg\min\{f(w) : w \in w_0 + \mathrm{span}\{\nabla f(w_0),\dots,\nabla f(w_k)\}\}.$$
-<p>Its PEP only needs the optimality conditions of each subspace search, which are orthogonality conditions like $\langle \nabla f(w_i), \nabla f(w_j)\rangle = 0$. Each comes with a dual multiplier. The key observation is that the dual proof only uses a particular weighted sum of those orthogonality conditions. So any method that satisfies just that weighted sum inherits the greedy method's worst case.</p>
-<p>For smooth convex functions, this gives three methods with the same optimal guarantee $\frac{L\|x_0-x_\star\|^2}{2\theta_n^2}$. They are the greedy method itself, OGM with an exact line search, and plain OGM with fixed steps. The last one is cheap to run. In other words, the computer found a way to drop the expensive line search without losing anything in the worst case.</p>
+<p>Its PEP only needs the optimality conditions of each subspace search, which are orthogonality conditions like $\langle \nabla f(w_i), \nabla f(w_j)\rangle = 0$. Each comes with a dual multiplier. The dual proof only uses a particular weighted sum of those orthogonality conditions. So any method that satisfies just that weighted sum inherits the greedy method's worst case.</p>
+<p>For smooth convex functions, this gives three methods with the same optimal guarantee $\frac{L\|x_0-x_\star\|^2}{2\theta_n^2}$. They are the greedy method itself, OGM with an exact line search, and plain OGM with fixed steps. The last one is cheap to run. So the computer found a way to drop the expensive line search without losing anything in the worst case.</p>
 <p class="take">Takeaway. Analyse an ideal method, read which of its properties the proof uses, then build a cheap method with just those properties.</p>
 
 <!-- ================= STEP 7 ================= -->
@@ -220,11 +220,11 @@ $$w_{k+1} \in \arg\min\{f(w) : w \in w_0 + \mathrm{span}\{\nabla f(w_0),\dots,\n
 </div>
 <p>A guess that matches six values is evidence, not a proof. Real systems close that gap with symbolic algebra or a proof assistant. Three recent ones show the range.</p>
 <ul>
-<li><b>Finding Simple Proofs for First-Order Optimization</b> (Berg Thomsen, Upadhyaya, Goujaud, Dieuleveut, Taylor; <a href="https://neurips.cc/virtual/2026/poster/153132">NeurIPS 2026 poster</a>). This is the organizers' own paper. It does not use LLMs according to its abstract. It runs a second optimization over the dual certificates to use as few inequalities as possible, through exhaustive sparsification, concave surrogates for cardinality, and structured SDPs. It recovers potential functions as intermediate lemmas for the proximal point method, and describes the result as a preprocessing step that makes machine proofs easier for humans to interpret, reuse and formalize.</li>
-<li><b>Peppy</b> (Suh, Yoon, Nguyen, Ying, Ma; <a href="https://arxiv.org/abs/2609.35762">arXiv</a>). A five-stage workflow driven by an LLM coding agent. The agent writes the PEP code, chooses sparsity patterns, guesses closed forms for the certificate, and proposes the Lyapunov structure. SymPy checks every identity. The authors report closing several conjectures from Taylor et al. (2017) about Nesterov's fast gradient method and OGM, and that all 30 of their reproduction trials produced verifiable proofs. They also note that longer proofs needed human editing to be readable.</li>
-<li><b>AutoOPT</b> (Kim, Ryu, Das Gupta; <a href="https://arxiv.org/abs/2608.07407">arXiv</a>). Numerical design with branch-and-bound PEP, then frontier LLMs for analytic forms and proofs, then Lean 4 verification, then human write-up. It reports a new method for reducing the squared gradient norm whose leading constant is about 1.35 times better than chaining OGM with its gradient-norm counterpart, and a closed form for ITEM's previously numerical coefficients.</li>
+<li><b>Finding Simple Proofs for First-Order Optimization</b> (Berg Thomsen, Upadhyaya, Goujaud, Dieuleveut and Taylor, <a href="https://neurips.cc/virtual/2026/poster/153132">NeurIPS 2026 poster</a>). This is the organizers' own paper. It does not use LLMs according to its abstract. It runs a second optimization over the dual certificates to use as few inequalities as possible, through exhaustive sparsification, concave surrogates for cardinality, and structured SDPs. It recovers potential functions as intermediate lemmas for the proximal point method, and describes the result as a preprocessing step that makes machine proofs easier for humans to interpret, reuse and formalize.</li>
+<li><b>Peppy</b> (Suh, Yoon, Nguyen, Ying and Ma, <a href="https://arxiv.org/abs/2609.35762">arXiv</a>). A five-stage workflow driven by an LLM coding agent. The agent writes the PEP code, chooses sparsity patterns, guesses closed forms for the certificate, and proposes the Lyapunov structure. SymPy checks every identity. The authors report closing several conjectures from Taylor et al. (2017) about Nesterov's fast gradient method and OGM, and that all 30 of their reproduction trials produced verifiable proofs. They also note that longer proofs needed human editing to be readable.</li>
+<li><b>AutoOPT</b> (Kim, Ryu and Das Gupta, <a href="https://arxiv.org/abs/2608.07407">arXiv</a>). Numerical design with branch-and-bound PEP, then frontier LLMs for analytic forms and proofs, then Lean 4 verification, then human write-up. It reports a new method for reducing the squared gradient norm whose leading constant is about 1.35 times better than chaining OGM with its gradient-norm counterpart, and a closed form for ITEM's previously numerical coefficients.</li>
 </ul>
-<p>The pattern is the same in all three. Numbers come from a trusted convex solver, guesses come from a model, and acceptance comes only from a checker. That division of labour is why this area is a good testbed for AI in mathematics. The ground truth is computable and the proofs are verifiable.</p>
+<p>The pattern is the same in all three. Numbers come from a trusted convex solver, guesses come from a model, and acceptance comes only from a checker. This area is a good testbed for AI in mathematics because the ground truth is computable and the proofs are verifiable.</p>
 <p class="take">Takeaway. PEPs turn "find a proof" into "fit a formula to exact numbers, then verify". That is the step being handed to LLMs, with symbolic and formal checks as the safety net.</p>
 
 <!-- ================= CLOSING ================= -->
@@ -246,7 +246,7 @@ $$w_{k+1} \in \arg\min\{f(w) : w \in w_0 + \mathrm{span}\{\nabla f(w_0),\dots,\n
 
 <h2>Questions to ask the presenters</h2>
 <ol>
-<li>Which step of the PEP workflow benefits most from LLMs today: choosing the proof template, guessing closed forms, or writing the final proof?</li>
+<li>Which step of the PEP workflow benefits most from LLMs today? Is it choosing the proof template, guessing closed forms, or writing the final proof?</li>
 <li>Can PEP-based design say anything useful for stochastic or adaptive methods, for example optimal schedules for SGD with a fixed budget?</li>
 <li>How do the long steps found by design relate to the long-step and silver step-size schedules of Grimmer and of Altschuler and Parrilo?</li>
 <li>For settings with no matching lower bound, how should we interpret a numerically optimized method? Is it likely optimal, or only locally optimal in the nonconvex design problem?</li>
