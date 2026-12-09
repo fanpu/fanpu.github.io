@@ -12,6 +12,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: LoRA as a regularizer for RL critics
+  url: /artifacts/lora-critics/
+  thumb: /assets/img/artifacts/lora-critics.webp
+  date: 2026-12-09
+  blurb: Freeze a critic's random initial weights and only train a low-rank update on top. The forward pass stays full rank, but the critic can only change in a few directions, and that seems to stop big off-policy critics from overfitting their replay buffer. Works best for large critics, and the margin over sparse critics is modest. (NeurIPS 2026)
+
 - title: Turning an MoE model into a small dense one
   url: /artifacts/moe-to-dense/
   thumb: /assets/img/artifacts/moe-to-dense.webp
