@@ -157,7 +157,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <p class="read" id="f1o"></p>
 </div>
 
-<p>Formally, a metric space is a set $X$ with a function $d : X \times X \to [0,\infty)$ such that $d(x,y)=0 \iff x=y$, $d(x,y)=d(y,x)$, and $d(x,z) \le d(x,y)+d(y,z)$. For a graph, $X = V$ and $d = d_G$. <span class="tag rec">Reconstruction</span> Weber's own early work on this (Weber, AISTATS 2020) uses a refined version of this growth rate, measured after converting the graph to a 3-regular one (every node of degree 3) so that different graphs become comparable, to decide between spaces. Roughly, tree-like growth points to hyperbolic space, lattice-like growth to Euclidean space, and cycle-like growth to spherical space.</p>
+<p>Formally, a metric space is a set $X$ with a function $d : X \times X \to [0,\infty)$ such that $d(x,y)=0 \iff x=y$, $d(x,y)=d(y,x)$, and $d(x,z) \le d(x,y)+d(y,z)$. For a graph, $X = V$ and $d = d_G$. <span class="tag rec">Reconstruction</span> Weber's own early work on this (Weber, AISTATS 2020) uses this growth rate to decide between spaces. It measures a refined version after converting the graph to a 3-regular one (every node of degree 3), so that different graphs become comparable. Roughly, tree-like growth points to hyperbolic space, lattice-like growth to Euclidean space, and cycle-like growth to spherical space.</p>
 <p class="take">Takeaway. A graph is a discrete metric space, and how fast its balls grow already tells you a lot about its shape.</p>
 
 <!-- ================= STEP 2 ================= -->
@@ -178,8 +178,8 @@ $$\mathrm{dist}(f) = \frac{\max_{u \ne v} \; d_M(f(u),f(v)) / d_G(u,v)}{\min_{u 
 
 <!-- ================= STEP 3 ================= -->
 <h2 id="sec3">3. Why trees don't fit in flat space</h2>
-<p>The plane has polynomial room. A disk of radius $R$ has area $\pi R^2$, so only about $R^2$ well-separated points fit inside it. A tree has exponential stuff. The ball of radius $r$ around the root of a $b$-ary tree holds about $b^r$ nodes, all at least 1 apart. Sooner or later something has to be squashed.</p>
-<p>Let's turn that into a bound with numbers. A binary tree of depth 10 has $n_{10} = 2047$ nodes. If they were all at least 1 apart in the plane and within $10D$ of the root's image, the area argument below gives $D \ge 2.2$. At depth 20 the same argument gives $D \ge 36$. Those are lower bounds, true for every possible flat embedding.</p>
+<p>The plane has polynomial room. A disk of radius $R$ has area $\pi R^2$, so only about $R^2$ well-separated points fit inside it. A tree has exponentially many nodes. The ball of radius $r$ around the root of a $b$-ary tree holds about $b^r$ nodes, all at least 1 apart. Sooner or later something has to be squashed.</p>
+<p>The area argument gives concrete numbers. A binary tree of depth 10 has $n_{10} = 2047$ nodes. Suppose they are all at least 1 apart in the plane and within $10D$ of the root's image. Then the derivation below gives $D \ge 2.2$. At depth 20 the same argument gives $D \ge 36$. Those are lower bounds, true for every possible flat embedding.</p>
 
 <details open><summary>Derivation of the volume bound, line by line</summary>
 <p>Rescale the embedding so that it never shrinks a distance. Then every pair satisfies $d_G(u,v) \le \lVert f(u)-f(v) \rVert \le D \, d_G(u,v)$, where $D$ is exactly the worst-case distortion.</p>
@@ -217,7 +217,7 @@ $$\mathrm{dist}(f) = \frac{\max_{u \ne v} \; d_M(f(u),f(v)) / d_G(u,v)}{\min_{u 
 <canvas id="f2c" height="230"></canvas>
 <p class="cap">Worst-case distortion against depth (log scale). The <span class="c-euc">flat</span> curve is the best layout we found, so the true flat optimum lies between it and the grey volume lower bound.</p>
 </div>
-<p class="small">The flat layouts minimise weighted stress (Kamada-Kawai weights $1/d_G^2$), which doesn't directly target worst-case distortion. Kamada-Kawai weights make nearby pairs count more than distant ones. So read the orange curve as "what a reasonable method achieves," not as the best possible. The grey bound is the theorem from step 3. Depth is capped so that $\tau \times$ depth stays at most 28, because beyond that double-precision floats can't resolve points this close to the rim. That is a real cost of hyperbolic embeddings, discussed in the critical read.</p>
+<p class="small">The flat layouts minimise weighted stress with Kamada-Kawai weights $1/d_G^2$, which make nearby pairs count more than distant ones. Stress doesn't directly target worst-case distortion, so read the orange curve as "what a reasonable method achieves," not as the best possible. The grey bound is the theorem from step 3. Depth is capped so that $\tau \times$ depth stays at most 28, because beyond that double-precision floats can't resolve points this close to the rim. That is a real cost of hyperbolic embeddings, discussed in the critical read.</p>
 
 <p>Formally, the Poincaré disk distance is</p>
 $$\htmlClass{k-hyp}{d_{\mathbb{H}}(x,y)} = \operatorname{arccosh}\!\left(1 + \frac{2\lVert x-y\rVert^2}{(1-\lVert x\rVert^2)(1-\lVert y\rVert^2)}\right), \qquad \lVert x \rVert, \lVert y \rVert \lt 1 .$$
@@ -250,7 +250,7 @@ $$h_v^{(\ell+1)} = \phi\Big(h_v^{(\ell)}, \; \bigoplus_{u \in N(v)} \psi\big(h_u
 <p class="read" id="f3o"></p>
 </div>
 
-<p>Formally, the 1-WL update is $c_v^{(t+1)} = \mathrm{HASH}\big(c_v^{(t)}, \{\!\{ c_u^{(t)} : u \in N(v) \}\!\}\big)$, where $\{\!\{\cdot\}\!\}$ is a multiset. The key theorem is due to Xu, Hu, Leskovec and Jegelka (2019) and Morris et al. (2019).</p>
+<p>Formally, the 1-WL update is $c_v^{(t+1)} = \mathrm{HASH}\big(c_v^{(t)}, \{\!\{ c_u^{(t)} : u \in N(v) \}\!\}\big)$, where $\{\!\{\cdot\}\!\}$ is a multiset. The main theorem is due to Xu, Hu, Leskovec and Jegelka (2019) and Morris et al. (2019).</p>
 <p><b>Theorem.</b> If 1-WL does not distinguish graphs $G$ and $H$, then no message-passing GNN that starts from identical node features maps them to different graph embeddings. A GNN whose aggregator and update are injective on multisets, such as GIN, matches 1-WL exactly.</p>
 <details><summary>Proof idea</summary>
 <p>Use induction on the layer. At layer 0 every node has the same features, and every node has the same colour. Suppose that at layer $\ell$ any two nodes with equal colours have equal hidden states. Two nodes with equal colours at round $\ell+1$ had equal old colours and equal multisets of neighbour colours. By the hypothesis they then have equal old states and equal multisets of neighbour states, and $h^{(\ell+1)}$ is a function of exactly those. So their new states are equal. Equal colour histograms then give equal multisets of final states, and an invariant readout gives equal graph embeddings. The converse direction for GIN needs injective multiset functions, which Xu et al. build from sums of a suitable MLP.</p>
@@ -261,7 +261,7 @@ $$h_v^{(\ell+1)} = \phi\Big(h_v^{(\ell)}, \; \bigoplus_{u \in N(v)} \psi\big(h_u
 
 <!-- ================= STEP 7 ================= -->
 <h2 id="sec7">7. Lens III, part a. Moving mass with optimal transport</h2>
-<p>The third lens measures shape directly on the graph. Its main tool, Ollivier-Ricci curvature, is built from one subroutine, so we learn that first. Imagine piles of sand on some nodes and holes on others, with the same total amount. Moving one unit of sand across one hop costs 1. The <b>Wasserstein-1 distance</b> $W_1$ is the cheapest total cost to fill every hole.</p>
+<p>The third lens measures shape directly on the graph. Its main tool, Ollivier-Ricci curvature, is built from one subroutine, optimal transport, so we learn that first. Imagine piles of sand on some nodes and holes on others, with the same total amount. Moving one unit of sand across one hop costs 1. The <b>Wasserstein-1 distance</b> $W_1$ is the cheapest total cost to fill every hole.</p>
 <p>Tiny example on a triangle $a, b, c$, where every pair is 1 hop apart. Put $\tfrac12$ of sand on $a$ and $\tfrac12$ on $c$. The holes are $\tfrac12$ at $b$ and $\tfrac12$ at $c$. The half at $c$ already sits in its hole, at cost 0. The half at $a$ moves 1 hop to $b$, at cost $\tfrac12$. So $W_1 = \tfrac12$. The other plan sends $a$'s sand to $c$ and $c$'s sand to $b$, which costs $\tfrac12 + \tfrac12 = 1$, so it loses.</p>
 <p>In general there are many possible plans and we want the cheapest. That is a small linear program. With supplies $p_i$ at nodes $x_i$, demands $q_j$ at nodes $y_j$, and a plan $\pi_{ij} \ge 0$ saying how much goes from $x_i$ to $y_j$,</p>
 $$W_1(p,q) = \min_{\pi \ge 0} \sum_{i,j} \pi_{ij}\, d_G(x_i,y_j) \quad \text{subject to} \quad \sum_j \pi_{ij} = p_i, \;\; \sum_i \pi_{ij} = q_j .$$
@@ -292,7 +292,7 @@ $$\kappa(u,v) = 1 - \frac{W_1(m_u, m_v)}{d_G(u,v)}, \qquad m_u(x) = \frac{1}{d_u
 </div>
 
 <p>Two cheaper relatives come up throughout the tutorial. <b>Forman curvature</b> (Forman, 2003, adapted to networks by Sreejith et al., 2016), for an unweighted edge, is just $F(u,v) = 4 - d_u - d_v$. It is negative whenever the endpoints have high degree, even inside a clique, where it gives $-2$ for $K_4$. The <b>triangle-augmented</b> version (Samal et al., 2018) adds $3$ for each triangle through the edge, $F_\triangle(u,v) = 4 - d_u - d_v + 3\,t_{uv}$, which fixes cliques and gives $+4$ for $K_4$. Both need only degrees and triangle counts. Exact Ollivier-Ricci needs a linear program per edge.</p>
-<p>A useful sandwich connects them. Jost and Liu (2014) showed $\kappa(u,v) \le t_{uv}/\max(d_u,d_v)$, plus a lower bound that also uses only degrees and triangle counts. Tian, Lubberts and Weber (2025) use the midpoint of the two bounds as a fast approximation of ORC. Topping et al. (2022) proved that their "balanced Forman" curvature is a lower bound on ORC. They tied very negative edges to over-squashing, where information from many distant nodes has to squeeze through a few edges and gets lost. That is Part 2's story.</p>
+<p>A useful sandwich connects them. Jost and Liu (2014) showed $\kappa(u,v) \le t_{uv}/\max(d_u,d_v)$, plus a lower bound that also uses only degrees and triangle counts. Tian, Lubberts and Weber (2025) use the midpoint of the two bounds as a fast approximation of Ollivier-Ricci curvature (ORC). Topping et al. (2022) proved that their "balanced Forman" curvature is a lower bound on ORC. The same paper tied very negative edges to over-squashing, where information from many distant nodes has to squeeze through a few edges and gets lost. That is Part 2's story.</p>
 <p><span class="tag tut">Tutorial</span> The tutorial's demos use exactly these conventions, which are uniform measures on open neighbourhoods with no mass left at the centre (called idleness 0). Under them, Demo 3 reports $\kappa = \tfrac13$ on every edge of the rook graph and $\kappa = \tfrac16$ on every edge of the Shrikhande graph, and this page reproduces both numbers. The reason is local. Around any rook node, its 6 neighbours form two separate triangles (its row and its column). Around any Shrikhande node they form a 6-cycle. That changes how cheaply mass can move between neighbourhoods. So curvature tells apart a pair that 1-WL, and even 3-WL, cannot. Adding these values as node features is the "local curvature profile" encoding of Fesser and Weber (2024), covered in Part 2.</p>
 <p class="take">Takeaway. Ollivier-Ricci curvature asks whether the neighbourhoods of an edge's endpoints are closer or farther than the endpoints, so it is positive inside dense clusters and negative on bridges and tree-like branches.</p>
 
@@ -348,7 +348,7 @@ $$\tilde w_{t+1}(u,v) = \big(1 - \eta\, \kappa_t(u,v)\big)\, d_t(u,v), \qquad w_
 <li>Flat space of any fixed dimension has polynomial room, so deep trees can't fit without distortion that grows exponentially with depth.</li>
 <li>Hyperbolic space has exponential room, so trees embed with distortion near 1 in just two dimensions.</li>
 <li>Lens II starts from the fact that node labels are arbitrary, which leads to message passing.</li>
-<li>That symmetry caps message passing at 1-WL, so some different graphs, like rook and Shrikhande, look identical to every MPNN.</li>
+<li>That symmetry caps message passing at 1-WL, so some different graphs, like rook and Shrikhande, look identical to every message-passing GNN (MPNN).</li>
 <li>Lens III measures shape on the graph itself, using optimal transport between neighbourhoods.</li>
 <li>Ollivier-Ricci curvature is positive in dense clusters and negative on bridges, and it separates the rook and Shrikhande graphs.</li>
 <li>Ricci flow uses curvature to stretch bridges until cutting them reveals communities.</li>
@@ -371,7 +371,7 @@ $$\tilde w_{t+1}(u,v) = \big(1 - \eta\, \kappa_t(u,v)\big)\, d_t(u,v), \qquad w_
 <li>When ORC, augmented Forman and balanced Forman disagree on an edge's sign, which one should a practitioner trust for over-squashing, and why?</li>
 <li>Your 2020 paper argued that Ricci curvature can't separate cycles from spheres for choosing an embedding space. What changed with the continuum-limit results that makes curvature usable for this now?</li>
 <li>Curvature-based clustering ties Louvain on SBMs. On what kind of real graph do you expect a clear win, and has that been shown?</li>
-<li>Curvature profiles separate rook from Shrikhande, which even 3-WL cannot. Is there a known pair that 1-WL separates but curvature profiles plus message passing do not, and where does LCP sit in the WL hierarchy?</li>
+<li>Curvature profiles separate rook from Shrikhande, which even 3-WL cannot. Is there a known pair that 1-WL separates but curvature profiles plus message passing do not, and where do local curvature profiles sit in the WL hierarchy?</li>
 <li>For large graphs, is there an approximation of ORC with a provable error bound that is still cheap enough to use inside a training loop?</li>
 </ol>
 
