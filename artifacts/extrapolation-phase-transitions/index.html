@@ -171,7 +171,7 @@ $$f(T,m) = \tfrac12\Big(1 - \tfrac{T_c}{T}\Big)m^2 + \tfrac1{12}\Big(\tfrac{T_c}
 <div>$$|m^*(T)| \approx \sqrt{3\,(T_c - T)/T_c}\quad\text{just below } T_c$$</div><div class="why">Near $T_c$ the factor $(T/T_c)^3 \approx 1$ and $T_c/T - 1 \approx (T_c-T)/T_c$.</div>
 </div>
 <p>So $|m^*|$ grows like a square root of the distance below $T_c$, with infinite slope at the corner. The exponent $\tfrac12$ is the Landau prediction. Real three-dimensional magnets have an exponent near $0.33$ to $0.37$ instead, which is one sign that Landau theory is an approximation.</p>
-<p>Here is the key point for the whole paper. The surface $f(T,m)$ is perfectly smooth in both $T$ and $m$ for $T &gt; 0$. Only $m^*(T)$, the location of its minimum, has a corner. So a model that learns the smooth surface well enough can recover the corner for free, simply by taking the argmin of its prediction.</p>
+<p>The whole paper builds on one observation. The surface $f(T,m)$ is perfectly smooth in both $T$ and $m$ for $T &gt; 0$. Only $m^*(T)$, the location of its minimum, has a corner. So a model that learns the smooth surface well enough can recover the corner for free, simply by taking the argmin of its prediction.</p>
 <p class="take">Takeaway. A phase transition can be a sign change in one coefficient of a smooth free energy, and the non-smooth order parameter appears only after taking the minimum.</p>
 
 <!-- STEP 3 -->
@@ -183,7 +183,7 @@ $$f(T,m) = \tfrac12\Big(1 - \tfrac{T_c}{T}\Big)m^2 + \tfrac1{12}\Big(\tfrac{T_c}
 <div class="ctl"><label>distance $D$ <input type="range" id="D3" min="0.5" max="3" step="0.05" value="0.5"><span id="D3v">0.50</span></label></div>
 <p class="small">Heisenberg layout from the paper's code. $P = (T_c + D,\ T_c + D + 1) \times (-1.25, 1.25)$ and $Q = (1, 2)\times(-1.25,1.25)$, with $T_c = 1.5$.</p>
 </div>
-<p>Note that $Q$ for the magnet is $T \in (1, 2)$, which contains $T_c = 1.5$. So the model must get both the end of the hot phase and the start of the cold phase right, including the corner.</p>
+<p>For the magnet, $Q$ is $T \in (1, 2)$, which contains $T_c = 1.5$. So the model must get both the end of the hot phase and the start of the cold phase right, including the corner.</p>
 <p>The paper uses five targets, chosen to range from formulas to real measurements.</p>
 <ul class="cards">
 <li><b>Heisenberg magnet</b> (analytic). The Landau free energy above. The derived quantity is $|m^*(T)|$.</li>
@@ -192,7 +192,7 @@ $$f(T,m) = \tfrac12\Big(1 - \tfrac{T_c}{T}\Big)m^2 + \tfrac1{12}\Big(\tfrac{T_c}
 <li><b>Rayleigh-Bénard convection</b> (simulated). Fluid heated from below starts to circulate once the Rayleigh number (a dimensionless heating strength) passes about $776$ in their simulations. The derived quantity is the convective amplitude $\Phi$.</li>
 <li><b>ARPES on a cuprate superconductor</b> (experimental). Measured electron spectra of overdoped Bi-2212 from He et al. (Phys. Rev. X, 2021). The spectral gap closes near 90 K. The derived quantity is the peak energy $E^*(T)$.</li>
 </ul>
-<p>In every case the model sees labels only in $P$ and is evaluated in $Q$. Hyperparameters are also chosen using $P$ only, which is an important detail. Otherwise one could quietly tune on the answer.</p>
+<p>In every case the model sees labels only in $P$ and is evaluated in $Q$. Hyperparameters are also chosen using $P$ only. Otherwise one could tune on the answer without saying so.</p>
 <p class="take">Takeaway. The benchmark is pure extrapolation across a transition, scored both on the observable and on the derived order parameter and critical point.</p>
 
 <!-- STEP 4 -->
@@ -258,7 +258,7 @@ $$\Gamma(\mathcal{F}; P, Q) = \sup_{g \in \mathcal{F},\ g \neq 0} \frac{\mathbb{
 <p>Tiny example. Take $P = [2,3]$, $Q = [1,2]$ in one dimension, and the residual $g(x) = x - 2.5$. On $P$ its mean square is $\tfrac{1}{12} \approx 0.083$. On $Q$ it ranges from $-1.5$ to $-0.5$ and its mean square is $\int_1^2 (x-2.5)^2\,dx = 1.083$. The ratio is $13$. Over all lines $a + bx$, the worst ratio is $\Gamma = 13.9$, which you can check with the calculator in the next step at degree 1.</p>
 <p>The guarantee is one line. If $r \in \mathcal{F}$, then by the definition of supremum,</p>
 $$\mathrm{MSE}_Q(\hat f) = \mathbb{E}_Q[r^2] \le \Gamma\,\mathbb{E}_P[r^2] = \Gamma \cdot \mathrm{MSE}_P(\hat f).$$
-<p>The paper also measures the empirical version $\Gamma_{\mathrm{emp}} = \mathrm{MSE}_Q / \mathrm{MSE}_P$ for each trained model, using a held-out 20% of the training region for $\mathrm{MSE}_P$. Note that $\Gamma$ is about the function class and the two regions only. It knows nothing about the target or the labels.</p>
+<p>The paper also measures the empirical version $\Gamma_{\mathrm{emp}} = \mathrm{MSE}_Q / \mathrm{MSE}_P$ for each trained model, using a held-out 20% of the training region for $\mathrm{MSE}_P$. $\Gamma$ depends only on the function class and the two regions. It knows nothing about the target or the labels.</p>
 <p>The assumption $r \in \mathcal{F}$ is the weak spot. If the model is linear in features $\phi$ and the truth is too, then $r = (\hat w - w^*)^\top \phi$ lies in the span. If the truth is not in the span (the model is <b>misspecified</b>), $r$ has an extra piece and the bound is no longer guaranteed. The authors note that only the Heisenberg target is close to this ideal.</p>
 <p class="take">Takeaway. The transfer coefficient is the worst-case factor by which squared error on $P$ can grow on $Q$, for residuals in a given function class.</p>
 
@@ -273,7 +273,7 @@ $$\mathrm{MSE}_Q(\hat f) = \mathbb{E}_Q[r^2] \le \Gamma\,\mathbb{E}_P[r^2] = \Ga
 <div>$$\Gamma = \max_{z\neq 0}\frac{z^\top (L^{-1} A L^{-\top}) z}{z^\top z}$$</div><div class="why">Substitute $w = L^{-\top} z$ in the numerator. Now it is an ordinary Rayleigh quotient of a symmetric matrix.</div>
 <div>$$\Gamma = \lambda_{\max}(L^{-1}AL^{-\top}) = \lambda_{\max}(A,B)$$</div><div class="why">A Rayleigh quotient is maximised by the top eigenvector. Equivalently, the largest $\lambda$ with $Aw = \lambda B w$.</div>
 </div>
-<p>This is the paper's GEVP bound (GEVP stands for generalized eigenvalue problem). The striking thing is that $A$ and $B$ only need inputs $x$, not labels. You can sample $x$ uniformly from $Q$ for free, even though you can never measure $y$ there. The paper estimates both matrices from $10^4$ unlabeled samples per region.</p>
+<p>This is the paper's GEVP bound (GEVP stands for generalized eigenvalue problem). The matrices $A$ and $B$ need only inputs $x$, not labels. You can sample $x$ uniformly from $Q$ for free, even though you can never measure $y$ there. The paper estimates both matrices from $10^4$ unlabeled samples per region.</p>
 
 <div class="pred" id="pred3">
 <div class="q">Pause and predict. In one dimension with $P=[2,3]$ and $Q=[1,2]$, $\Gamma$ is 13.9 for lines. Roughly what is it for degree-4 polynomials?</div>
@@ -322,7 +322,7 @@ $$\textbf{Remez bound (Prop. 3.2)}\qquad \mathrm{MSE}_Q \le (4n\rho_P)^{2d}\,\va
 <div>$$\rho_Q\,\rho_P^{2d} \propto (a+D)^{2d+1}$$</div><div class="why">One factor from $\rho_Q$, $2d$ factors from $\rho_P^{2d}$.</div>
 <div>$$\Gamma_{\mathrm{poly}} = O(D^{2d+1})$$</div><div class="why">For large $D$, $(a + D)^{2d+1}$ behaves like $D^{2d+1}$. The constant $(2d)^{2d}$ does not depend on $D$.</div>
 </div>
-<p>For random Fourier features the story has a twist. Their span is made of sinusoids, and sinusoids are bounded. A sum of $k$ distinct complex exponentials $e^{i\lambda_j t}$ cannot grow forever, so $\Gamma$ must eventually stop growing. Theorem 4.1 of the paper makes this precise in one dimension.</p>
+<p>Random Fourier features behave differently. Their span is made of sinusoids, and sinusoids are bounded. A sum of $k$ distinct complex exponentials $e^{i\lambda_j t}$ cannot grow forever, so $\Gamma$ must eventually stop growing. Theorem 4.1 of the paper makes this precise in one dimension.</p>
 $$\Gamma(\mathcal{G}_m; P, Q) \le \min\Big\{\Big(\frac{C\,|I|}{|P|}\Big)^{2(k-1)},\ \frac{\nu_Q}{\mu_P}\Big\}$$
 <p>Here $k \le 2m$ is the number of distinct frequencies $\pm\omega_j$, $I$ is the smallest interval containing $P$ and $Q$, and $C &gt; 1$ is an absolute constant. The quantities $\mu_P$ and $\nu_Q$ are the smallest and largest eigenvalues of the Gram matrices $H_R = \mathbb{E}_{t\sim R}[\psi\psi^*]$ of the exponentials on $P$ and $Q$. They do not depend on $D$. The first term is a power law in $D$, coming from a Turán-type lemma of Nazarov (1993), which plays the role of Remez for exponential sums. The second term is a ceiling. The poster writes this ceiling as $c_{\mathrm{RFF}}$.</p>
 
@@ -344,7 +344,7 @@ $$\Gamma(\mathcal{G}_m; P, Q) \le \min\Big\{\Big(\frac{C\,|I|}{|P|}\Big)^{2(k-1)
 <div class="read" id="r10"></div>
 <p class="small">Toy in one dimension, computed exactly. The trigonometric model uses the span of $\cos(\omega_j t)$ and $\sin(\omega_j t)$ for three incommensurate frequencies $\omega_j \in s\cdot\{1.3, 2.9, 4.7\}$, so $k = 6$. This is the function space that Theorem 4.1 bounds, not a trained RFF model.</p>
 </div>
-<p>Two observations the paper's exponents hide. First, the local slope of the exact polynomial $\Gamma$ keeps increasing with $D$ and only approaches $2d$ for large $D$. That is one power below the Volume bound's $2d+1$, because the bound's extra factor $\rho_Q$ is loose. Second, over the paper's range of $D$ (a factor of 6 for the magnet), the slope is still well below its limit. So the fitted exponents in the paper describe a pre-asymptotic window, and the theory guarantees "polynomial, not exponential" without predicting the slope. The authors say this themselves.</p>
+<p>The paper's fitted exponents hide two things. First, the local slope of the exact polynomial $\Gamma$ keeps increasing with $D$ and only approaches $2d$ for large $D$. That is one power below the Volume bound's $2d+1$, because the bound's extra factor $\rho_Q$ is loose. Second, over the paper's range of $D$ (a factor of 6 for the magnet), the slope is still well below its limit. So the fitted exponents in the paper describe a pre-asymptotic window, and the theory guarantees "polynomial, not exponential" without predicting the slope. The authors say this themselves.</p>
 <p class="take">Takeaway. Error amplification grows polynomially in distance for polynomial features, and for Fourier features it grows polynomially at first but is capped by a distance-free spectral constant.</p>
 
 <!-- STEP 11 -->
