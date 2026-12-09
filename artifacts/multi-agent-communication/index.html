@@ -169,15 +169,15 @@ button.right{background:#e7f4ea;border-color:var(--ok)}button.wrong{background:#
 <p class="part">Part I · Unified theory</p>
 <h2 id="sec2">2. An agent is context plus weights</h2>
 <p>To compare messages across fields, first fix what an agent <i>is</i>. The survey uses a deliberately minimal description. At step $t$ an agent's state is a pair. The <span class="c-ctx">context</span> $\htmlClass{k-ctx}{h_t}$ is everything non-parametric. That means observations, hidden activations, memory and the prompt. The <span class="c-par">parameters</span> $\htmlClass{k-par}{\theta_t}$ are the learned weights.</p>
-<p>A concrete example with an LLM agent helps. Its context $\htmlClass{k-ctx}{h}$ is the token sequence in its window plus the KV cache computed from it. Its parameters $\htmlClass{k-par}{\theta}$ are, say, the 8 billion weights of the model, plus any LoRA adapter loaded on top. For a MARL agent with a recurrent policy, $\htmlClass{k-ctx}{h}$ is the current observation and the RNN hidden state, and $\htmlClass{k-par}{\theta}$ is the policy network's weights.</p>
+<p>Take an LLM agent. Its context $\htmlClass{k-ctx}{h}$ is the token sequence in its window plus the KV cache computed from it. Its parameters $\htmlClass{k-par}{\theta}$ are, say, the 8 billion weights of the model, plus any LoRA adapter loaded on top. For a MARL agent with a recurrent policy, $\htmlClass{k-ctx}{h}$ is the current observation and the RNN hidden state, and $\htmlClass{k-par}{\theta}$ is the policy network's weights.</p>
 <p>The agent acts by sampling from its policy given both parts.</p>
 $$S_t = \langle \htmlClass{k-ctx}{h_t}, \htmlClass{k-par}{\theta_t} \rangle, \qquad a_t \sim \pi(\cdot \mid \htmlClass{k-ctx}{h_t}, \htmlClass{k-par}{\theta_t}).$$
 <p>The survey stresses that weights change only through deliberate training or through parameter-level communication. Context changes all the time.</p>
 <p class="take">Takeaway. Every agent, from a tiny RL policy to an LLM, is described by the same two-part state, $\langle \htmlClass{k-ctx}{h}, \htmlClass{k-par}{\theta}\rangle$.</p>
 
 <h2 id="sec3">3. A message is a nudge to the receiver's state</h2>
-<p>Here is the central move. Whatever a message looks like, its only possible effect on the receiver is to change the receiver's state. The state has exactly two parts. So a message can only change the <span class="c-ctx">context</span>, the <span class="c-par">weights</span>, or both. There is no third option.</p>
-<p>A tiny example. Agent $i$ tells agent $j$ "obstacle at 42 m, lane 2". That string gets appended to $j$'s prompt, so it writes $\htmlClass{k-ctx}{h_j}$. Now suppose $i$ instead sends a LoRA adapter it just fine-tuned on obstacle scenes, and $j$ loads it. That writes $\htmlClass{k-par}{\theta_j}$. Same information, different target.</p>
+<p>Whatever a message looks like, its only possible effect on the receiver is to change the receiver's state. The state has exactly two parts. So a message can only change the <span class="c-ctx">context</span>, the <span class="c-par">weights</span>, or both.</p>
+<p>A tiny example. Agent $i$ tells agent $j$ "obstacle at 42 m, lane 2". That string gets appended to $j$'s prompt, so it writes $\htmlClass{k-ctx}{h_j}$. Now suppose $i$ instead sends a LoRA adapter it just fine-tuned on obstacle scenes, and $j$ loads it. That writes $\htmlClass{k-par}{\theta_j}$. The information is the same, and only the target changes.</p>
 <p>The survey formalizes this with two update operators. The sender draws a message from its message policy, $m_{i\to j} \sim \pi_m(\cdot \mid S_{i,t})$, and the receiver applies one of</p>
 $$U_h(S_{j,t}, m_{i\to j}) = \langle \htmlClass{k-ctx}{h'_{j,t}}, \htmlClass{k-par}{\theta_{j,t}} \rangle, \qquad U_\theta(S_{j,t}, m_{i\to j}) = \langle \htmlClass{k-ctx}{h_{j,t}}, \htmlClass{k-par}{\theta'_{j,t}} \rangle.$$
 <p>Read each side by which slot gets a prime. $U_h$ replaces the context and leaves weights alone. $U_\theta$ replaces the weights and leaves context alone. The survey calls this the <b>state-perturbation operator</b>. It extends older formal models of communication in decentralized decision making (COM-MTDP and Dec-POMDP-Com), which only handled discrete messages that update beliefs.</p>
@@ -281,7 +281,7 @@ $$L \log_2 |\mathcal{V}| \ \text{bits}.$$
 <div class="ctl"><label>TIES keep fraction <input type="range" id="f7k" min="0.1" max="1" step="0.05" value="0.3"><span id="f7kv"></span></label><button id="f7n">New vectors</button><button id="f7r">Reset</button></div>
 <div class="read" id="f7o"></div>
 </div>
-<p>Why does the survey include merging in a communication tutorial? Because a merged model receives knowledge from several agents through its weights. That framing pays off in Step 14, where TIES becomes the survey's main example of a technique that should transfer to federated MARL.</p>
+<p>Why does the survey include merging in a communication tutorial? The reason is that a merged model receives knowledge from several agents through its weights. That framing pays off in Step 14, where TIES becomes the survey's main example of a technique that should transfer to federated MARL.</p>
 <p>Parameter messages have a distinctive risk too. A context message is forgotten when the context is cleared. A poisoned weight update persists across every future session until someone overwrites it. The survey ranks Parameter channels the most exposed to attack for this reason.</p>
 <p class="take">Takeaway. Parameter messages are huge but reusable, need a compatible weight space, and turn the communication problem into a merging problem where interference is the enemy.</p>
 
@@ -299,7 +299,7 @@ $$L \log_2 |\mathcal{V}| \ \text{bits}.$$
 </table></div>
 <p class="src">Examples are the survey's own, from a team of LLM research agents (Section 4).</p>
 <p>The payoff is that each type puts a different burden on the receiver. A <b>Fact</b> can be checked against the world, so the receiver worries about truth and provenance. A <b>Self-state</b> has no external ground truth, so the receiver must decide how far to trust the sender. An <b>Intent</b> is a promise, so the question is whether the sender will follow through, and what happens when two plans clash. <b>Control</b> needs an authority relation and a way to confirm the order was carried out.</p>
-<p>A subtle boundary from the survey's appendix. "Obstacle at 5 m" is a Fact, since another car's sensors could confirm it. "Obstacle at 5 m, confidence 0.8" is Self-state, because the thing to verify is now the sender's calibration, not the distance. Questions count as Control, because a query directs the receiver to send something back.</p>
+<p>The survey's appendix draws a subtle boundary. "Obstacle at 5 m" is a Fact, since another car's sensors could confirm it. "Obstacle at 5 m, confidence 0.8" is Self-state, because the thing to verify is now the sender's calibration, not the distance. Questions count as Control, because a query directs the receiver to send something back.</p>
 
 <div class="fig">
 <p class="try"><b>Try it.</b> Classify each message. Watch for the self-reference and confidence traps.</p>
@@ -326,7 +326,7 @@ $$L \log_2 |\mathcal{V}| \ \text{bits}.$$
 <li><b>Timing (when to send).</b> Facts go out on new observations. Intent is declared <i>before</i> acting so others can adapt. Control goes out when a coordination gap appears. Self-state goes out on joining and when it changes. If the content wants to fire faster than the channel can carry, latency decides, which is why MARL learned message scheduling (SchedNet) and gating (ATOC).</li>
 <li><b>Delivery (what can't get lost).</b> Facts tolerate loss, because teammates usually report overlapping things. Intent, Control and capability-type Self-state don't, because losing one leaves a stale plan or a silently ignored order. Combined with Step 6, this gives the survey's rule that reliable directives need symbolic encoding.</li>
 </ul>
-<p>Topology also sets the compute bill. With $N$ agents all talking to all, each round sends $N(N-1)$ messages, so cost grows as $O(N^2)$. Sparsifying the graph brings this toward $O(N)$. The survey cites LLM work that prunes debate graphs with little loss in accuracy (Li et al., 2024; Zhang et al., 2025).</p>
+<p>Topology also sets the compute bill. With $N$ agents all talking to all, each round sends $N(N-1)$ messages, so cost grows as $O(N^2)$. Sparsifying the graph brings this toward $O(N)$. The survey cites LLM work that prunes debate graphs with little loss in accuracy (Li et al., 2024, and Zhang et al., 2025).</p>
 <div class="fig">
 <p class="try"><span class="toy">toy</span><b>Try it.</b> Grow the team and compare all-to-all with a star (one coordinator) and a ring. The numbers count messages per round and the tokens they add to receivers' contexts at 300 tokens per message.</p>
 <canvas id="f10c" height="200"></canvas>
@@ -340,7 +340,7 @@ $$L \log_2 |\mathcal{V}| \ \text{bits}.$$
 <h2 id="sec11">11. The LLM multi-agent stack, layer by layer</h2>
 <p class="small">This step is my reconstruction of Part II from the survey's LLM sections, because I couldn't read the Part II slides.</p>
 <p>Part II zooms in on LLM agents, where every Format is now in use. It helps to walk through them in order of depth.</p>
-<p><span class="c-sym">Natural language as payload.</span> The default. CAMEL has two role-played agents (a "user" and an "assistant") talk through a task. Generative Agents add memory and reflection. <b>Multi-agent debate</b> (Du et al., 2024) has several LLMs answer, read each other's answers, and revise over a few rounds. It improved factuality and math accuracy over a single model in the original paper.</p>
+<p><span class="c-sym">Natural language as payload.</span> This is the default. CAMEL has two role-played agents (a "user" and an "assistant") talk through a task. Generative Agents add memory and reflection. <b>Multi-agent debate</b> (Du et al., 2024) has several LLMs answer, read each other's answers, and revise over a few rounds. It improved factuality and math accuracy over a single model in the original paper.</p>
 <p><span class="c-sym">Natural language as workflow.</span> Systems like AutoGen, ChatDev and MetaGPT organize messages into role pipelines, such as product manager to engineer to tester, with shared documents. Mixture-of-Agents stacks layers of agents that each read all of the previous layer's answers.</p>
 <p><span class="c-sym">Fixed protocols and code.</span> MCP standardizes how an agent calls tools, with typed JSON schemas. A2A standardizes agent-to-agent discovery ("agent cards" that advertise capabilities) and task lifecycles (submitted, working, completed or failed). The survey maps these onto Content. Agent cards are Self-state, tool calls are Control, and lifecycle updates close the Control loop. Code-as-message (CodeAct, Code-as-Policies) is the most expressive and the most dangerous, since the receiver runs it.</p>
 <p><span class="c-lat">Latent.</span> CIPHER sends expected embeddings. Thought Communication extracts and shares "latent thoughts" from hidden states. KV-cache methods let the receiver skip re-reading the sender's text. LatentMAS prepends caches without training, while Cache-to-Cache learns a fusion module. KVComm sends only selected layers to cut bandwidth.</p>
@@ -401,7 +401,7 @@ $$L \log_2 |\mathcal{V}| \ \text{bits}.$$
 <p class="take">Takeaway. Facts can be cross-checked and robustly aggregated, but Intent and Control can't be verified before they act, so they need trust, authority, and sandboxing.</p>
 
 <h2 id="sec14">14. The transfer principle</h2>
-<p>Here is the claim that would make the framework predictive, not just descriptive. <b>Mechanisms that share a Format (or sometimes a Content type) share a structural pattern, so a technique that improves one is a candidate for improving its counterpart in another field, moving the same Pentagram axis the same way.</b></p>
+<p>This claim is what would let the framework predict results as well as describe them. <b>Mechanisms that share a Format (or sometimes a Content type) share a structural pattern, so a technique that improves one is a candidate for improving its counterpart in another field, moving the same Pentagram axis the same way.</b></p>
 <p>The survey's catalogue (its Table 8) lists eight such patterns. Four of them are below.</p>
 <div class="scroll"><table>
 <tr><th>Pattern</th><th>MARL</th><th>Emergent language</th><th>LLM</th></tr>
@@ -438,7 +438,7 @@ $$L \log_2 |\mathcal{V}| \ \text{bits}.$$
 <p><b>Boundaries are fuzzy in practice.</b> A single natural-language message often carries all four Content types at once ("I checked the logs, the bug is in auth, I'll patch it, you rerun the tests"). The survey's appendix rules handle edge cases like distillation, but real classification will need judgement.</p>
 <p><b>The empty Latent × Control cell may not be empty.</b> Activation steering adds a vector to a model's residual stream to change its behaviour. If one agent computed and sent such a vector to another, that looks like latent control. The survey's argument is about separability (the receiver can't tell it is a command), which is fair, but steering shows the effect itself is achievable.</p>
 <p><b>Strong claims about LLM channels need care.</b> Multi-agent debate is the survey's LLM example of conflict resolution. Later work found that majority voting alone accounts for most of debate's gains across seven benchmarks (Choi, Zhu and Li, 2025). So "agents that talk do better" is weaker than it looks, and it's exactly the kind of claim the Pentagram is meant to sharpen.</p>
-<p><b>How much should this change your beliefs?</b> Treat it as a vocabulary and a map of the literature with hundreds of references, which is genuinely useful when you design a multi-agent system. It is not evidence that one channel is better than another.</p>
+<p><b>How much should this change your beliefs?</b> Treat it as a vocabulary and a map of the literature with hundreds of references, which is useful when you design a multi-agent system. It is not evidence that one channel is better than another.</p>
 
 <h2>Questions to ask the speakers</h2>
 <ol>
