@@ -66,7 +66,7 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <h1>What if DeltaNet solved its own differential equation exactly?</h1>
 
 <p>Linear attention models like DeltaNet squeeze the whole past into a fixed-size memory matrix and update it once per token. This paper notices that DeltaNet's update is the crudest possible numerical step of a continuous-time equation, the kind that goes wrong when steps are large.</p>
-<p>So it asks a clean question. Can we take the exact solution of that equation instead, at no extra cost? The answer is yes, because of a rank-1 structure. Whether that is the real reason the model gets better is a separate question, and this page checks it.</p>
+<p>So it asks whether we can take the exact solution of that equation instead, at no extra cost. We can, because of a rank-1 structure. Whether that is the real reason the model gets better is a separate question, and this page checks it.</p>
 
 <div class="box">
 <dl>
@@ -207,7 +207,7 @@ $$s(t)=e^{-\lambda t}s(0)+\int_0^t e^{-\lambda (t-\tau)}\,b\,d\tau = e^{-\lambda
 
 <!-- ============ STEP 5 ============ -->
 <h2 id="s5">5. DeltaNet is one Euler step</h2>
-<p>Here is the paper's first observation. Hold the key and value of token $t$ fixed for a short stretch of continuous time. This is called a <b>zero-order hold</b>, the same assumption used to discretize Mamba and S4. Then write an ODE for the memory.</p>
+<p>The paper's first observation starts from a modeling choice. Hold the key and value of token $t$ fixed for a short stretch of continuous time. This is called a <b>zero-order hold</b>, the same assumption used to discretize Mamba and S4. Then write an ODE for the memory.</p>
 $$\frac{dS(\tau)}{d\tau}=-A_t S(\tau)+b_t,\qquad A_t=\ck_t\ck_t^\top,\quad b_t=\ck_t\cv_t^\top .$$
 <p>Take one Euler step of length $\beta_t$ starting from $S_{t-1}$.</p>
 <div class="deriv">
