@@ -539,7 +539,7 @@ function refreshColors() { K = {}; for (const n of ['kk', 'vv', 'ex', 'eu', 'im'
 refreshColors();
 function withAlpha(c, a) { const m = c.match(/[\d.]+/g); return `rgba(${m[0]},${m[1]},${m[2]},${a})`; }
 function setup(cv) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = +cv.getAttribute('height');
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = +(cv.dataset.h || (cv.dataset.h = cv.getAttribute('height')));
   cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
   c.font = '13px Inter, system-ui, sans-serif'; c.textBaseline = 'middle';

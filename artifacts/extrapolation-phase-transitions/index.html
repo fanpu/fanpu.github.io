@@ -731,7 +731,7 @@ const $ = s => document.querySelector(s);
 const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
 const col = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
 function setup(cv) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 640, H = +cv.getAttribute('height');
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 640, H = +(cv.dataset.h || (cv.dataset.h = cv.getAttribute('height')));
   cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = '12.5px "IBM Plex Sans",sans-serif'; g.clearRect(0, 0, W, H);
   return { g, W, H };

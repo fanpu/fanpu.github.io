@@ -643,7 +643,7 @@ refreshColors();
 function withAlpha(c, a) { const m = c.match(/[\d.]+/g); return `rgba(${m[0]},${m[1]},${m[2]},${a})`; }
 const CAT = ['#2563eb', '#d97706', '#db2777', '#059669', '#7c3aed', '#dc2626', '#0891b2', '#65a30d', '#9333ea', '#ea580c', '#475569', '#0d9488'];
 function setup(cv) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = +cv.getAttribute('height');
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = +(cv.dataset.h || (cv.dataset.h = cv.getAttribute('height')));
   cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
   c.font = '13px Inter, system-ui, sans-serif'; c.textBaseline = 'middle';
