@@ -321,7 +321,7 @@ $$\Gamma \cup \htmlClass{k-sym}{\Delta} \models \varphi.$$
 <li><b>Factuality.</b> Answers must match the known facts.</li>
 <li><b>Compositional.</b> Several of the above chained across a multi-step question.</li>
 </ul>
-<p>Measuring this at scale is LogiConBench (ICLR 2026). It generates 280K problems from random logical graphs up to depth 32. The slides show frontier models scoring 93% or more on older consistency sets such as BeliefBank, but between 5.5% and 34% on LogiConBench in the setting the slide shows.</p>
+<p>Measuring this at scale is LogiConBench (ICLR 2026). It generates 280K problems from random logical graphs up to depth 32. The LogiConBench paper reports frontier models such as GPT-5 scoring above 95% on older consistency sets such as BeliefBank. The slides show the same kind of models scoring between 5.5% and 34% on LogiConBench in the setting the slide shows.</p>
 <p class="take">Takeaway. Consistency is a property of a set of answers, not of one answer. That is why it needs explicit rules linking the answers.</p>
 
 <!-- ================= STEP 9 ================= -->
@@ -467,7 +467,7 @@ $$\text{allow}(\text{transfer}(acct, amt)) \iff \text{verified} \wedge \text{aml
 <div class="scroll"><table>
 <tr><th>Claim</th><th>Evidence</th><th>Source</th></tr>
 <tr><td>LLMs are capable but unreliable</td><td>Family pass@4 near 100%, pass^4 from 18.6% to 92.4%</td><td>HFE (DeepMind 2026), Part 1</td></tr>
-<tr><td>Consistency benchmarks were saturated</td><td>95% or more on older sets, 5.5% to 34% on LogiConBench</td><td>LogiConBench (ICLR 2026), Part 3</td></tr>
+<tr><td>Consistency benchmarks were saturated</td><td>above 95% on older sets, 5.5% to 34% on LogiConBench</td><td>LogiConBench (ICLR 2026), Part 3</td></tr>
 <tr><td>Logic losses fix trained rule types</td><td>F-IMP 0.99 on facts and implications, but 0.00 on negation</td><td>LoCo-LMs (ICLR 2025), Part 3</td></tr>
 <tr><td>CoT can hurt consistency</td><td>Llama-2-7B transitivity 88.3 to 42.6 with CoT</td><td>Liu et al. (ICML 2025), Part 3</td></tr>
 <tr><td>Even reasoning models are inconsistent forecasters</td><td>o1-mini fails 58% of scraped negation checks</td><td>Paleka et al. (ICLR 2025), Part 3</td></tr>
