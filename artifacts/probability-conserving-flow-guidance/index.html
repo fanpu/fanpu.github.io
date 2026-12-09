@@ -154,7 +154,7 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <!-- ============ STEP 2 ============ -->
 <h2 id="s2">2. Counting mass. The continuity equation and divergence</h2>
 
-<p>Now stop looking at one particle and look at a whole cloud of them. Their density $p_t(x)$ changes as they move. The rule for how it changes is the key tool in this paper, and you can derive it with nothing but bookkeeping.</p>
+<p>Now stop looking at one particle and look at a whole cloud of them. Their density $p_t(x)$ changes as they move. The rule for how it changes is the main tool in this paper, and you can derive it with nothing but bookkeeping.</p>
 
 <p><b>Intuition.</b> Cut the line into small bins. Particles are never created or destroyed. So the count in a bin can only change by particles flowing in through one edge or out through the other. If more leave than arrive, the density there drops.</p>
 
@@ -171,7 +171,7 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 
 <p>That last line is the <b>continuity equation</b>. The symbol $\nabla\cdot$ is the <b>divergence</b>. For a vector field $u$ it means $\nabla\cdot u = \sum_i \partial u_i/\partial x_i$, the sum of how fast each coordinate of the field grows along its own axis. Positive divergence means arrows spread apart (a source), negative means they bunch together (a sink).</p>
 
-<p>Expand the derivative of the product with the product rule and you get two pieces, $\nabla\cdot(p v) = p\,\nabla\cdot v + v\cdot\nabla p$. The first says density drops where the arrows spread. The second says that at a fixed point, density drops where the flow points uphill ($v\cdot\nabla p>0$), because lower-density mass from upstream moves in to replace it. Keep this split in mind. It is exactly the split the paper uses.</p>
+<p>Expand the derivative of the product with the product rule and you get two pieces, $\nabla\cdot(p v) = p\,\nabla\cdot v + v\cdot\nabla p$. The first says density drops where the arrows spread. The second says that at a fixed point, density drops where the flow points uphill ($v\cdot\nabla p>0$), because lower-density mass from upstream moves in to replace it. The paper uses exactly this split.</p>
 
 <div class="fig" id="figCont">
 <p class="try"><b>Pause and predict.</b> Particles start as a standard Gaussian. If every particle moves right at the same speed $v=1$, does the peak height change?</p>
@@ -421,7 +421,7 @@ $$\tilde v_t = \vu + \om(t)\,\gperp + \beta\,\gpar$$
 <div class="read"><div>off ring, CFG<b id="rA-o1"></b></div><div>off ring, AdaMaG<b id="rA-o2"></b></div><div>clusters hit, CFG<b id="rA-m1"></b></div><div>clusters hit, AdaMaG<b id="rA-m2"></b></div><div>in upper half, AdaMaG<b id="rA-a2"></b></div></div>
 </div>
 
-<p>Two honest observations from the toy. First, at default settings AdaMaG does keep samples near the ring and spread over more clusters. Second, at low $\om$ with a low floor, some AdaMaG samples land in the lower half, so prompt adherence can suffer when $\beta$ strips the parallel part. The paper does not report a prompt-adherence drop on real models (T2I-CompBench goes up), so treat this as a toy effect.</p>
+<p>The toy shows two things. First, at default settings AdaMaG does keep samples near the ring and spread over more clusters. Second, at low $\om$ with a low floor, some AdaMaG samples land in the lower half, so prompt adherence can suffer when $\beta$ strips the parallel part. The paper does not report a prompt-adherence drop on real models (T2I-CompBench goes up), so treat this as a toy effect.</p>
 
 <p class="take">Takeaway. AdaMaG is CFG with the scale decayed over time and the score-parallel part of the guidance damped, for free.</p>
 
