@@ -183,7 +183,7 @@ $$\tau = \frac{C - D}{\binom{M}{2}} = \frac{5-1}{6} \approx 0.67$$
 <div>$W = \dfrac{12\,\mathrm{SS}}{m^2(M^3-M)} = \dfrac{216}{4\cdot 60} = 0.9$</div><div class="why">divide by the largest possible spread, so $W\in[0,1]$</div>
 </div>
 <p>There is a neat link between them. The average Spearman $\rho$ over all pairs of judges, $\bar\rho$, equals $(mW-1)/(m-1)$. With $m=2$ that gives $2(0.9)-1=0.8$, which is the $\rho$ we computed. Turned around, $W = (1+(m-1)\bar\rho)/m$, so with many judges $W$ is close to the average pairwise rank correlation. These formulas assume no ties. With ties you use averaged ranks and tie-corrected versions.</p>
-<p>One trap to keep in mind for the rest of the page. All three numbers are global summaries that weight the top of the ranking no more than the bottom. With 66 models, swapping first and second place gives $\sum d_i^2=2$ and $\rho = 1-12/(66\cdot 4355)\approx 0.99996$. So a $\rho$ of 0.98 says nothing about whether the winner survived. <span class="tag rec">my reconstruction</span></p>
+<p>Keep one trap in mind for the rest of the page. All three numbers are global summaries that weight the top of the ranking no more than the bottom. With 66 models, swapping first and second place gives $\sum d_i^2=2$ and $\rho = 1-12/(66\cdot 4355)\approx 0.99996$. So a $\rho$ of 0.98 says nothing about whether the winner survived. <span class="tag rec">my reconstruction</span></p>
 
 <p class="take">Takeaway. $\rho$ and $\tau$ compare two rankings, $W$ compares many, and none of them focuses on the top of the ranking.</p>
 
@@ -228,7 +228,7 @@ $$\max_{x\in\{0,1\}^{|V|}} \sum_i x_i \quad\text{subject to}\quad x_i + x_j \le 
 <p>Balance here is the normalized entropy of category shares. It is 1 when every category has the same number of prompts and 0 when one category has all of them. Since MIS throws away near-duplicates, it mostly trims the over-represented, templated topic. That is why its balance beats nearly all random subsets of the same size. <span class="tag pap">paper</span> defines it the same way.</p>
 
 <h3>What the paper measured</h3>
-<p>Four benchmarks from the HELM Capabilities leaderboard (HELM is Stanford's public LLM evaluation suite). These are GPQA (hard science questions), IFEval (instruction following), MMLU-Pro (broad multiple choice) and Omni-MATH (competition math). Scores for 66 LLMs were reused from HELM. In total 2,558 configurations of embedding, distance, threshold and solver. <span class="tag pap">paper</span></p>
+<p>The paper uses four benchmarks from the HELM Capabilities leaderboard (HELM is Stanford's public LLM evaluation suite). These are GPQA (hard science questions), IFEval (instruction following), MMLU-Pro (broad multiple choice) and Omni-MATH (competition math). Scores for 66 LLMs were reused from HELM. In total it tests 2,558 configurations of embedding, distance, threshold and solver. <span class="tag pap">paper</span></p>
 <div class="scroll"><table>
 <tr><th>Benchmark</th><th>Full</th><th>Kept (p20)</th><th>ρ MIS</th><th>ρ random</th></tr>
 <tr><td>GPQA</td><td>446</td><td>116 (26%)</td><td>0.975</td><td>0.980</td></tr>
@@ -243,7 +243,7 @@ $$\max_{x\in\{0,1\}^{|V|}} \sum_i x_i \quad\text{subject to}\quad x_i + x_j \le 
 <li><b>Balance.</b> MIS subsets are more category-balanced than 92 to 99% of same-size random draws, without using any category labels.</li>
 <li><b>Other compressors.</b> On held-out LLMs (models not used to pick the configuration) at $p=20$, anchor-point selection gets $\rho=0.971$, MIS 0.979 and random 0.983. Anchor points pick representative items using existing models' responses, so unlike MIS they need model results first. A 2-parameter item response theory model (IRT, explained in the blind spots) estimated full scores within 3 points using 7.7% of prompts.</li>
 </ul>
-<p>One mismatch worth noticing. The talk abstract says that when the reduced test ranks models differently, "that often reveals bias in the original". The paper is more careful. It calls the shift a description of how weight moves toward balanced coverage, "not a premise that the full benchmark is wrong". <span class="tag tut">tutorial</span> vs <span class="tag pap">paper</span></p>
+<p>There is one mismatch worth noticing. The talk abstract says that when the reduced test ranks models differently, "that often reveals bias in the original". The paper is more careful. It calls the shift a description of how weight moves toward balanced coverage, "not a premise that the full benchmark is wrong". <span class="tag tut">tutorial</span> vs <span class="tag pap">paper</span></p>
 <p class="take">Takeaway. MIS compression cuts 60 to 75% of prompts while keeping rankings close, but random sampling does just as well on that metric, so its real selling points are label-free balance and the fact that it runs before you evaluate any model.</p>
 
 <!-- ============ STEP 6 ============ -->
@@ -286,7 +286,7 @@ $$\text{WSM}_i = \sum_j w_j\, \tilde x_{ij}, \qquad \tilde x_{ij} = \frac{x_{ij}
 
 <!-- ============ STEP 9 ============ -->
 <h2 id="sec9">9. Evidence strength <span class="tag tut">Part 2</span></h2>
-<p>Here is the twist. If a pair has exactly one dataset, every aggregation rule gives the same ranking, because there is nothing to aggregate. So $W_{RS}=1$. The ranking looks perfectly stable, but that stability says nothing. It reflects the absence of any evidence that could have disagreed. <span class="tag pap">paper</span></p>
+<p>If a pair has exactly one dataset, every aggregation rule gives the same ranking, because there is nothing to aggregate. So $W_{RS}=1$. The ranking looks perfectly stable, but that stability says nothing. It reflects the absence of any evidence that could have disagreed. <span class="tag pap">paper</span></p>
 <p>So the paper first sorts each pair into an evidence level, based on $n$ (number of datasets) and $q$ (number of uncorrelated groups). <span class="tag pap">paper</span> Table 2.</p>
 <div class="scroll"><table>
 <tr><th>Level</th><th style="text-align:left">Condition</th><th style="text-align:left">What you can test</th></tr>
@@ -398,7 +398,7 @@ $$\textcolor{#6d28d9}{\mathrm{ESS}(t,l)} = \tfrac14\Big(A(t,l) + \mathrm{Div}(t,
 <!-- ============ BLIND SPOTS ============ -->
 <h2 id="blind">Blind spots worth knowing</h2>
 <h3>Error bars on evals</h3>
-<p>The tutorial is about robustness to design choices. A separate, more basic question is sampling noise. A benchmark is a sample of items, so a model's accuracy $a$ has a standard error, roughly $\sqrt{a(1-a)/N}$ for 0/1 scoring. Metrics like nDCG need a bootstrap instead. Evan Miller's <a href="https://arxiv.org/abs/2411.00640">Adding Error Bars to Evals</a> (2024) lays out how to do this properly. The key trick is <b>pairing</b>. Two models answer the same items, so compare them item by item. Their per-item outcomes are correlated (hard items are hard for both), and pairing removes much of that shared noise.</p>
+<p>The tutorial is about robustness to design choices. A separate, more basic question is sampling noise. A benchmark is a sample of items, so a model's accuracy $a$ has a standard error, roughly $\sqrt{a(1-a)/N}$ for 0/1 scoring. Metrics like nDCG need a bootstrap instead. Evan Miller's <a href="https://arxiv.org/abs/2411.00640">Adding Error Bars to Evals</a> (2024) lays out how to do this properly. The main trick is <b>pairing</b>. Two models answer the same items, so compare them item by item. Their per-item outcomes are correlated (hard items are hard for both), and pairing removes much of that shared noise.</p>
 <div class="fig" id="figE">
 <p class="try"><b>Try</b> setting the true gap to 1 point and the test size to 500. Resample a few times and see how often the 95% interval contains 0. Then toggle paired and unpaired. "Resample test" draws a fresh test set from the same item population, and the interval is a bootstrap over that test's items. <span class="tag toy">toy</span>, not from the tutorial.</p>
 <div class="ctl"><label>items $N$ <input type="range" id="eN" min="100" max="3000" step="100" value="500"><b id="eNv">500</b></label>
@@ -413,7 +413,7 @@ $$\textcolor{#6d28d9}{\mathrm{ESS}(t,l)} = \tfrac14\Big(A(t,l) + \mathrm{Div}(t,
 <h3>Benchmark agreement testing</h3>
 <p>When people validate a new benchmark, they often show it correlates with an older one. <a href="https://arxiv.org/abs/2407.13696">Perlitz et al. 2024</a> show that this "benchmark agreement" depends heavily on which models you include, and propose standard practices (BenchBench).</p>
 <h3>Social choice theory of benchmarks</h3>
-<p>Aggregating many task rankings into one looks like a voting problem, which brings to mind Arrow's impossibility theorem. <a href="https://arxiv.org/abs/2405.01719">Zhang and Hardt (ICML 2024)</a> adapt social choice ideas to benchmarks and show a trade-off. The more the tasks in a benchmark disagree (diversity), the more the aggregate ranking can be flipped by irrelevant changes (instability). This gives theory behind the tutorial's empirical robustness checks.</p>
+<p>Aggregating many task rankings into one looks like a voting problem, which brings to mind Arrow's impossibility theorem. <a href="https://arxiv.org/abs/2405.01719">Zhang and Hardt (ICML 2024)</a> adapt social choice ideas to benchmarks and show a trade-off. The more the tasks in a benchmark disagree (diversity), the more the aggregate ranking can be flipped by irrelevant changes (instability). This gives a theoretical basis for the tutorial's empirical robustness checks.</p>
 <h3>Fragility of Arena-style rankings</h3>
 <p>Chatbot Arena ranks models with a Bradley–Terry model fitted to human pairwise votes. <a href="https://arxiv.org/abs/2508.11847">Huang, Shen, Wei and Broderick</a> show that dropping 0.003% of the votes, chosen adversarially, can change the top model. The subset is found with a fast approximation and then checked by refitting, not by exhaustive search. It is the same "how much evidence is there" question, asked of preference data.</p>
 <h3>Prompt paraphrase robustness</h3>

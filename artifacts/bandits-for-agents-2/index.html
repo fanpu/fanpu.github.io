@@ -159,7 +159,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <!-- ================= STEP 2 ================= -->
 <h2 id="sec2">Step 2. The logged-data trap</h2>
 <p>You almost never start from nothing. An old system has been serving users for months and you have its logs, each a row of (user, action taken, reward). You design a new policy and want to know how well it would have done, before risking real users on it. This is <b>off-policy evaluation</b> (OPE). "Off-policy" means the data came from a different policy than the one you are evaluating.</p>
-<p>The obvious estimate is to keep the log rows where the old system happened to do what the new policy would do, and average their rewards. Here is why that fails. Take two user types. Type A is 60% of users and type B is 40%. The old system gave type A action 1 and type B action 2, except that a fraction $\varepsilon$ of the time it picked uniformly among all three actions (so its default action has probability $1-\varepsilon+\varepsilon/3$). Your new policy gives <i>everyone</i> action 1.</p>
+<p>The obvious estimate is to keep the log rows where the old system happened to do what the new policy would do, and average their rewards. This estimate is biased, as a small example shows. Take two user types. Type A is 60% of users and type B is 40%. The old system gave type A action 1 and type B action 2, except that a fraction $\varepsilon$ of the time it picked uniformly among all three actions (so its default action has probability $1-\varepsilon+\varepsilon/3$). Your new policy gives <i>everyone</i> action 1.</p>
 <div class="scroll"><table class="armtab">
 <tr><th>true mean reward</th><th>action 1</th><th>action 2</th><th>action 3</th></tr>
 <tr><td>type A (60%)</td><td class="hi">0.7</td><td>0.4</td><td>0.3</td></tr>
@@ -195,7 +195,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 
 <!-- ================= STEP 4 ================= -->
 <h2 id="sec4">Step 4. Doubly robust estimation</h2>
-<p>The other way to evaluate offline is to fit a reward model $\hat r(x,a)$ on logged data and ask it how the new policy would do. This <b>direct method</b> (DM) has low variance but inherits every error of the model. In the toy, a model that thinks type B users give action 1 a 0.45 makes DM report 0.60, with a tiny error bar. It is precisely wrong.</p>
+<p>The other way to evaluate offline is to fit a reward model $\hat r(x,a)$ on logged data and ask it how the new policy would do. This <b>direct method</b> (DM) has low variance but inherits every error of the model. In the toy, a model that thinks type B users give action 1 a 0.45 makes DM report 0.60 with a tiny error bar, an answer that is precise and wrong.</p>
 <p>The <b>doubly robust</b> (DR) estimator uses the model as a first guess and IPS to correct its mistakes.</p>
 <p>For a deterministic new policy that picks action $\pi(x)$ in context $x$,</p>
 <p>$$\hat V_{\text{DR}}=\frac1n\sum_{i=1}^n\Big[\hat r\big(x_i,\pi(x_i)\big)+\frac{\pi(a_i\mid x_i)}{\pi_0(a_i\mid x_i)}\big(r_i-\hat r(x_i,a_i)\big)\Big].$$</p>
@@ -244,10 +244,10 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <li><b>Simulate.</b> Get a reward for the path, by playing it out or evaluating it.</li>
 <li><b>Backpropagate.</b> Add the reward and a visit to every node on the path.</li>
 </ol>
-<p>The key choice is the selection rule. <b>UCT</b> (Kocsis and Szepesvári, 2006, reading list) uses Part 1's UCB1 at every node. It treats the children of each node as arms of a bandit.</p>
+<p>The main design choice is the selection rule. <b>UCT</b> (Kocsis and Szepesvári, 2006, reading list) uses Part 1's UCB1 at every node. It treats the children of each node as arms of a bandit.</p>
 <p>$$\text{child}=\arg\max_{v}\ \frac{W(v)}{N(v)}+c\sqrt{\frac{\ln N(\text{parent})}{N(v)}}.$$</p>
 <p>Unvisited children are tried first, since $N(v)=0$ would divide by zero. With rewards in $[0,1]$ and $c=\sqrt2$ this is exactly UCB1's bonus $\sqrt{2\ln t/n}$.</p>
-<p>This makes search focus where it matters. A branch whose average looks mediocre still gets visited if it might hide something good, and once a good path is found, visits pile up along it. Compare <b>flat Monte Carlo</b>, which scores each first move by random play-outs below it. Flat MC judges a branch by its <i>average</i> leaf, while UCT, given enough iterations and a sensible $c$, ends up judging it by its <i>best</i> line of play. With a poorly chosen $c$ that can take a very long time, which the toy shows.</p>
+<p>This rule focuses the search on promising branches. A branch whose average looks mediocre still gets visited if it might hide something good, and once a good path is found, visits pile up along it. Compare <b>flat Monte Carlo</b>, which scores each first move by random play-outs below it. Flat MC judges a branch by its <i>average</i> leaf, while UCT, given enough iterations and a sensible $c$, ends up judging it by its <i>best</i> line of play. With a poorly chosen $c$ that can take a very long time, which the toy shows.</p>
 <p>The toy is simplified. Its tree is tiny, so it expands all children at once and every iteration walks to a leaf, with no random play-out phase.</p>
 <div class="pred" id="p3"><div class="q">Pause and predict. In the tree below, branch A has nine leaves of 0.55. Branch C has eight leaves of 0.15 and one leaf of 0.85. With 600 evaluations, which first move will flat Monte Carlo recommend?</div>
 <div class="opts"><button data-a="0">A</button><button data-a="1">C</button></div><div class="fb"></div></div>

@@ -164,7 +164,7 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 
 <!-- STEP 2 -->
 <h2 id="sec2">2. Why forecasting features can miss what matters</h2>
-<p>Any forecasting foundation model can be used as a feature extractor too. Just read out its hidden states. So why build a separate model for classification?</p>
+<p>Any forecasting foundation model can be used as a feature extractor too, by reading out its hidden states. So why build a separate model for classification?</p>
 <p>The Mantis authors argue the two tasks reward different cues. A forecaster does well by tracking the slow, predictable part of a signal and treating sharp one-off events as noise to be smoothed away. A classifier often needs exactly those events. A single abnormal beat in an ECG or a brief spindle in an EEG can decide the label. Feofanov's talk puts it as "some spikes are a very important source of information".</p>
 
 <div class="pred" id="pr1"><div class="q">Pause and predict. Two classes of signals differ only in that class 1 contains a three-sample spike at a random place. One feature is the largest value of a 16-step moving average (a smoothed view). Another is the largest jump between neighbouring samples. Which separates the classes better?</div>
@@ -238,8 +238,8 @@ $$s_i = \Big[\, s_{\cos}\big(g(F(\phi(x_i))),\; g(F(\psi(x_j)))\big) \Big]_{j=1}
 <label>crop start <input type="range" id="s5s" min="0" max="1" step="0.02" value="0.9"></label><button id="r5">Reset</button></div>
 <div class="read" id="o5"></div>
 </div>
-<p>RCR changes the time axis, so it breaks the units a forecaster needs. The authors note this makes it less suitable for forecasting, a concrete instance of the two tasks wanting different training.</p>
-<p class="take">Takeaway. The augmentation encodes your assumption about what does not change the label, and Mantis bets on mild time stretching.</p>
+<p>RCR changes the time axis, so it breaks the units a forecaster needs. The authors note this makes it less suitable for forecasting. It is a concrete case of the two tasks wanting different training.</p>
+<p class="take">Takeaway. The augmentation encodes your assumption about what does not change the label, and Mantis bets that mild time stretching does not change it.</p>
 
 <!-- STEP 6 -->
 <h2 id="sec6">6. Pretraining on synthetic data only (CauKer)</h2>
@@ -247,7 +247,7 @@ $$s_i = \Big[\, s_{\cos}\big(g(F(\phi(x_i))),\; g(F(\psi(x_j)))\big) \Big]_{j=1}
 <p>CauKer (Xie, ..., Redko, 2025) generates pretraining data from scratch. It builds on the Gaussian process idea from Part 1 in two stages.</p>
 <ol>
 <li><b>Root nodes.</b> Draw a few series from Gaussian processes. A Gaussian process draws random functions whose shape is set by a <b>kernel</b> (periodic kernels make repeating patterns, smooth kernels make wiggles). CauKer combines random kernels from a bank of about 36 and adds a random mean function (a linear trend, an exponential, or an "anomaly" mean that plants random spikes).</li>
-<li><b>Causal graph.</b> Draw a random directed acyclic graph. Each non-root node is a nonlinear function of its parents, $\sigma(W [\text{parents}] + b)$, with random weights and an activation $\sigma$ picked from linear, ReLU, sigmoid, sine, modulo and leaky ReLU. These are a <b>structural causal model</b> (SCM). Each node's trajectory is one new series.</li>
+<li><b>Causal graph.</b> Draw a random directed acyclic graph. Each non-root node is a nonlinear function of its parents, $\sigma(W [\text{parents}] + b)$, with random weights and an activation $\sigma$ picked from linear, ReLU, sigmoid, sine, modulo and leaky ReLU. Together the nodes form a <b>structural causal model</b> (SCM). Each node's trajectory is one new series.</li>
 </ol>
 
 <div class="fig">
@@ -351,7 +351,7 @@ $$s_i = \Big[\, s_{\cos}\big(g(F(\phi(x_i))),\; g(F(\psi(x_j)))\big) \Big]_{j=1}
 <li><b>Gaps are small.</b> One to two accuracy points averaged over 128 datasets is meaningful, but per-dataset winners vary and no significance test over datasets is reported in the main tables.</li>
 <li><b>Frozen regime only.</b> The headline is about frozen features. With fine-tuning, the CauKer paper (Table 12) found real-data pretraining ahead (0.850 against 0.829 for 100K synthetic, rising to 0.846 at 1M).</li>
 <li><b>Contrastive bias.</b> RCR makes the encoder invariant to time stretching. Tasks where tempo matters (heart rate, gait speed) may suffer.</li>
-<li><b>How much to update.</b> Strong evidence that a small, cheap, leak-free encoder is a sensible default for frozen time series classification. Weak evidence about large-scale fine-tuning or about EEG.</li>
+<li><b>How much to update.</b> There is strong evidence that a small, cheap, leak-free encoder is a sensible default for frozen time series classification. The evidence is weak about large-scale fine-tuning or about EEG.</li>
 </ul>
 
 <h2 id="sec12">Questions to ask the speakers</h2>
@@ -373,7 +373,7 @@ $$s_i = \Big[\, s_{\cos}\big(g(F(\phi(x_i))),\; g(F(\psi(x_j)))\big) \Big]_{j=1}
 
 <h2 id="sec14">Blind spots worth knowing</h2>
 <ul>
-<li><b>ROCKET and MiniRocket.</b> Thousands of random convolution kernels plus a linear classifier, extremely fast and very strong on UCR. The standard non-foundation baseline, not compared in the main Mantis tables.</li>
+<li><b>ROCKET and MiniRocket.</b> Thousands of random convolution kernels plus a linear classifier, extremely fast and very strong on UCR. It is the standard non-foundation baseline, and the main Mantis tables do not compare against it.</li>
 <li><b>HIVE-COTE 2.</b> A large ensemble that has long been the accuracy leader on UCR. A useful ceiling to keep in mind.</li>
 <li><b>Self-supervised representation learning for series.</b> TS2Vec, T-Loss and TNC learn representations per dataset. TS2Vec is a strong baseline the paper does beat on UCR-91.</li>
 <li><b>Alignment and uniformity.</b> Wang and Isola (2020) show contrastive learning both aligns positive pairs and spreads all embeddings evenly on the sphere. The Mantis authors argue this is why diverse pretraining data helps.</li>

@@ -81,7 +81,7 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 
 <p>Transformer blocks were found by trial and error. Attention, the MLP, residual connections and normalization each earned their place mostly empirically, not by derivation from a stated goal. Lecture II of this tutorial asks whether you can run the logic the other way. Start from an objective for good representations, write down an algorithm that optimizes it, and read off the network.</p>
 
-<p>The answer they give is "unrolled optimization". Each layer of the network is one step of an optimizer acting on the features. Applied to the rate reduction objective from Part 1, this gives ReduNet, and applied to a token version of it, it gives CRATE, a transformer whose attention and MLP blocks each come from one term of the objective. This page builds that derivation and then looks hard at how well the resulting networks actually do.</p>
+<p>The tutorial's answer is "unrolled optimization". Each layer of the network is one step of an optimizer acting on the features. Applied to the rate reduction objective from Part 1, this gives ReduNet, and applied to a token version of it, it gives CRATE, a transformer whose attention and MLP blocks each come from one term of the objective. This page builds that derivation and then checks how well the resulting networks do.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -238,7 +238,7 @@ $$Z^{\ell+1}=\mathrm{ReLU}\Big(Z^{\ell+1/2}+\eta\,D^\top\big(Z^{\ell+1/2}-DZ^{\e
 
 <p><b>What the evidence shows.</b> The slides report that each layer measurably decreases the compression term and the sparsity term on ImageNet, for CRATE-Small. They also show that CRATE's attention maps segment objects without any segmentation training, more cleanly than a ViT's. Both are figures with no numbers on the slides.</p>
 
-<p>Accuracy is the weak spot. ImageNet-1K top-1, trained on ImageNet alone, from the CRATE paper's Table 1:</p>
+<p>Accuracy is the weak spot. The table gives ImageNet-1K top-1 accuracy for models trained on ImageNet alone, from the CRATE paper's Table 1.</p>
 <div class="scroll"><table>
 <tr><th>model</th><th>params</th><th>top-1</th></tr>
 <tr><td>CRATE-T</td><td>6.1M</td><td>66.7</td></tr>
@@ -270,9 +270,9 @@ $$Z^{\ell+1}=\mathrm{ReLU}\Big(Z^{\ell+1/2}+\eta\,D^\top\big(Z^{\ell+1/2}-DZ^{\e
 
 <p><b>The update.</b> $Z^{\ell+1}=Z^\ell+\eta\sum_kU_kU_k^\top Z^\ell\,\varphi\big((Z^\ell)^\top U_kU_k^\top Z^\ell\big)$, where $\varphi$ is a softmax followed by a hard threshold, $h(x)=\tau\cdot\mathbb 1\{x>\tau\}$ with $\tau>\frac12$.</p>
 
-<p><b>Theorem (paper's Theorem 1, paraphrased).</b> If the subspace dimension $p$ is at least of order $\log N$, the leakage $\delta$ is at most of order $\sqrt{\log N/p}$, $N$ is large enough and $\tau$ is in a stated range, then with probability at least $1-KLN^{-\Omega(1)}$, on that high-probability event every one of the $L$ layers multiplies every cluster's SNR by exactly $1+\eta\tau$. The slides write this factor as a constant greater than one.</p>
+<p><b>Theorem (paper's Theorem 1, paraphrased).</b> If the subspace dimension $p$ is at least of order $\log N$, the leakage $\delta$ is at most of order $\sqrt{\log N/p}$, $N$ is large enough and $\tau$ is in a stated range, then with probability at least $1-KLN^{-\Omega(1)}$, every one of the $L$ layers multiplies every cluster's SNR by exactly $1+\eta\tau$. The slides write this factor as a constant greater than one.</p>
 
-<p><b>Why, in plain words.</b> Since $\tau>\frac12$, at most one softmax weight per column can survive the threshold. In the theorem's regime that survivor is the token's own weight in its own subspace, where its self-similarity is much larger than anything else. So each token adds $\eta\tau$ times its own projection onto its own subspace, which grows the signal by $1+\eta\tau$ and leaves the noise alone. Note what this means. In the regime the theorem covers, the attention is essentially each token attending to itself. The theorem explains denoising, not the mixing of information across tokens that makes attention useful in practice.</p>
+<p><b>Why, in plain words.</b> Since $\tau>\frac12$, at most one softmax weight per column can survive the threshold. In the theorem's regime that survivor is the token's own weight in its own subspace, where its self-similarity is much larger than anything else. So each token adds $\eta\tau$ times its own projection onto its own subspace, which grows the signal by $1+\eta\tau$ and leaves the noise alone. So in the regime the theorem covers, the attention is essentially each token attending to itself. The theorem explains denoising, not the mixing of information across tokens that makes attention useful in practice.</p>
 
 <div class="pred" id="predSnr">
 <p><b>Pause and predict.</b> The theorem needs the thresholded softmax. What happens to the SNR over 8 layers if you use a plain softmax instead?</p>
@@ -290,7 +290,7 @@ $$Z^{\ell+1}=\mathrm{ReLU}\Big(Z^{\ell+1/2}+\eta\,D^\top\big(Z^{\ell+1/2}-DZ^{\e
 <p>With the plain softmax, the SNR rises for a layer or two and then falls. Every token averages in other tokens' projections, and those carry noise. With the threshold, it grows every layer, and the attention heatmap is almost diagonal, each token attending only to itself. In my toy the per-layer growth with the threshold is about $1.16$ at the default noise, below the theorem's $1+\eta\tau=1.3$. The pre-normalization I added changes the scale, and $p=16$ is small for the theorem's conditions. Without normalization my toy's SNR eventually collapsed as the token norms blew up, which is presumably why AoT uses LayerNorm in practice.</p>
 </div>
 
-<p><b>How AoT does.</b> From the AoT paper's tables, an AoT vision model with standard multi-head attention gets 69.5% ImageNet top-1 with 15M parameters, against 72.4% for ViT-S with 22M. On language, AoT-MHSA Base (122M) reaches a WikiText loss of 4.19 against 4.13 for GPT-2 Base (124M), and LAMBADA accuracy 0.38 against 0.40. The MSSA version is weaker, for example 0.25 LAMBADA accuracy at 102M. Close to the baselines, but behind on every metric.</p>
+<p><b>How AoT does.</b> From the AoT paper's tables, an AoT vision model with standard multi-head attention gets 69.5% ImageNet top-1 with 15M parameters, against 72.4% for ViT-S with 22M. On language, AoT-MHSA Base (122M) reaches a WikiText loss of 4.19 against 4.13 for GPT-2 Base (124M), and LAMBADA accuracy 0.38 against 0.40. The MSSA version is weaker, for example 0.25 LAMBADA accuracy at 102M. AoT is close to the baselines but behind on every metric.</p>
 
 <p class="take">Takeaway. Attention alone, read as subspace denoising, provably improves the SNR layer by layer in a regime where each token attends to itself, and attention-only models come within a few points of standard ones.</p>
 

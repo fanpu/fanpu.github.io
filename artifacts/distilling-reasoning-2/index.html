@@ -92,7 +92,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <p class="kick">NeurIPS 2026 tutorial · Sydney · Monday 7 December, 2 to 5 PM · Explainer part 2 of 2</p>
 <h1>Distilling reasoning, part 2. Agents and evaluation</h1>
 <p class="lede">Part 1 ended with on-policy distillation, where the student writes and the teacher grades each token. What happens when the student is an agent that calls tools, talks to users and changes the world? And how would you know a distilled student really learned the skill?</p>
-<p>The tutorial's answer is that agents make every problem from Part 1 sharper. Some text in an agent's transcript was not written by the agent. Some mistakes cannot be undone. And a gain in one environment can quietly break another. The last part of the tutorial is about how to test for this.</p>
+<p>The tutorial's answer is that agents make every problem from Part 1 sharper. Some text in an agent's transcript was not written by the agent. Some mistakes cannot be undone. And a gain in one environment can break another. The last part of the tutorial is about how to test for this.</p>
 
 <div class="box">
 <dl>
@@ -205,7 +205,7 @@ $$\mathcal{L} = -\frac{1}{\sum_i m_i}\sum_i m_i \log \htmlClass{k-stu}{\pi_S}(y_
 </div>
 <div class="read" id="gridRead"></div>
 </div>
-<p>Their setting is <b>self-distillation</b>, meaning teacher and student are the same model, except the frozen teacher also sees task guidance (hints) that the student does not. "Standalone" means training on that one configuration alone. The study covers three models and four interactive environments. Headline findings follow.</p>
+<p>Their setting is <b>self-distillation</b>, meaning teacher and student are the same model, except the frozen teacher also sees task guidance (hints) that the student does not. "Standalone" means training on that one configuration alone. The study covers three models and four interactive environments. The headline findings are below.</p>
 <ul>
 <li>Student histories with teacher-written action prefixes gave the strongest standalone training signal.</li>
 <li>Following the student at both levels was the weakest standalone, though it still helped when mixed with other data.</li>
@@ -226,7 +226,7 @@ $$\mathcal{L} = -\frac{1}{\sum_i m_i}\sum_i m_i \log \htmlClass{k-stu}{\pi_S}(y_
 <p class="src">Source. Kong et al., arXiv 2611.19244, Sec. 4.2 and 5.1, Tables 1, 3, 5 and 12. The selective-OPD comparison is a separate experiment, so its full-OPD baseline (11.5%) differs from the 6.6% above.</p>
 </div>
 <p>The effect is not always harmful. Distilling on general reasoning cut the student's tool-use attempts on math from 70.4% to 14.4% while raising accuracy from 16.7% to 38.0%. So OPD changes <i>how</i> the agent interacts, and whether that helps depends on the target environment.</p>
-<p><span class="mine">Added</span> Their fix, <b>selective OPD</b>, ranks token positions by how much the teacher's domain RL changed its log-probability of the token, $\Delta = \log \pi_{\text{post}}(y_t\mid h_t) - \log \pi_{\text{pre}}(y_t\mid h_t)$, and drops from the loss the 5% of positions with the most negative $\Delta$, the tokens the teacher's domain RL pushed down the most. Here $\pi_{\text{pre}}$ and $\pi_{\text{post}}$ are the teacher before and after its domain RL.</p>
+<p><span class="mine">Added</span> Their fix, <b>selective OPD</b>, ranks token positions by how much the teacher's domain RL changed its log-probability of the token, $\Delta = \log \pi_{\text{post}}(y_t\mid h_t) - \log \pi_{\text{pre}}(y_t\mid h_t)$, and drops from the loss the 5% of positions with the most negative $\Delta$. These are the tokens the teacher's domain RL pushed down the most. Here $\pi_{\text{pre}}$ and $\pi_{\text{post}}$ are the teacher before and after its domain RL.</p>
 <p class="take">Takeaway. On-policy distillation transfers habits as well as skills, so a student must be tested outside the environment it was trained in, and on whether it follows the rules, not just whether it finishes.</p>
 
 <!-- ============ STEP 6 ============ -->
@@ -258,7 +258,7 @@ $$\mathcal{L} = -\frac{1}{\sum_i m_i}\sum_i m_i \log \htmlClass{k-stu}{\pi_S}(y_
 <p>Standard OPD raised accuracy on original documents by 3.4 points (49.0% to 52.4%) but lowered accuracy on edited documents by 5.3 points (44.5% to 39.2%), and raised bypass by 15.7 points (20.1% to 35.8%). The student updated less on the text in front of it, consistent with relying more on prior knowledge or memorised training documents.</p>
 <p>Their fix, <b>Evidence-Paired OPD (EP-OPD)</b>, trains on each question with two validated documents that support different answers, with teacher supervision on both and an extra margin loss that pushes the student's probability of each document's own answer above its probability of the other document's answer. It reached 51.9% original, 42.7% counterfactual and 25.9% bypass.</p>
 <h3>Subliminal trait transfer</h3>
-<p><span class="from">Tutorial</span> Slide 67 also flags a safety risk. Cloud et al., "Subliminal Learning" (arXiv 2507.14805), gave a teacher a trait, such as liking owls or being misaligned, and had it generate only number sequences. A student fine-tuned on those numbers picked up the trait, even with references to it filtered out. The effect also appeared with code and reasoning traces. It did not appear when teacher and student had different base models. For distillation this means data filtering cannot guarantee you only transferred what you meant to.</p>
+<p><span class="from">Tutorial</span> Slide 67 also flags a safety risk. Cloud et al., "Subliminal Learning" (arXiv 2507.14805), gave a teacher a trait, such as liking owls or being misaligned, and had it generate only number sequences. A student fine-tuned on those numbers picked up the trait, even with references to it filtered out. The effect also appeared with code and reasoning traces. It did not appear when teacher and student had different base models. For distillation, this means data filtering cannot guarantee that only the intended behaviour transferred.</p>
 <h3>What a convincing experiment looks like</h3>
 <p><span class="from">Tutorial</span> The tutorial closes with a template for a credible distillation study (slide 67). It is worth copying.</p>
 <ol>
@@ -305,7 +305,7 @@ $$\mathcal{L} = -\frac{1}{\sum_i m_i}\sum_i m_i \log \htmlClass{k-stu}{\pi_S}(y_
 <h2>Common misconceptions</h2>
 <ul>
 <li><b>"Train the agent on the whole transcript."</b> That teaches it to predict text it should only read, and can lead it to write tool outputs itself. Mask them.</li>
-<li><b>"On-policy is always better for agents."</b> Too far off-policy for the teacher, the labels degrade. In Guided-OPD and Gao et al., the best results mixed teacher and student at different levels and times.</li>
+<li><b>"On-policy is always better for agents."</b> When the student's states are too far from the teacher's, the teacher's labels degrade. In Guided-OPD and Gao et al., the best results mixed teacher and student at different levels and times.</li>
 <li><b>"Higher accuracy means the skill transferred."</b> Xu et al. show accuracy up with evidence use down, and Kong et al. show gains in one environment with collapse in another.</li>
 <li><b>"Filtering the distillation data controls what transfers."</b> Subliminal learning shows traits can pass through data that looks unrelated, when teacher and student share a base model.</li>
 </ul>

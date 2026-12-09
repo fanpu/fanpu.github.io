@@ -165,7 +165,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <h2 id="sec3">3. Turning numbers into tokens</h2>
 <p>To measure "how hard is the next value to predict" with a language-model-style tool, EntroPE first turns real numbers into a small alphabet. This is the same trick as Chronos (Ansari et al., 2024), and the released code reuses Chronos's tokenizer class.</p>
 <p>After RevIN, each window is divided by its mean absolute value. A symmetric range, set from extreme quantiles of the training data, is cut into equal-width bins, and each value is replaced by the index of its bin. The paper uses a vocabulary of $V = 256$, of which 4 ids are reserved for special tokens such as padding. Chronos uses the same scaling idea but a fixed range and 4,096 tokens.</p>
-<p>A tiny example with 4 bins on $[-2, 2]$, each 1 wide. The values $(0.3, 1.7, -0.6, -1.2)$ fall in bins $(2, 3, 1, 0)$. Value $1.7$ and value $1.9$ get the same token, which is the information this step throws away.</p>
+<p>Here is a tiny example with 4 bins on $[-2, 2]$, each 1 wide. The values $(0.3, 1.7, -0.6, -1.2)$ fall in bins $(2, 3, 1, 0)$. Value $1.7$ and value $1.9$ get the same token, which is the information this step throws away.</p>
 
 <div class="fig">
 <p class="try"><span class="toy">toy</span><b>Try this.</b> Lower the number of bins and watch the <span class="c-sig">signal</span> turn into a staircase. Look at the readout for the largest rounding error.</p>
@@ -180,7 +180,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <!-- ================= STEP 4 ================= -->
 <h2 id="sec4">4. Entropy, cross-entropy, and what a predictor knows</h2>
 <p><b>Entropy</b> measures how spread out a distribution is. If a predictor puts all its mass on one next token, it is certain and the entropy is 0. If it spreads mass evenly over $V$ tokens, the entropy is $\log_2 V$ bits, the maximum.</p>
-<p>A small example. With 4 possible tokens and probabilities $(0.5, 0.5, 0, 0)$, entropy is $-2 \cdot 0.5 \log_2 0.5 = 1$ bit, the same as a fair coin. With $(0.25, 0.25, 0.25, 0.25)$ it is 2 bits. With $(0.97, 0.01, 0.01, 0.01)$ it is about 0.24 bits.</p>
+<p>For example, with 4 possible tokens and probabilities $(0.5, 0.5, 0, 0)$, entropy is $-2 \cdot 0.5 \log_2 0.5 = 1$ bit, the same as a fair coin. With $(0.25, 0.25, 0.25, 0.25)$ it is 2 bits. With $(0.97, 0.01, 0.01, 0.01)$ it is about 0.24 bits.</p>
 <p>The quantity EntroPE uses is the entropy of a model's prediction for the next token, given everything so far. Call it $\htmlClass{k-ent}{H_t}$. It is computed <i>before</i> the next value is seen. It is not the same as <b>surprisal</b>, $-\log p(\text{the value that actually came})$, which is computed after. This difference will matter in step 6.</p>
 
 <div class="fig">
@@ -207,7 +207,7 @@ $$\htmlClass{k-ent}{H\big(x_t^{(c)}\big)} = -\sum_{v \in \mathcal{V}} p(\tau_{t+
 
 <!-- ================= STEP 5 ================= -->
 <h2 id="sec5">5. The frozen entropy model</h2>
-<p>EntroPE trains a tiny GPT-style causal transformer on next-token prediction over the quantized series, with the cross-entropy loss from step 4. Then it freezes it. The forecaster never updates it.</p>
+<p>EntroPE trains a tiny GPT-style causal transformer on next-token prediction over the quantized series, with the cross-entropy loss from step 4. Then the model is frozen, and the forecaster never updates it.</p>
 <p>It is very small. The released checkpoints have 2 layers, 4 heads, embedding width 16, a 256-token vocabulary and a context of 96 tokens. The poster says about 16 thousand parameters. Counting from that config, with input and output embeddings tied, gives about 12 thousand. There is one entropy model per dataset, trained on that dataset's training split.</p>
 <p>Running it over a window gives one number per step, the curve $\htmlClass{k-ent}{H_1, \dots, H_L}$. The paper reports this adds about 0.1 to 1 second per training epoch. The entropy model is frozen, so boundaries could be cached, although the released code recomputes them on every forward pass. Entropy is computed in nats in the code, but the base of the log does not change which steps pass a quantile threshold.</p>
 <p>The figure in step 6 needs an entropy model that runs in your browser. It uses a stand-in, a context-counting model (an order-4 n-gram with back-off) over 16 bins. It is trained on 300,000 steps of a toy series that switches between three regimes, <i>calm</i> (flat plus tiny noise), <i>oscillating</i> (a clean sine of period 8) and <i>noisy</i>. It is not the paper's model, but it is trained on the same objective and outputs the same kind of curve. It also skips RevIN and mean scaling and uses a fixed range of $[-2.6, 2.6]$, and its entropies are in bits.</p>
@@ -218,7 +218,7 @@ $$\htmlClass{k-ent}{H\big(x_t^{(c)}\big)} = -\sum_{v \in \mathcal{V}} p(\tau_{t+
 <p>This is the core idea, and it comes from the <b>Byte Latent Transformer</b> (BLT, Pagnoni et al., 2024). BLT drops a fixed tokenizer and groups raw bytes into patches. A small byte-level model computes entropy, and a new patch starts where entropy is high. Easy stretches become long patches and hard stretches become short ones. EntroPE cites BLT as its inspiration, and its released patcher is adapted from BLT's code.</p>
 <p>BLT offers two rules with fixed global thresholds. The <b>level rule</b> starts a patch after step $t$ if $H_t \gt \theta$. The <b>rise rule</b> does so if $H_t - H_{t-1} \gt \theta_r$, which catches jumps in uncertainty even inside a generally hard region.</p>
 <p>EntroPE's change is to make the threshold a <b>per-sample quantile</b>. For each window and channel, $\theta$ is set to the $\alpha$-quantile of that window's own entropies. With $\alpha = 0.95$ and $L = 96$, about 5 of the 96 steps exceed it. So every window gets roughly the same number of cuts, whatever its overall difficulty. Patches longer than 16 are then split into pieces of at most 16.</p>
-<p>A tiny example, counting steps from 0. Entropies $(1.0, 1.1, 2.9, 1.2, 1.0, 2.5)$ with a threshold of 2.0. Steps 2 and 5 exceed it, so new patches start at steps 3 and 6, giving patches $\{0,1,2\}$ and $\{3,4,5\}$. The high-entropy step ends a patch, and the hard-to-predict value after it starts the next one.</p>
+<p>Here is a tiny example, counting steps from 0. Take entropies $(1.0, 1.1, 2.9, 1.2, 1.0, 2.5)$ and a threshold of 2.0. Steps 2 and 5 exceed it, so new patches start at steps 3 and 6, giving patches $\{0,1,2\}$ and $\{3,4,5\}$. The high-entropy step ends a patch, and the hard-to-predict value after it starts the next one.</p>
 
 <div class="fig">
 <p class="try"><span class="toy">toy</span><b>Try this.</b> The top panel is a toy <span class="c-sig">window</span> with <span class="c-dyn">entropy cuts</span> (solid) and <span class="c-fix">fixed cuts</span> (dashed). The bottom panel is the <span class="c-ent">entropy curve</span> with its quantile threshold. Move $\alpha$, switch the rule, and press "New window". Compare the three homogeneity scores. The first few steps always look uncertain because the model has almost no context yet.</p>
@@ -294,7 +294,7 @@ $$z_j^{(n)} = z_j^{(n-1)} + W_o \sum_{i \in \mathcal{T}_j} \alpha_{ji}^{(n)} W_v
 <!-- ================= STEP 9 ================= -->
 <h2 id="sec9">9. The evidence</h2>
 <h3>Forecasting on 8 datasets</h3>
-<p>The poster compares 14 models at lookback 96, averaging MSE over the 4 horizons. A few baselines in one line each. <b>iTransformer</b> treats each whole channel as one token and attends across channels. <b>TimeMixer</b> and <b>FilterTS</b> are MLP and filter based models. <b>CALF</b> adapts a pretrained GPT-2 to time series. <b>TimeMosaic</b> is another adaptive-granularity patching model. <b>TSLANet</b> is a lightweight convolutional model.</p>
+<p>The poster compares 14 models at lookback 96, averaging MSE over the 4 horizons. Here are a few of the baselines, one line each. <b>iTransformer</b> treats each whole channel as one token and attends across channels. <b>TimeMixer</b> and <b>FilterTS</b> are MLP and filter based models. <b>CALF</b> adapts a pretrained GPT-2 to time series. <b>TimeMosaic</b> is another adaptive-granularity patching model. <b>TSLANet</b> is a lightweight convolutional model.</p>
 
 <div class="fig">
 <p class="try"><span class="real">paper numbers</span><b>Try this.</b> Pick a dataset. Then flip the toggle to replace the poster's iTransformer row with iTransformer's own published numbers, and look at the overall average.</p>
@@ -310,7 +310,7 @@ $$z_j^{(n)} = z_j^{(n-1)} + W_o \sum_{i \in \mathcal{T}_j} \alpha_{ji}^{(n)} W_v
 <p>Read straight from the poster, EntroPE has the best average, 0.330 against 0.333 for CALF and 0.341 for PatchTST, a 3.2% reduction relative to PatchTST. It is best on 5 of 8 datasets. It loses clearly on ECL and Traffic (where it is last of the 8 models shown), the datasets with hundreds of channels, where iTransformer's cross-channel attention helps.</p>
 
 <h3>Efficiency</h3>
-<p>The poster reports 0.74M parameters and 1.99 GMACs (billions of multiply-accumulates) per sample, averaged over its 8 datasets, against 8.10M parameters for PatchTST, that is 90.9% fewer parameters and 78.5% fewer MACs. The arXiv version gives a single-setting example on ETTm1, 192K parameters and 20M MACs against PatchTST's 3.75M and 5.90G. The two MAC figures differ by about 100 times, presumably because of different datasets, horizons and counting conventions. I could not reconcile them from the sources.</p>
+<p>The poster reports 0.74M parameters and 1.99 GMACs (billions of multiply-accumulates) per sample, averaged over its 8 datasets, against 8.10M parameters for PatchTST. That is 90.9% fewer parameters and 78.5% fewer MACs. The arXiv version gives a single-setting example on ETTm1, 192K parameters and 20M MACs against PatchTST's 3.75M and 5.90G. The two MAC figures differ by about 100 times, presumably because of different datasets, horizons and counting conventions. I could not reconcile them from the sources.</p>
 
 <h3>Is it the patching? Two ablations</h3>
 <p>The first ablation keeps the whole architecture and replaces dynamic patches with the best fixed patch length. MSE goes up in 7 of 8 settings.</p>
@@ -323,7 +323,7 @@ $$z_j^{(n)} = z_j^{(n-1)} + W_o \sum_{i \in \mathcal{T}_j} \alpha_{ji}^{(n)} W_v
 
 <h3>Classification and anomaly detection</h3>
 <p>With the same backbone and a task-specific head, the poster reports 76.01% average accuracy on 14 UEA multivariate classification datasets (TSLANet 72.65%, PatchTST 68.53%). For anomaly detection it reports 88.47% average F1 on SMD, MSL, SMAP, SWaT and PSM (TSLANet 87.54%). The anomaly benchmarks have well-known problems, covered in the critical read.</p>
-<p class="take">Takeaway. The gains are small, best on 4 of the 5 ETT and Weather sets, weak on Traffic, the patching ablations support that the boundaries matter, and the overall ranking depends on which baseline numbers you trust.</p>
+<p class="take">Takeaway. The gains are small. They are best on 4 of the 5 ETT and Weather sets and weak on Traffic. The patching ablations support that the boundaries matter, and the overall ranking depends on which baseline numbers you trust.</p>
 
 <!-- ================= CLOSING ================= -->
 <h2 id="sec10">Summary of the chain</h2>

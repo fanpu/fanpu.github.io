@@ -103,7 +103,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <p class="kick">NeurIPS 2026 tutorial · Sydney · explainer series, part 1 of 3</p>
 <h1>Bandits for agents, part 1. Which model to call, and which prompt to keep</h1>
 <p class="lede">An LLM agent makes the same kinds of choices over and over. It picks which model answers a query, which prompt to use, and which tool to call next. It only learns how good a choice was by making it, and that feedback is noisy and costs money.</p>
-<p>That is exactly the setting of multi-armed bandits, a branch of online learning with forty years of algorithms and guarantees. The tutorial argues that agent builders mostly use ad hoc heuristics for these choices, and that the bandit toolbox can replace them with methods whose behaviour we can actually bound. This page builds that toolbox from scratch and applies it to the first two problems the tutorial covers, model routing and prompt selection.</p>
+<p>This is the setting of multi-armed bandits, a branch of online learning with forty years of algorithms and guarantees. The tutorial argues that agent builders mostly use ad hoc heuristics for these choices, and that the bandit toolbox can replace them with methods whose behaviour we can bound. This page builds that toolbox from scratch and applies it to the first two problems the tutorial covers, model routing and prompt selection.</p>
 
 <div class="box">
 <dl>
@@ -157,17 +157,17 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <p><span class="src-tag">tutorial</span> The tutorial opens with a "Setting &amp; Primer" section. Its framing is that agentic systems keep making decisions under uncertainty, and that the feedback on those decisions is noisy, delayed and costly.</p>
 <p>Here is the simplest version. You run a chat product with three LLMs behind it. Each user query goes to exactly one of them. After the answer, you get a signal, maybe a thumbs up or an LLM judge's pass or fail. You never see what the other two models would have said.</p>
 <p>A slot machine is called a one-armed bandit, so a row of $K$ machines is a <b>$K$-armed bandit</b>. Each model is an <b>arm</b>. Calling a model is <b>pulling</b> that arm. The thumbs up is the <b>reward</b>. Each arm $a$ has an unknown average reward $\mu_a$, and every pull gives a noisy sample of it.</p>
-<p>The key word is <b>bandit feedback</b>. You see the reward of the arm you pulled and nothing about the others. Compare supervised learning, where every training example tells you the right answer. That missing information is what forces the tradeoff in the next step.</p>
+<p>This is called <b>bandit feedback</b>. You see the reward of the arm you pulled and nothing about the others. Compare supervised learning, where every training example tells you the right answer. That missing information is what forces the tradeoff in the next step.</p>
 <p class="take">Takeaway. Any repeated choice where you only see the outcome of the option you picked is a bandit problem.</p>
 
 <!-- ================= STEP 2 ================= -->
 <h2 id="sec2">Step 2. Explore or exploit, and how to score it</h2>
 <p>Say your three models have true thumbs-up rates of 0.5, 0.6 and 0.7, but you do not know that. After two queries each you might have seen the 0.7 model fail twice and the 0.5 model succeed twice. Should you keep calling the model that looks best, or keep trying the others in case your estimates are wrong?</p>
-<p>Always picking the arm with the best sample mean is called <b>greedy</b>. It is a heuristic that feels sensible and fails in a specific way. If the best arm gets unlucky early, greedy stops pulling it, so its estimate never gets corrected. The mistake is permanent.</p>
+<p>Always picking the arm with the best sample mean is called <b>greedy</b>. This heuristic feels sensible and fails in a specific way. If the best arm gets unlucky early, greedy stops pulling it, so its estimate never gets corrected and the mistake is permanent.</p>
 <p>The simplest fix is <b>ε-greedy</b>. With probability $\varepsilon$ (say 0.1) pick an arm uniformly at random, otherwise act greedily. Now every arm keeps getting sampled. The cost is that you keep wasting 10% of your queries on random arms forever, even after you know which arm is best.</p>
 <p>To compare algorithms we need a score. <b>Regret</b> is how much reward you lost compared with someone who knew the best arm from the start. Each pull of arm $a$ costs you its gap $\Delta_a = \mu^\star - \mu_a$. With the rates above, one pull of the 0.5 model costs 0.2 expected thumbs up, one pull of the 0.6 model costs 0.1, and pulling the 0.7 model costs nothing.</p>
 <p>$$R_T \;=\; T\mu^\star - \mathbb{E}\Big[\sum_{t=1}^{T}\mu_{a_t}\Big] \;=\; \sum_{a}\Delta_a\,\mathbb{E}[n_a(T)].$$</p>
-<p>The second form says regret is just the expected number of pulls of each bad arm, weighted by how bad it is. What matters is how $R_T$ grows with $T$. Linear growth means you never stop making mistakes. Growth like $\log T$ means mistakes become vanishingly rare.</p>
+<p>The second form says regret is the expected number of pulls of each bad arm, weighted by how bad it is. What matters is how $R_T$ grows with $T$. Linear growth means you never stop making mistakes. Growth like $\log T$ means mistakes become vanishingly rare.</p>
 
 <div class="pred" id="p1"><div class="q">Pause and predict. Over 5,000 queries, which of these grows <i>linearly</i> in $T$ on average, greedy, ε-greedy, or both?</div>
 <div class="opts"><button data-a="0">Only greedy</button><button data-a="1">Only ε-greedy</button><button data-a="2">Both</button></div><div class="fb"></div></div>
@@ -180,7 +180,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <div class="read" id="r1"></div>
 <p class="small">Arms have Bernoulli rewards with means 0.5, 0.6 and the slider value. Each curve averages 100 independent runs. Regret is computed from the true means, so the curves are smooth.</p>
 </div>
-<p>Two things in this toy are worth noticing. Greedy's curve is a straight line because in a sizeable fraction of runs it locks onto a worse arm forever. ε-greedy is also a straight line, just a shallower one, since it keeps exploring at a fixed rate.</p>
+<p>In this toy, greedy's curve is a straight line because in a sizeable fraction of runs it locks onto a worse arm forever. ε-greedy is also a straight line, just a shallower one, since it keeps exploring at a fixed rate.</p>
 <p>UCB1 bends, but at this horizon it can still sit above ε-greedy, because its exploration bonus is conservative. A $\log T$ curve beats a straight line eventually, but "eventually" can be far away. Thompson sampling is the best curve here, which matches what practitioners usually see.</p>
 <p class="take">Takeaway. Regret turns "is this heuristic good?" into a number, and the shape of its growth in $T$ is what separates principled algorithms from heuristics.</p>
 
@@ -199,7 +199,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 </div>
 
 <h3>Where the bonus comes from</h3>
-<p>The bonus is not a tuning knob. It falls out of a standard concentration inequality. <b>Hoeffding's inequality</b> says that the average of $n$ independent samples in $[0,1]$ rarely overshoots its mean by much.</p>
+<p>The bonus falls out of a standard concentration inequality, so there is nothing to tune. <b>Hoeffding's inequality</b> says that the average of $n$ independent samples in $[0,1]$ rarely overshoots its mean by much.</p>
 <div class="deriv">
 <div>$$\Pr\big(\mu_a > \hat\mu_a + \varepsilon\big) \le e^{-2n\varepsilon^2}$$</div><div class="why">Hoeffding for $n$ samples of arm $a$. The chance that the true mean sits more than $\varepsilon$ above the estimate shrinks exponentially in $n\varepsilon^2$.</div>
 <div>$$e^{-2n\varepsilon^2} = t^{-4}$$</div><div class="why">Choose $\varepsilon$ so that this failure chance shrinks as time $t$ goes on. The proof has to union-bound over every round and every possible pull count, roughly $t^2$ events by round $t$, so it needs a failure chance like $t^{-4}$ to keep the total summable. That sum is where the $\pi^2/3$ below comes from ($\sum_t 2t^{-2}=\pi^2/3$).</div>

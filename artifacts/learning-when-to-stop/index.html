@@ -160,7 +160,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <h2 id="sec2">2. Dynamics shift</h2>
 <p>An environment's <b>dynamics</b> are its transition rules, the answer to "if I take action $a$ in state $s$, where do I end up?" A <b>dynamics shift</b> means the test environment has different transition rules from the training one. Dry roads become snowy roads. A simulator becomes a real robot.</p>
 <p>The paper's setup keeps everything else fixed. The <span class="c-M">training environment $M$</span> and the <span class="c-N">test environment $N$</span> have the same states, actions and costs, and the same expert $\pst$ is good in both. Only the transitions differ, and they may differ arbitrarily. There is no assumption that $N$ is "close" to $M$.</p>
-<p>The consequence is that the same expert visits different states. On snow the car slides, so the expert ends up at speeds and angles that never occurred on the dry track. The expert knows what to do there. The demos just never showed it.</p>
+<p>So the same expert visits different states. On snow the car slides, so the expert ends up at speeds and angles that never occurred on the dry track. The expert knows what to do there. The demos just never showed it.</p>
 <div class="fig">
 <p class="try"><span class="toy">toy</span><b>Try this.</b> Each dot is a state the expert visits. Slide the shift up from zero and see the <span class="c-N">test states</span> leave the region the <span class="c-M">demo states</span> cover.</p>
 <canvas id="a1c" height="380" aria-label="Expert states in the training and the test environment"></canvas>
@@ -170,7 +170,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <div class="read" id="a1o"></div>
 </div>
 <p>In this toy world a state is a point in the plane and there are two actions. The expert bounces between two bands. In $M$ it stays in the upper left. In $N$ a steady drift carries it toward the lower right, which no demo ever reached.</p>
-<p>You may know the term <b>covariate shift</b>, where the input distribution of a classifier changes between training and test. Dynamics shift causes covariate shift in the states. It is nastier because the states also depend on the learner's own earlier actions.</p>
+<p>You may know the term <b>covariate shift</b>, where the input distribution of a classifier changes between training and test. Dynamics shift causes covariate shift in the states. It is harder because the states also depend on the learner's own earlier actions.</p>
 <p class="take">Takeaway. Under dynamics shift the expert itself visits new states, so even perfect imitation on the training states says nothing about them.</p>
 
 <h2 id="sec3">3. The version space, and why more data does not help</h2>
@@ -194,7 +194,7 @@ $$\Pv=\{\pi\in\Pi\ :\ \pi_h(s_{ih})=a_{ih}\ \text{ for every demo } i\le m \text
 <p class="take">Takeaway. The demos identify the expert only up to the version space, and under dynamics shift the members of the version space disagree exactly where the test environment goes.</p>
 
 <h2 id="sec4">4. Abstaining on one decision (PQ learning and Rejectron)</h2>
-<p>If acting is a guess, allow the learner not to act. For a single prediction this idea is old. A <b>selective classifier</b> may answer "I abstain" on some inputs, and it is judged on two numbers. How often it abstains, and how often it is wrong when it does answer.</p>
+<p>If acting is a guess, allow the learner not to act. For a single prediction this idea is old. A <b>selective classifier</b> may answer "I abstain" on some inputs, and it is judged on two numbers, how often it abstains and how often it is wrong when it does answer.</p>
 <p>Goldwasser, Kalai, Kalai and Montasser (NeurIPS 2020) studied the hardest version. Training inputs come from a distribution $P$ with labels. Test inputs come from an <em>arbitrary</em> distribution $Q$ without labels. They call the goal <b>PQ learning</b>. The classifier should rarely abstain on $P$, and rarely be wrong on the $Q$ inputs it answers.</p>
 <p>Their algorithm, <b>Rejectron</b>, works like this. Fit a classifier $h$ on the training data. Then search for another classifier $c$ that agrees with $h$ on the training data but disagrees with it on as many unlabeled test points as possible. Abstain on the points where they disagree. Repeat until no such $c$ disagrees on many remaining points.</p>
 <p>A tiny example with thresholds, now allowing any real number $t$ as the threshold. Training points at $s=2,3$ are labeled "no" and $s=4$ is labeled "yes". Test points sit at $3.2$, $3.6$ and $50$. Take $h$ to be "yes if $s\ge 3.5$". The classifier "yes if $s\ge 3.1$" fits the training data and disagrees with $h$ at $3.2$. So does "yes if $s\ge 3.9$", at $3.6$. Rejectron abstains at $3.2$ and $3.6$ and answers at $50$, where every consistent classifier says "yes".</p>
@@ -204,7 +204,7 @@ $$\Pv=\{\pi\in\Pi\ :\ \pi_h(s_{ih})=a_{ih}\ \text{ for every demo } i\le m \text
 <tr><td>3.6</td><td>yes</td><td>yes ($t=3.9$)</td><td>abstain</td></tr>
 <tr><td>50</td><td>yes</td><td>no</td><td>answer "yes"</td></tr>
 </table></div>
-<p>Why this is safe. The true labeling function is itself consistent with the training data. If $h$ is wrong at a test point, the truth disagrees with $h$ there, so a consistent disagreeing classifier exists and the search can find it. Why it rarely abstains on $P$. Classifiers that agree on the training sample agree on most fresh points from $P$, by ordinary generalization. The full proof also has to bound how many rounds of the search can happen, which we skip.</p>
+<p>This is safe because the true labeling function is itself consistent with the training data. If $h$ is wrong at a test point, the truth disagrees with $h$ there, so a consistent disagreeing classifier exists and the search can find it. It rarely abstains on $P$ because classifiers that agree on the training sample agree on most fresh points from $P$, by ordinary generalization. The full proof also has to bound how many rounds of the search can happen, which we skip.</p>
 <p>Formally, for a class of VC dimension $d$ and $n$ samples from each side, Rejectron gets both the abstention rate on $P$ and the error rate on $Q$ down to $\tilde O(\sqrt{d/n})$, and no algorithm can do better in general. (VC dimension is the standard measure of a class's richness. For a finite class it is at most $\log_2|\Pi|$. The tilde hides logarithmic factors.) In sample terms that is about $d/\epsilon^2$ examples for accuracy $\epsilon$.</p>
 <p class="take">Takeaway. For one decision, abstaining where consistent hypotheses disagree gives guarantees under arbitrary test shift, at a cost of about $1/\epsilon^2$ samples.</p>
 
@@ -212,7 +212,7 @@ $$\Pv=\{\pi\in\Pi\ :\ \pi_h(s_{ih})=a_{ih}\ \text{ for every demo } i\le m \text
 <p>Now the paper's problem. Decisions come in a sequence, and the abstention is a decision to <em>stop</em>. Stopping means ending the episode, or handing control to a human or a fallback controller.</p>
 <p>The learner receives two datasets. From the training environment it gets $m$ expert rollouts with states and actions. From the test environment it gets $n$ expert rollouts with <b>states only</b>. The paper's example is a fleet of instrumented cars for the first and dashcam video for the second. You can see where the expert went on snow, but not what it did with the pedals.</p>
 <p>The learner outputs a policy $\pi$ and a <b>stopping time</b> $\tau$. A stopping time is a rule that decides, at each step, whether to stop now, using only what has been observed so far. It cannot peek at the future. We write $\tau=H+1$ when the rule never fires.</p>
-<p>Two requirements, both with a target $\epsilon$.</p>
+<p>There are two requirements, both with a target $\epsilon$.</p>
 <ul>
 <li><b>Completeness.</b> In the training environment the learner rarely stops. $\alpha_M(\pi,\tau)=\Pr_{M,\pi}(\tau\le H)\le\epsilon$.</li>
 <li><b>Soundness.</b> In the test environment, the cost the learner pays before stopping is close to what the expert would pay under the same stopping rule. $\Reg_N(\pi,\tau)\le\epsilon$.</li>
@@ -221,7 +221,7 @@ $$\Pv=\{\pi\in\Pi\ :\ \pi_h(s_{ih})=a_{ih}\ \text{ for every demo } i\le m \text
 $$J_N(\pi,\tau)=\mathbb{E}^{N,\pi}\Big[\sum_{h=1}^{\tau-1}c_h(s_h,a_h)\Big],\qquad \Reg_N(\pi,\tau)=J_N(\pi,\tau)-J_N(\pst,\tau)$$
 <p>The expert's term uses the same rule. Run the expert in $N$, apply the learner's stopping rule to the states the expert visits, and count the expert's cost up to that point. Stopping itself costs nothing in this definition.</p>
 <p>A tiny example. The cost is 1 for a crash and 0 otherwise. Over 1,000 test episodes with the stopping rule in place, the learner crashes before stopping in 30 and the expert in 10. The stopped regret is $0.03-0.01=0.02$. If the rule also fires in 20 of 1,000 training episodes, then $\alpha_M=0.02$.</p>
-<p>Each requirement alone is trivial. A learner that stops at step 1 pays no cost and is perfectly sound. A learner that never stops is perfectly complete. The problem is to get both, and the paper notes that this asymmetry is deliberate. Completeness is promised only in $M$. In $N$ the learner is allowed to stop often.</p>
+<p>Each requirement alone is trivial. A learner that stops at step 1 pays no cost and is perfectly sound. A learner that never stops is perfectly complete. The problem is to get both. The two requirements are also asymmetric, and the paper says this is deliberate. Completeness is promised only in $M$. In $N$ the learner is allowed to stop often.</p>
 <div class="scroll"><table>
 <tr><th>Rule</th><th>Stops in $M$</th><th>Unsafe in $N$</th><th>Verdict</th></tr>
 <tr><td>Stop at step 1</td><td>always</td><td>never</td><td>sound, useless</td></tr>
@@ -281,7 +281,7 @@ $$\tau_{\pi_0,\Phi}=\min\big(\{h\ :\ \exists\,\phi\in\Phi,\ \phi_h(s_h)\ne\pi_{0
 <div class="read" id="bo"></div>
 </div>
 <p>How to read the toy. It uses 30 demos, a 99-policy class and 30 unlabeled test trajectories, and it deliberately picks the most tilted member of the version space as $\pi_0$ so that plain BC fails visibly. "Wrong action before stop" is the share of test episodes where $\pi_0$ deviates from the expert before the rule fires. The paper's proof bounds the stopped regret by $C_{\max}$ times exactly this probability.</p>
-<p>Two honest notes about the toy. First, at the default shift the learner stops in almost every test episode. That is allowed, since completeness is only promised in $M$, and it is one of the limitations the authors state. Second, this geometric class is easy. Two validators chosen by the game cover everything, and even a random pair is late only a few percent of the time. Step 9 shows a harder case.</p>
+<p>Two notes about the toy. First, at the default shift the learner stops in almost every test episode. That is allowed, since completeness is only promised in $M$, and it is one of the limitations the authors state. Second, this geometric class is easy. Two validators chosen by the game cover everything, and even a random pair is late only a few percent of the time. Step 9 shows a harder case.</p>
 <p class="take">Takeaway. Stopping at the first disagreement with a validator turns "be right at every step" into "stop before the first deviation", which is a single event per trajectory.</p>
 
 <h2 id="sec8">8. The minimax theorem</h2>
@@ -297,11 +297,11 @@ $$\tau_{\pi_0,\Phi}=\min\big(\{h\ :\ \exists\,\phi\in\Phi,\ \phi_h(s_h)\ne\pi_{0
 <p>Von Neumann's <b>minimax theorem</b> says this always happens in finite zero-sum games. Write $p$ for the row player's mixed strategy, $q$ for the column player's, and $V(p,q)$ for the expected payoff. Then</p>
 $$\min_q\max_p\ V(p,q)\;=\;\max_p\min_q\ V(p,q).$$
 <p>Read the left side as "the column player commits to $q$ first, then the row player responds". Read the right side as "the row player commits to $p$ first". The theorem says the order does not matter once mixing is allowed.</p>
-<p>The way it gets used in proofs is worth remembering. To show that one strategy $q^\star$ is good against <em>every</em> opponent (left side), it is enough to show that for each <em>fixed</em> opponent strategy $p$ there is some good reply (right side). The second task is usually much easier, because you get to see $p$ before answering.</p>
+<p>Proofs use it in a standard way. To show that one strategy $q^\star$ is good against <em>every</em> opponent (left side), it is enough to show that for each <em>fixed</em> opponent strategy $p$ there is some good reply (right side). The second task is usually much easier, because you get to see $p$ before answering.</p>
 <p class="take">Takeaway. In a finite zero-sum game, if you can beat every announced opponent strategy with a tailored reply, then a single randomized strategy beats them all at once.</p>
 
 <h2 id="sec9">9. A few validators are enough</h2>
-<p>This is the paper's key lemma. For each consistent policy $\pi$ and each test trajectory $T_j$, record $\pi$'s <b>first-disagreement time</b> with the base policy, $\tau_{\pi_0,\{\pi\}}(T_j)$. A validator set $\Phi$ is <em>late</em> against $\pi$ on $T_j$ if every validator's first disagreement comes strictly after $\pi$'s.</p>
+<p>This is the paper's central lemma. For each consistent policy $\pi$ and each test trajectory $T_j$, record $\pi$'s <b>first-disagreement time</b> with the base policy, $\tau_{\pi_0,\{\pi\}}(T_j)$. A validator set $\Phi$ is <em>late</em> against $\pi$ on $T_j$ if every validator's first disagreement comes strictly after $\pi$'s.</p>
 <p>We want a validator set that is rarely late against the expert. We don't know which member of the version space the expert is, so we ask for sets that are rarely late against every member. A distribution $q$ over validator sets is called <b>$\rho$-valid</b> if, for every $\pi\in\Pv$, the expected share of test trajectories on which the set is late is at most $\rho$.</p>
 $$\sup_{\pi\in\Pv}\ \mathbb{E}_{\Phi\sim q}\Big[\frac1n\sum_{j=1}^n \mathbf 1\big[\tau_{\pi_0,\Phi}(T_j)\gt\tau_{\pi_0,\{\pi\}}(T_j)\big]\Big]\le\rho$$
 <p><b>Lemma 1.</b> For every $\rho\in(0,1)$ there is a $\rho$-valid distribution $q^\star$ whose sets all have at most $\lceil 1/\rho\rceil$ validators. The size does not depend on the horizon, the number of states, or $|\Pi|$.</p>
@@ -325,7 +325,7 @@ $$\sup_{\pi\in\Pv}\ \mathbb{E}_{\Phi\sim q}\Big[\frac1n\sum_{j=1}^n \mathbf 1\bi
 <div>$$\min_q\max_pV(p,q)\le\frac{1}{K+1}$$</div><div class="why">Minimax theorem (step 8). The game is finite because $\Pi$ is finite. So some single $q^\star$ holds every challenger, including every single policy, to $1/(K+1)$.</div>
 <div>$$K=\lceil 1/\rho\rceil\ \Rightarrow\ \frac{1}{K+1}\lt\rho$$</div><div class="why">Choose the set size. This is the lemma.</div>
 </div>
-<p>This is the complete argument, not a sketch. Note that the guarantee is an average over the random draw of the set, for each fixed policy $\pi$. What it does <em>not</em> give is a single fixed validator set. The guarantee is for a randomized choice, exactly as in matching pennies.</p>
+<p>This is the complete argument. The guarantee is an average over the random draw of the set, for each fixed policy $\pi$. It does <em>not</em> give a single fixed validator set. It holds for a randomized choice, exactly as in matching pennies.</p>
 <div class="fig">
 <p class="try"><b>Try this.</b> Your browser solves the validator game with the Hedge algorithm. Compare the best <span style="color:var(--grey);font-weight:600">single fixed set</span> with the <span class="c-v">randomized</span> strategy and the lemma's bound. Switch to the toy world to see how much easier it is.</p>
 <canvas id="c2c" height="134" aria-label="Game value for fixed sets, randomized sets and the lemma bound"></canvas>
@@ -354,7 +354,7 @@ $$m=n=\tilde O\!\Big(\frac{C_{\max}^2\log|\Pi|}{\epsilon^2}\Big)\quad\text{versu
 <p>A tiny example with real constants. Take a million policies, so $\log|\Pi|\approx13.8$, and $\delta=0.05$, so $k=7$. With $n=m=10^6$ trajectories, $\eta=\sqrt{6\cdot7\cdot13.8/10^6}\approx0.024$ and the guarantee is $6\eta\approx0.14$. With $10^4$ trajectories the bound exceeds 1 and says nothing. The rate is right. The constants are those of a worst-case theorem.</p>
 
 <h3>Proof idea for completeness</h3>
-<p>The validators and $\pz$ all fit the $m$ demos perfectly. We need that they also agree with the expert on a fresh training trajectory. This is a generalization argument, and the number of validators is what it pays for.</p>
+<p>The validators and $\pz$ all fit the $m$ demos perfectly. We need that they also agree with the expert on a fresh training trajectory. This is a generalization argument, and its cost grows with the number of validators.</p>
 <p>Write $K_{\text{tot}}=k\lceil 2/\eta\rceil$ for the total number of validators in the union. Fix one tuple of $K_{\text{tot}}+1$ policies (the base plus the validators). Call an expert trajectory in $M$ <em>bad</em> for the tuple if some member disagrees with the expert somewhere on it, and let $b$ be the probability of a bad trajectory.</p>
 <div class="deriv">
 <div>$$\Pr[\text{no bad demo among } m]=(1-b)^m$$</div><div class="why">The $m$ demos are independent draws.</div>
@@ -363,7 +363,7 @@ $$m=n=\tilde O\!\Big(\frac{C_{\max}^2\log|\Pi|}{\epsilon^2}\Big)\quad\text{versu
 <div>$$b\le Z/m\ \text{ for the tuple the algorithm picked}$$</div><div class="why">The algorithm's tuple lies in the version space, so it had no bad demo. With probability $1-\delta/5$ every such tuple has a small bad rate.</div>
 </div>
 <p>Last link. On a trajectory that is not bad, $\pz$ agrees with the expert at every state, so it follows the expert's path exactly, and every validator agrees with it along that path. The rule never fires. So $\alpha_M\le b\le Z/m$. The paper proves this "identical until the first disagreement" fact as a lemma. The technique is called coupling, which means running two processes on the same random numbers so they can be compared path by path. We have sketched it in one sentence.</p>
-<p>This is where "a few validators" earns its keep. $Z$ grows linearly in the number of validators. Using the entire version space as validators would be perfectly sound, but there would be no bound of this kind on how often it stops at home. The results table under the widget in step 7 shows this.</p>
+<p>This is why the validator set must stay small. $Z$ grows linearly in the number of validators. Using the entire version space as validators would be perfectly sound, but there would be no bound of this kind on how often it stops at home. The results table under the widget in step 7 shows this.</p>
 
 <h3>Proof idea for soundness</h3>
 <p>Run $\pz$ and the expert in $N$ with the same random numbers for the environment (a coupling again, used only in the analysis). They are identical until $\pz$'s first deviation. If the rule fires by then, the two stopped costs are equal. If it fires later, they differ by at most $C_{\max}$. So</p>
@@ -480,7 +480,7 @@ $$\tau^\theta_{\pi_0,\Phi}=\min\Big(\Big\{h:\exists\,\phi\in\Phi,\ \sum_{i\le h}
 <li><b>The theory is for finite classes that contain the expert.</b> Neural policies are neither. The misspecified result helps, but its $\Delta^{1/2}$ floor is large for realistic $\Delta$.</li>
 <li><b>The exact algorithm is not practical.</b> Computing $q^\star$ with Hedge enumerates the version space. The oracle-efficient variant needs an optimization oracle, and the paper says the Hellinger rule has no known oracle-efficient reduction. The experiments run an approximation of the algorithm, so they do not test the theorem.</li>
 <li><b>It needs expert trajectories from the test environment before deployment.</b> States only, but still expert behaviour under the shifted dynamics. For many deployments that is exactly what is missing. The authors list this as a limitation.</li>
-<li><b>Completeness is only promised at home.</b> Under a large shift the learner may stop in nearly every test episode, as in our toy. Sound, but not obviously useful.</li>
+<li><b>Completeness is only promised at home.</b> Under a large shift the learner may stop in nearly every test episode, as in our toy. That is sound, but not obviously useful.</li>
 <li><b>Handoff is assumed free and always available.</b> The switched-regret view needs an expert who can take over at any step at no cost.</li>
 <li><b>Constants are large.</b> The worked example in step 10 needed a million trajectories for a 14% guarantee. The experiments use 30 demos, far outside the regime where the bound says anything.</li>
 <li><b>Baselines are close.</b> Ensemble disagreement, the obvious practical competitor, is within noise in four of five environments. The evidence supports "a stopping rule helps" more strongly than "this stopping rule beats simpler ones".</li>

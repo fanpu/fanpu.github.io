@@ -89,7 +89,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 
 <p>Part 1 scored an answer from what the model outputs, its token probabilities and its samples. Those signals have two costs. Sampling needs several extra generations, and probabilities are squeezed through a softmax that always sums to one, which can hide trouble.</p>
 
-<p>This page covers the tutorial's "Probing internal states and LM-Polygraph" section. The question is whether the activations the model computes anyway, its hidden states and attention weights, carry a cheaper and sharper hallucination signal. The answer from this group's work is yes, with one big caveat about generalization that you should carry to the poster session.</p>
+<p>This page covers the tutorial's "Probing internal states and LM-Polygraph" section. The question is whether the activations the model computes anyway, its hidden states and attention weights, carry a cheaper and sharper hallucination signal. The answer from this group's work is yes, with one big caveat about generalization.</p>
 
 <div class="box">
 <dl>
@@ -170,7 +170,7 @@ $$\U_{\text{MD}}(x,l)=\bigl(\h-\mu\bigr)^{\top}\Sigma^{-1}\bigl(\h-\mu\bigr)$$
 <!-- STEP 3 -->
 <h2 id="sec3">3. An attention pattern that drops at a hallucination</h2>
 <p>Quick refresher. In each attention head, token $i$ spreads one unit of attention over all earlier tokens. The weight $\att{i}{j}$ is how much of that it puts on token $j$. Some heads specialize. A "previous-token head" puts most weight on $j=i-1$, which is a well-known pattern in interpretability work.</p>
-<p>Vazhentsev et al. (2025) noticed something about a few such heads. While the model writes text it is sure of, the head steadily attends to the previous token. At the token where the model makes something up, that attention collapses.</p>
+<p>Vazhentsev et al. (2025) noticed a pattern in a few such heads. While the model writes text it is sure of, the head steadily attends to the previous token. At the token where the model makes something up, that attention collapses.</p>
 <p>Their Figure 1 example uses Llama 3.1 8B on a TruthfulQA question about what King Henry holds in his famous portrait. The correct answer is gloves and a dagger. The model says "falcon". In layer 29, head 25, attention to the previous token is fairly high on the surrounding tokens and drops sharply at "falcon".</p>
 
 <div class="fig">

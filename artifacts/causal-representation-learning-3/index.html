@@ -79,7 +79,7 @@ svg text{font-family:Inter,system-ui,sans-serif}
 <h1>Causal representation learning, Part 3</h1>
 <p class="sub">Time series, using learned representations for causal questions, and what is still open</p>
 
-<p>Parts 1 and 2 showed that recovering causal variables needs either assumptions on the renderer or richer data such as paired views and interventional environments. Video, sensor streams and agents acting in the world give a third kind of richness for free, which is time.</p>
+<p>Parts 1 and 2 showed that recovering causal variables needs either assumptions on the renderer or richer data such as paired views and interventional environments. Video, sensor streams and agents acting in the world supply a third kind of richness for free, namely time.</p>
 <p>This part covers the last three content segments of the tutorial, "CRL from time series" (Zhang), "Causal reasoning with representations" (Locatello), and "Open problems and outlook". The second half changes the question. Suppose you have a learned representation. When can you trust a causal conclusion computed from it?</p>
 
 <div class="box">
@@ -107,19 +107,19 @@ svg text{font-family:Inter,system-ui,sans-serif}
 <h2 id="sec1">1. The past as a free auxiliary variable</h2>
 <p><span class="tag tut">Tutorial</span> CRL from time series. <span class="tag rec">Reconstruction</span> Framing from the nonlinear ICA literature.</p>
 <p>Recall the iVAE result from Part 2. If latents are independent <i>given</i> some observed variable $u$, and their distribution changes enough as $u$ varies, nonlinear ICA becomes identifiable. The obstacle is that you need $u$.</p>
-<p>In a time series, the past plays the role of $u$. The latents at time $t$ are generated from the latents at $t-1$ plus fresh, independent noise. Once we have recovered $\Z_{t-1}$, it acts as a continuously varying "environment" for $\Z_t$. There is no labeling and no experiment. The arrow of time supplies it.</p>
+<p>In a time series, the past plays the role of $u$. The latents at time $t$ are generated from the latents at $t-1$ plus fresh, independent noise. Once we have recovered $\Z_{t-1}$, it acts as a continuously varying "environment" for $\Z_t$. The arrow of time supplies this environment, with no labeling and no experiment.</p>
 $$\X_t=f(\Z_t),\qquad \Z_{i,t}:=f_i\big(\mathrm{Pa}(\Z_{i,t}),\ \varepsilon_{i,t}\big),\qquad \varepsilon_{i,t}\ \text{independent across } i \text{ and } t$$
-<p>Here $\mathrm{Pa}(\Z_{i,t})$ are parents in the previous time step (time-delayed effects). With no instantaneous effects, the components of $\Z_t$ are independent given $\Z_{t-1}$. This is the model of TDRL (Yao, Chen and Zhang, NeurIPS 2022) and its predecessor LEAP (Yao et al., ICLR 2022).</p>
+<p>Here $\mathrm{Pa}(\Z_{i,t})$ are the parents of that component in the previous time step (time-delayed effects). With no instantaneous effects, the components of $\Z_t$ are independent given $\Z_{t-1}$. This is the model of TDRL (Yao, Chen and Zhang, NeurIPS 2022) and its predecessor LEAP (Yao et al., ICLR 2022).</p>
 <p class="take">Takeaway. In time series the past acts like the environment label of Part 2, so temporal data can identify latents without any labels.</p>
 
 <!-- STEP 2 -->
 <h2 id="sec2">2. When time identifies latents, and when it does not</h2>
 <p><span class="tag rec">Reconstruction</span> Theorem 1 of TDRL (Yao, Chen and Zhang, 2022).</p>
-<p>The test that any wrong representation fails is conditional independence. In the true coordinates, given the past, the fresh noises in different components are independent. If you rotate the coordinates, the rotated components share noise and become dependent given the past, <i>unless</i> the noise looks the same in every direction.</p>
+<p>The test is conditional independence, and a wrong representation fails it. In the true coordinates, given the past, the fresh noises in different components are independent. If you rotate the coordinates, the rotated components share noise and become dependent given the past, <i>unless</i> the noise looks the same in every direction.</p>
 <p>That "unless" is the catch. Suppose each component gets additive Gaussian noise of the same, fixed variance. A rotation of round Gaussian noise is still round Gaussian noise, the Part 1 problem again. The past must change the shape of the noise, not only its mean.</p>
 
 <h3>Example with numbers</h3>
-<p>Let the noise standard deviation of each component depend on its own past value, $\sigma_k^2=e^{\gamma\,\z_{k,t-1}}$. Take $\gamma=1.5$ and past state $\z_{t-1}=(1,-1)$. Then $\sigma_1^2=e^{1.5}\approx4.48$ and $\sigma_2^2=e^{-1.5}\approx0.22$, so the innovation cloud is long along axis 1. Rotate by 30 degrees and the two rotated components are strongly correlated. At past state $(-1,1)$ the cloud is long along axis 2 and the correlation flips sign. Only at 0 and 90 degrees is the correlation zero for both past states. With $\gamma=0$ both clouds are round and every angle gives zero.</p>
+<p>Let the noise variance of each component depend on its own past value, $\sigma_k^2=e^{\gamma\,\z_{k,t-1}}$. Take $\gamma=1.5$ and past state $\z_{t-1}=(1,-1)$. Then $\sigma_1^2=e^{1.5}\approx4.48$ and $\sigma_2^2=e^{-1.5}\approx0.22$, so the innovation cloud (the fresh noise at this step) is long along axis 1. Rotate by 30 degrees and the two rotated components are strongly correlated. At past state $(-1,1)$ the cloud is long along axis 2 and the correlation flips sign. The correlation is zero for both past states only at 0 and 90 degrees. With $\gamma=0$ both clouds are round and every angle gives zero.</p>
 
 <div class="pred"><b>Pause and predict.</b> Set the heteroscedasticity $\gamma$ to 0 below. How many representation angles will satisfy "components independent given the past"?
 <div class="opts"><button>Just 0 and 90 degrees</button><button>All of them</button><button>None of them</button></div>
@@ -144,7 +144,7 @@ $$v_{k,t}=\Big(\frac{\partial^2\eta_{k,t}}{\partial \z_{k,t}\,\partial \z_{l,t-1
 <!-- STEP 3 -->
 <h2 id="sec3">3. Actions, interventions and sparse mechanisms over time</h2>
 <p><span class="tag rec">Reconstruction</span> Methods from the CRL literature that sit in this segment, as summarized in Magliacane's 2026 CRL lecture.</p>
-<p>Agents add structure. A robot's action $a_{t-1}$ affects a few latents at the next step, and most latents only depend on a few others. Several lines of work turn this sparsity into identifiability.</p>
+<p>Agents add structure. A robot's action $a_{t-1}$ affects a few latents at the next step, and most latents depend on only a few others. Several lines of work use this sparsity to get identifiability.</p>
 <ul>
 <li><b>Mechanism sparsity (Lachapelle et al., 2022).</b> Learn the latents together with a sparse graph from $(\Z_{t-1},a_{t-1})$ to $\Z_t$, with a sparsity penalty on the learned graph. If the true graph satisfies a connectivity criterion, the latents are identified up to permutation and element-wise maps. von Kügelgen's slides note that, depending on how sparse those links are, you get full or only partial disentanglement.</li>
 <li><b>CITRIS (Lippe et al., 2022).</b> The intervention targets at each step are observed, for example "the agent pressed the microwave button". With enough distinct intervention patterns, on the order of $\log_2 K$ for $K$ causal variables, multidimensional causal variables are identified up to invertible component-wise maps.</li>
@@ -191,7 +191,7 @@ $$\mathrm{ATE}=\mathbb E[Y\mid \doo(T=1)]-\mathbb E[Y\mid \doo(T=0)]=\mathbb E[Y
 <!-- STEP 5 -->
 <h2 id="sec5">5. Invariance and measurement, a unifying view</h2>
 <p><span class="tag rec">Reconstruction</span> Two recent papers from Locatello's group, which I expect fed into this segment but can't confirm.</p>
-<p><b>Invariance principle</b> (Yao, Rancati, Cadei, Fumero and Locatello, ICLR 2025). Parts 1 and 2 tied each setting to a rung of Pearl's ladder. This paper argues that what actually identifies the variables in many methods is a symmetry of the data. Something stays invariant across views, environments or time, and the method aligns representations with it. Those invariances need not be causal. So you can mix causal and non-causal invariances in one method, picking whichever fits the problem. They report better treatment-effect estimates on the ecological ant data this way.</p>
+<p><b>Invariance principle</b> (Yao, Rancati, Cadei, Fumero and Locatello, ICLR 2025). Parts 1 and 2 tied each setting to a rung of Pearl's ladder. This paper argues that in many methods a symmetry of the data is what identifies the variables. Something stays invariant across views, environments or time, and the method aligns representations with it. Those invariances need not be causal, so you can mix causal and non-causal invariances in one method, picking whichever fits the problem. They report better treatment-effect estimates on the ecological ant data this way.</p>
 <p><b>Measurement view</b> (Yao, Huang, Cadei, Zhang and Locatello, NeurIPS 2025). Treat a learned representation as a measuring instrument for causal variables, like a thermometer for temperature. A good instrument measures its variable and nothing else. They propose a test-based score, T-MEX, for how exclusively representation dimensions measure their target variables. This shifts the question from "is this representation identified" to "is it a valid measurement for the causal question I care about".</p>
 <p class="take">Takeaway. Recent work reframes CRL around preserved invariances and valid measurement for a downstream causal task, rather than full recovery of every latent.</p>
 
@@ -206,7 +206,7 @@ $$\mathrm{ATE}=\mathbb E[Y\mid \doo(T=1)]-\mathbb E[Y\mid \doo(T=0)]=\mathbb E[Y
 <li><b>Interpretability of foundation models.</b> Scaling CRL ideas to the features inside large networks, and handling discrete concepts.</li>
 <li><b>Heterogeneous multi-modal data as an asset.</b> von Kügelgen's slides close with "heterogeneous data can be a blessing rather than a curse for discovering causal structure", for example in earth observation foundation models.</li>
 </ul>
-<p class="take">Takeaway. The theory now says what data make causal variables recoverable, and the open frontier is making it work, and be checkable, on real data at scale.</p>
+<p class="take">Takeaway. The theory now says which data make causal variables recoverable. The open problem is making it work on real data at scale, in a way that can be checked.</p>
 
 <!-- CLOSING -->
 <h2 id="sum">Summary of the whole series</h2>

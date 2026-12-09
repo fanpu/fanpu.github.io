@@ -95,7 +95,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 <dt>When</dt><dd>NeurIPS 2026, Atlanta site, Wed 9 Dec, 11 AM to 2 PM Atlanta time (Thu 10 Dec, 3 to 6 AM Sydney time)</dd>
 <dt>Links</dt><dd><a href="https://www.cs.utexas.edu/~risto/talks/neurips26-tutorial/">tutorial page</a> · <a href="https://www.cs.utexas.edu/~risto/talks/neurips26-tutorial/netutorialschedule.pdf">outline</a> · <a href="https://www.cs.utexas.edu/~risto/talks/aaai26-tutorial/aaai26-tutorial-4up.pdf">AAAI 2026 slides</a> · <a href="https://colab.research.google.com/drive/1nCK91I0Pn6LB7X9uwW9cLCbgJvgOscC1">Colab</a> (its part 2 and 3 are evolutionary model merging and QD for merging)</dd>
 <dt>Slides</dt><dd>The NeurIPS slides were not posted when I built this. Content follows the NeurIPS outline, the AAAI 2026 slides, and the papers they cite.</dd>
-<dt>Main claim</dt><dd>Evolution and gradient learning are complementary. Evolution sets up, combines and explores, gradients refine, and the combination beats either alone in several settings, including LLM fine-tuning.</dd>
+<dt>Main claim</dt><dd>Evolution and gradient learning are complementary. Evolution sets up, combines and explores while gradients refine, and the combination beats either alone in several settings, including LLM fine-tuning.</dd>
 </dl>
 </div>
 
@@ -135,13 +135,13 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 <!-- STEP 3 -->
 <h2 id="sec3">3. Evolving where learning starts. The Baldwin effect <span class="tag t-tut">tutorial</span></h2>
 
-<p><b>Meta-learning</b> means learning to learn. A classic setup is MAML (Finn et al., 2017). Find initial weights $\theta_0$ such that a few gradient steps on any new task give a good model. Full MAML gets $\theta_0$ by backpropagating through the inner gradient steps, which needs second derivatives (a first-order approximation exists).</p>
+<p><b>Meta-learning</b> means learning to learn. MAML (Finn et al., 2017) is a classic setup. It finds initial weights $\theta_0$ such that a few gradient steps on any new task give a good model. Full MAML gets $\theta_0$ by backpropagating through the inner gradient steps, which needs second derivatives (a first-order approximation exists).</p>
 
 <p>Fernando et al. (2018) showed evolution can do the same thing without that. Evolve the genome $(\theta_0, \eta)$, the initial weights and the learning rate. To score a genome, run $k$ SGD steps on a few examples of a new task and measure the error on that task afterwards. Children inherit the mutated $\theta_0$, not the learned weights. This is Baldwinian evolution, and the slides list it as MAML-Baldwin.</p>
 
 <p>Written out, the fitness of a genome is</p>
 $$\Fit(\theta_0,\eta)=-\,\mathbb E_{\text{task}}\Big[\mathcal L_{\text{task}}\big(\underbrace{\theta_0-\eta\nabla\mathcal L-\dots}_{k\text{ SGD steps}}\big)\Big],$$
-<p>and it is optimized by evolution (the paper used a GA and NES, my toy below uses the ES from Part 1), so no gradient flows back into $\theta_0$ or $\eta$.</p>
+<p>and it is optimized by evolution (the paper used a GA and NES, and my toy below uses the ES from Part 1), so no gradient flows back into $\theta_0$ or $\eta$.</p>
 
 <div class="fig" id="figB">
 <p class="try"><b>Try</b> pressing Run. Both runs evolve the initial weights of a small regression model for a family of sine waves (random amplitude and phase). Compare the error <b>before</b> and <b>after</b> 5 learning steps for each run.</p>
@@ -154,7 +154,7 @@ $$\Fit(\theta_0,\eta)=-\,\mathbb E_{\text{task}}\Big[\mathcal L_{\text{task}}\bi
 
 <div class="pred"><b>Pause and predict.</b> The Baldwinian genome is scored only after learning. What happens to its error <i>before</i> learning?
 <div class="opts"><button data-p="a">It also drops</button><button data-p="b">It stays about the same or gets worse</button></div>
-<div class="fb hidden" data-ans="b">It stays about the same or gets a bit worse. Averaged over the last 20 generations of six seeds, the Baldwinian starting point had error about 0.83 before learning, slightly worse than the Darwinian one (about 0.75), yet after 5 steps it reached about 0.27 versus 0.60. Evolution did not look for a good model, it looked for a good place to start learning from, and it also cranked up the learning rate. That is the Baldwin effect. Learning changes what evolution selects for, even though nothing learned is inherited.</div></div>
+<div class="fb hidden" data-ans="b">It stays about the same or gets a bit worse. Averaged over the last 20 generations of six seeds, the Baldwinian starting point had error about 0.83 before learning, slightly worse than the Darwinian one (about 0.75), yet after 5 steps it reached about 0.27 versus 0.60. Evolution did not look for a good model. It looked for a good place to start learning from, and it also cranked up the learning rate. That is the Baldwin effect. Learning changes what evolution selects for, even though nothing learned is inherited.</div></div>
 
 <p>In the paper, the Baldwinian version matched MAML on sine-wave regression and worked on MuJoCo (a physics simulator) half-cheetah running tasks, where it also evolved discrete things MAML cannot differentiate, such as which weights are plastic. Its abstract notes MAML is more data efficient in simple cases.</p>
 
@@ -177,7 +177,7 @@ $$\Fit(\theta_0,\eta)=-\,\mathbb E_{\text{task}}\Big[\mathcal L_{\text{task}}\bi
 
 <p>Related systems on the slides take the same idea further. <b>ELM</b> (Evolution through Large Models, Lehman et al., 2022) used a code model to mutate programs that build walking robots, inside MAP-Elites. <b>EvoPrompting</b> (Chen et al., 2023) evolved neural architecture code with an LLM as the operator. <b>MarioGPT</b> (Sudhakaran et al., 2023) generated game levels with an LLM and searched them with novelty search.</p>
 
-<p>The other direction is <b>neuroevolution of LLMs</b>. <b>Promptbreeder</b> (Fernando et al., 2023) evolves the prompts an LLM uses, including the prompts that tell it how to mutate prompts. Multi-agent LLM frameworks (Hong et al., 2023) assign roles to several LLM instances. And model merging evolves the models themselves, which is next.</p>
+<p>The other direction is <b>neuroevolution of LLMs</b>. <b>Promptbreeder</b> (Fernando et al., 2023) evolves the prompts an LLM uses, including the prompts that tell it how to mutate prompts. Multi-agent LLM frameworks (Hong et al., 2023) assign roles to several LLM instances. Model merging, covered next, evolves the models themselves.</p>
 
 <p class="take">Takeaway. An LLM can serve as a learned, semantics-aware variation operator, which makes evolutionary search over code and text far more efficient than random edits.</p>
 
@@ -240,7 +240,7 @@ $$\theta_{\text{merge}}=\theta_{\text{base}}+\sum_i \lambda_i\,\tau_i,$$
 
 <p>PPO (proximal policy optimization) is the standard RL fine-tuning algorithm. ES beats the reported RL baselines on all seven models, by up to about 17 points (Qwen2.5-3B, 60.5 versus 43.8). The paper also reports much smaller run-to-run variance than GRPO on a conciseness task.</p>
 
-<p>Some caveats matter. The authors note that some RL baselines come from the literature, trained on different data, and that their own RL hyperparameter grids were limited. The comparison is not compute-matched, so "beats RL" here is about final accuracy, not cost. And the AAAI slides show a single result of 36% for ES versus 18% PPO and 21% GRPO, which does not match any row of the current paper's table. It probably comes from an earlier version or setting. Ask which one the NeurIPS slides use.</p>
+<p>The comparison has caveats. The authors note that some RL baselines come from the literature, trained on different data, and that their own RL hyperparameter grids were limited. The comparison is not compute-matched, so "beats RL" here is about final accuracy, not cost. Also, the AAAI slides show a single result of 36% for ES versus 18% PPO and 21% GRPO, which does not match any row of the current paper's table. It probably comes from an earlier version or setting. Ask which one the NeurIPS slides use.</p>
 
 <p class="take">Takeaway. With seed-based noise and layer-wise evaluation, plain ES with 30 samples can fine-tune billion-parameter LLMs and was reported to beat RL baselines on Countdown, though the comparison is not yet compute-matched.</p>
 
@@ -251,7 +251,7 @@ $$\theta_{\text{merge}}=\theta_{\text{base}}+\sum_i \lambda_i\,\tau_i,$$
 
 <p>Spotted hyenas sometimes steal kills from lions by <b>mobbing</b>. Many hyenas rush the lion together, which is very dangerous for any hyena that goes early or alone. How could such coordination evolve, if the first individuals to try it would die? Rajagopalan, Holekamp and Miikkulainen (2020), working with Kay Holekamp's long-running hyena field study, simulated it. Ten NEAT-evolved hyenas and one lion sit on a grid. A hyena that enters the lion's circle is likely to be killed, unless four or more enter at once, in which case they get the kill.</p>
 
-<p>According to the tutorial's book (Risi, Tang, Ha and Miikkulainen, section 14.6), evolution passed through <b>stepping stones</b>. First risk-takers, which are easy to evolve. Then risk-evaders that survive by waiting outside. Then evaders that wait right at the circle edge, found by recombination. Once enough hyenas gathered at the edge, accidental mobs happened, and evolution refined the timing. Late joiners still got 80% of the reward. Mobbing eventually became common, and the stepping-stone behaviors persisted in small numbers, which made teams more robust. The slides say these behaviors match what is observed in real hyenas. The authors argue that no altruism was needed, only variation in boldness.</p>
+<p>According to the tutorial's book (Risi, Tang, Ha and Miikkulainen, section 14.6), evolution passed through <b>stepping stones</b>. First came risk-takers, which are easy to evolve. Then came risk-evaders that survive by waiting outside, and then evaders that wait right at the circle edge, found by recombination. Once enough hyenas gathered at the edge, accidental mobs happened, and evolution refined the timing. Late joiners still got 80% of the reward. Mobbing eventually became common, and the stepping-stone behaviors persisted in small numbers, which made teams more robust. The slides say these behaviors match what is observed in real hyenas. The authors argue that no altruism was needed, only variation in boldness.</p>
 
 <p>The tutorial closes with a proposal. Miikkulainen's Science review (2025) names the <b>evolution of language</b> as a major open challenge that may now be feasible. Simple signaling evolves readily in agent simulations, for example to coordinate mating or hunting, but structured language with grammar has not. The book lists social pressures that may have driven it (coordinated hunting, sharing the location of kills, forming alliances, gossip) and proposes testing them in increasingly complex neuroevolution simulations.</p>
 
@@ -297,7 +297,7 @@ $$\theta_{\text{merge}}=\theta_{\text{base}}+\sum_i \lambda_i\,\tau_i,$$
 
 <h2 id="blind">Blind spots worth knowing</h2>
 <ul>
-<li><b>Zeroth-order LLM fine-tuning.</b> MeZO (Malladi et al., 2023) fine-tunes LLMs with two forward passes per step using a seed trick much like the ES paper. It is the closest relative and a key baseline.</li>
+<li><b>Zeroth-order LLM fine-tuning.</b> MeZO (Malladi et al., 2023) fine-tunes LLMs with two forward passes per step using a seed trick much like the ES paper. It is the closest relative and an important baseline.</li>
 <li><b>Intrinsic dimension and LoRA.</b> Aghajanyan et al. (2021) showed fine-tuning works in very low-dimensional subspaces, one plausible reason small populations suffice.</li>
 <li><b>FunSearch and AlphaEvolve.</b> DeepMind's systems pair LLM mutation with evolutionary selection to discover new algorithms and math constructions. They are the most prominent recent "LLM as operator" results.</li>
 <li><b>Task arithmetic, TIES and DARE.</b> The merging methods evolution tunes. Knowing their failure modes (sign conflicts, interference) explains why recipes matter.</li>

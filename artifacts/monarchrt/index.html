@@ -241,7 +241,7 @@ $$A=\operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt d}\right),\qquad O = AV,$
 </div>
 </div>
 
-<p>So the puzzle is this. The attention map is not concentrated on a few keys, so sparsity throws away real mass. Yet the map is clearly not random either. It has visible stripes and bands. The next step makes that structure precise.</p>
+<p>The attention map is not concentrated on a few keys, so sparsity throws away real mass. Yet the map is clearly not random either, since it has visible stripes and bands. The next step makes that structure precise.</p>
 
 <p class="take">Takeaway. When attention mass is spread over many keys, even the best possible sparse pattern either keeps most keys or loses a lot of mass.</p>
 
@@ -260,7 +260,7 @@ $$\cD{D_{(f_0,h_0,w_0),(f_1,h_1,w_1)}} \;=\; d_w(w_0,w_1)\; d_h(h_0,h_1)\; d_t(f
 <p>Each $d$ is at most 1 and shrinks as the distance along its axis grows. The <span class="cS">semantic term $S$</span> is mostly zero, with a few entries for meaningful correspondences. The term $\varepsilon$ is small leftover noise.</p>
 
 <h3>A tiny example with numbers</h3>
-<p>Take a frame of 1 row and 3 columns, and a single frame, so only $d_w$ matters. Say $d_w = 1$ at distance 0, $0.5$ at distance 1 and $0.25$ at distance 2. The query at column 0 then gives raw weights $(1,\,0.5,\,0.25)$ to columns 0, 1, 2. Now add a second row with $d_h=0.4$ between the rows. The query at (row 0, column 0) gives $(1,0.5,0.25)$ to row 0 and $0.4\times(1,0.5,0.25)=(0.4,0.2,0.1)$ to row 1. The weights over the keys form an outer product of a height vector $(1,0.4)$ and a width vector $(1,0.5,0.25)$. Hold that thought, it is the whole trick.</p>
+<p>Take a frame of 1 row and 3 columns, and a single frame, so only $d_w$ matters. Say $d_w = 1$ at distance 0, $0.5$ at distance 1 and $0.25$ at distance 2. The query at column 0 then gives raw weights $(1,\,0.5,\,0.25)$ to columns 0, 1, 2. Now add a second row with $d_h=0.4$ between the rows. The query at (row 0, column 0) gives $(1,0.5,0.25)$ to row 0 and $0.4\times(1,0.5,0.25)=(0.4,0.2,0.1)$ to row 1. The weights over the keys form an outer product of a height vector $(1,0.4)$ and a width vector $(1,0.5,0.25)$. The rest of the method is built on this outer-product shape.</p>
 
 <h3>Where might the product come from?</h3>
 <p>This part is my own intuition, not a claim from the paper. Wan 2.1 uses 3D rotary position embeddings. The code splits each head's channels into a time group, a height group and a width group, and rotates each group by its own coordinate. The query-key dot product is then a sum of a time part, a height part and a width part. Softmax exponentiates that sum, and $e^{a+b+c}=e^a e^b e^c$, so any purely positional part of the score turns into a product of three factors.</p>
@@ -367,7 +367,7 @@ $$s_{\text{eff}} \;=\; 1-\frac{N(b_1+b_2)}{N^2} \;=\; 1-\frac{1}{b_1}-\frac{1}{b
 <h3>Monarch as attention</h3>
 <p>For attention we want each row of $M$ to be a probability distribution. If every row of every $\cL{L}$ block sums to 1 and every row of every $\cR{R}$ block sums to 1, then each row of $M$ does too. For a query at grid position $(\ell,j)$, the weight on key $(k,i)$ is</p>
 $$\underbrace{\cL{L_{j\ell k}}}_{\text{which key row}}\;\times\;\underbrace{\cR{R_{kji}}}_{\text{which column in that row}},$$
-<p>a "pick a row, then pick a column" factorization of the attention distribution. The map itself is dense, nothing is set to zero. "95% sparse" in this paper means 95% fewer free parameters, not 95% zeros.</p>
+<p>a "pick a row, then pick a column" factorization of the attention distribution. The map itself is dense, and nothing is set to zero. "95% sparse" in this paper means 95% fewer free parameters, not 95% zeros.</p>
 
 <div class="fig">
 <p class="try">The toy map with only the positional term, in its natural order and in Monarch block order for $(b_1,b_2)=(fh,w)=(24,8)$. In block order each thin rectangle is one Monarch block. Turn on the semantic parts and see which blocks stop looking like clean outer products.</p>
@@ -435,7 +435,7 @@ $$\cL{L_{w_0,(f_0,h_0),(f_1,h_1)}}=d_t(f_0,f_1)\,d_h(h_0,h_1),\qquad \cR{R_{(f_1
 </div>
 </div>
 
-<p>This also shows a quieter problem the paper points out. With plain Monarch, $b_1b_2=N$ is fixed, so changing block sizes moves parameters between $\cL{L}$ and $\cR{R}$ rather than adding capacity. More parameters do not reliably mean less error. The next steps fix that.</p>
+<p>The figure also shows a second problem the paper points out. With plain Monarch, $b_1b_2=N$ is fixed, so changing block sizes moves parameters between $\cL{L}$ and $\cR{R}$ rather than adding capacity. More parameters do not reliably mean less error. The next steps fix that.</p>
 
 <p class="take">Takeaway. Aligning Monarch blocks with (frame×height, width) makes the positional term exactly representable, while misaligned blocks fail even with more parameters.</p>
 
@@ -469,7 +469,7 @@ $$\cL{L_{w_0,(f_0,h_0),(f_1,h_1)}}=d_t(f_0,f_1)\,d_h(h_0,h_1),\qquad \cR{R_{(f_1
 <div class="row">$$\cR{R_{kj\cdot}}=\operatorname{softmax}_i\!\Big(\frac{\beta_i}{c}\Big),\quad \beta_i=\sum_\ell \cL{L_{j\ell k}}Z_{(\ell,j),(k,i)},\quad c=\sum_\ell\cL{L_{j\ell k}}$$<div class="why">With $\cL{L}$ fixed, the block $\cR{R_{kj\cdot}}$ is shared by every query row $\ell$ in column $j$. Collect its terms over $\ell$. They add up to $c$ times a softmax objective with scores $\beta_i/c$.</div></div>
 </div>
 
-<p>Each update is closed form and can only increase the objective, so alternating them is block coordinate ascent. The key to speed is that $\beta_i=\big(\sum_\ell \cL{L_{j\ell k}}\,q_{(\ell,j)}\big)\cdot k_{(k,i)}/\sqrt d$. You first take a weighted sum of $b_1$ query vectors with weights from $\cL{L}$, then take $b_2$ dot products. You never form the $N\times N$ score matrix, and one round costs about $N(b_1+b_2)d$ operations instead of $N^2d$.</p>
+<p>Each update is closed form and can only increase the objective, so alternating them is block coordinate ascent. Speed comes from the identity $\beta_i=\big(\sum_\ell \cL{L_{j\ell k}}\,q_{(\ell,j)}\big)\cdot k_{(k,i)}/\sqrt d$. You first take a weighted sum of $b_1$ query vectors with weights from $\cL{L}$, then take $b_2$ dot products. You never form the $N\times N$ score matrix, and one round costs about $N(b_1+b_2)d$ operations instead of $N^2d$.</p>
 
 <h3>What one iteration actually computes</h3>
 <p>The released code tiles queries by frame (Step 9), so each query frame $f_0$ has its own factors. It starts from $\cL{L}=$ identity on rows, copied across key frames, meaning a query in row $h_0$ looks only at key rows with $h_1=h_0$, in every key frame. Then the first $\cR{R}$ update becomes</p>
@@ -598,7 +598,7 @@ $$s_{\text{eff}} \;=\; 1-\frac{p+q}{pq} \;=\; 1-\frac1p-\frac1q.$$
 </table></div>
 <p class="small">The poster lists SpargeAttn 85% on H100 at 2.935 s, identical to dense. That may be a typo on the poster. The "training-free" label on the two plain MonarchRT rows is my reading, based on the ablation table below, where 95% without DMD gives the same 0.825.</p>
 
-<p>Three things stand out. Training-free MonarchRT at 90% matches dense (0.839 against 0.836) while every 85% baseline drops, including the oracle top-k. Retraining inside DMD recovers the 95% setting from 0.825 to 0.838. And 81 frames in 5.11 s is 15.9 frames per second, which is where the "16 FPS" comes from (dense is 81/7.28, about 11 FPS).</p>
+<p>Three results matter here. Training-free MonarchRT at 90% matches dense (0.839 against 0.836) while every 85% baseline drops, including the oracle top-k. Retraining inside DMD recovers the 95% setting from 0.825 to 0.838. And 81 frames in 5.11 s is 15.9 frames per second, which is where the "16 FPS" comes from (dense is 81/7.28, about 11 FPS).</p>
 
 <h3>Ablation. What each piece buys</h3>
 <div class="scroll"><table>

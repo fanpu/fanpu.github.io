@@ -101,7 +101,7 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 <h1>Time series foundation models, Part 3. Brain signals (EEG)</h1>
 
 <p class="lede">EEG is the hardest everyday test for a time series foundation model. The signal is tiny and noisy. It changes from person to person, from night to night and from one hospital's amplifier to another's. Labels are expensive, because a trained expert has to score every 30 seconds of a sleep recording by eye.</p>
-<p>So the question this tutorial ends on is sharp. Do we need foundation models built only for brain signals, or can a generic time series model do the job? This page teaches EEG from scratch, shows why distribution shift dominates everything, and then reads the speakers' own evidence.</p>
+<p>The tutorial ends on one question. Do we need foundation models built only for brain signals, or can a generic time series model do the job? This page teaches EEG from scratch, shows why distribution shift dominates everything, and then reads the speakers' own evidence.</p>
 
 <div class="box">
 <dl>
@@ -198,7 +198,7 @@ $$x \;\xrightarrow{\text{filter } H}\; x', \qquad p_{x'}(f) = |H(f)|^2\, p_x(f).
 <h2 id="sec4">4. Fixing the spectrum with Monge mapping (CMMN)</h2>
 <p>Step 2 gives an obvious repair. If a new subject's spectrum is $p_k(f)$ and we want it to look like a reference spectrum $\bar p(f)$, filter their signal with $|H_k(f)| = \sqrt{\bar p(f) / p_k(f)}$. The output PSD is then $|H_k|^2 p_k = \bar p$. This is <b>Convolutional Monge Mapping Normalization</b> (CMMN), from Gnassounou, Flamary and Gramfort at NeurIPS 2023.</p>
 <p>Which reference? CMMN picks the "average" of the training domains' spectra in a specific sense, the <b>Wasserstein barycenter</b>. The Wasserstein distance comes from <b>optimal transport</b>, the math of moving one probability distribution onto another at least cost. The cheapest such move is called the <b>Monge map</b>, which gives the method its name.</p>
-<p>Here is why the barycenter has a simple formula. Model each window as a Gaussian signal whose different frequencies are independent, with variance $p_k(f)$ at frequency $f$. Then each frequency is just a one-dimensional zero-mean Gaussian, and we can work frequency by frequency.</p>
+<p>The barycenter has a simple formula once you model each window as a Gaussian signal whose different frequencies are independent, with variance $p_k(f)$ at frequency $f$. Then each frequency is just a one-dimensional zero-mean Gaussian, and we can work frequency by frequency.</p>
 <div class="deriv">
 <div>$$W_2^2\big(\mathcal N(0,\sigma_a^2), \mathcal N(0,\sigma_b^2)\big) = (\sigma_a - \sigma_b)^2$$</div><div class="why">The Wasserstein-2 distance between two 1D zero-mean Gaussians, a standard closed form (stated, not derived here). It compares standard deviations, not variances.</div>
 <div>$$\bar\sigma = \arg\min_{\sigma} \frac{1}{K}\sum_{k=1}^{K} (\sigma - \sigma_k)^2$$</div><div class="why">The barycenter is the distribution closest on average to all $K$ domains.</div>
@@ -251,14 +251,14 @@ $$x \;\xrightarrow{\text{filter } H}\; x', \qquad p_{x'}(f) = |H(f)|^2\, p_x(f).
 <li><b>Sleep.</b> Real-pretrained Mantis is ahead of EEG-pretrained CBraMod on all 8 datasets, by 0.6 (ABC and HOMEPAP) to 3.0 points (MASS). On ABC the standard deviations are about 5 points, so that gap is noise.</li>
 <li><b>Synthetic-only Mantis</b> is close to real-pretrained Mantis and still ahead of CBraMod on 7 of 8 datasets.</li>
 <li><b>Architecture matters.</b> Randomly initialized Mantis already beats pretrained CBraMod on CCSHS, CFS and SOF. Part of the gap is the model, not the pretraining.</li>
-<li><b>Motor imagery is mixed.</b> No model wins consistently. Real-pretrained Mantis and CBraMod are within one standard deviation, synthetic-only Mantis trails by about 2 points on PhysioNet-MI and leads on SHU-MI with a large spread. All clearly beat EEGNet.</li>
+<li><b>Motor imagery is mixed.</b> No model wins consistently. Real-pretrained Mantis and CBraMod are within one standard deviation. Synthetic-only Mantis trails by about 2 points on PhysioNet-MI and leads on SHU-MI with a large spread. All clearly beat EEGNet.</li>
 </ul>
 <p>The Mantis ICML paper adds a frozen-encoder view on 11 EEG datasets (Part 2, step 9). There the gap is small, 0.736 average accuracy for Mantis against 0.726 for a vision model and 0.724 for Chronos-2, with no EEG-specific model in that comparison. Chronos-2 there is a forecasting foundation model (Part 1) read out as a feature extractor.</p>
 <p class="take">Takeaway. With fine-tuning, a generic 8M channel-independent encoder slightly beats an EEG-specific foundation model on sleep staging and roughly ties it on motor imagery, even when pretrained only on synthetic data.</p>
 
 <!-- STEP 7 -->
 <h2 id="sec7">7. How much do EEG foundation models help at all?</h2>
-<p>A sobering result frames all of this. <b>NeuralBench</b> (Banville et al., 2026) benchmarks 14 deep learning architectures on 36 EEG tasks drawn from 94 datasets. It reports that current foundation models only marginally outperform task-specific models, and that many tasks, such as cognitive decoding and clinical prediction, remain very hard for every model.</p>
+<p>A broad benchmark puts these results in context. <b>NeuralBench</b> (Banville et al., 2026) benchmarks 14 deep learning architectures on 36 EEG tasks drawn from 94 datasets. It reports that current foundation models only marginally outperform task-specific models, and that many tasks, such as cognitive decoding and clinical prediction, remain very hard for every model.</p>
 <p>That fits the evidence above. If EEG pretraining gave a large advantage, a generic model with no EEG pretraining should not keep up. One reading is that current EEG corpora (mostly clinical TUEG recordings) are too narrow or too noisy to teach much. Another is that fine-tuning on the large labelled sets used here (sleep datasets have tens of thousands of scored windows or more) already recovers most of what pretraining offers.</p>
 
 <h3>A practical checklist</h3>
@@ -288,9 +288,9 @@ $$x \;\xrightarrow{\text{filter } H}\; x', \qquad p_{x'}(f) = |H(f)|^2\, p_x(f).
 <ul>
 <li><b>One comparison model.</b> The generic-versus-specific claim rests on CBraMod alone. LaBraM and newer EEG models are not in the tables.</li>
 <li><b>Borrowed numbers.</b> Motor imagery numbers for EEGNet and CBraMod are copied from another paper with possibly different preprocessing, while Mantis was run by the authors.</li>
-<li><b>Few seeds, small gaps.</b> Three seeds, and many differences are within one standard deviation. The paper is a preprint and also contains an inconsistency about which classification head Mantis used.</li>
+<li><b>Few seeds, small gaps.</b> Each result uses three seeds, and many differences are within one standard deviation. The paper is a preprint and also contains an inconsistency about which classification head Mantis used.</li>
 <li><b>Only 2 channels for sleep.</b> Sleep staging used 2 bipolar channels, where channel modelling matters little. The criss-cross design of CBraMod might matter more with dense caps.</li>
-<li><b>How much to update.</b> Good evidence that generic encoders are a strong, cheap option for EEG classification after fine-tuning. Weak evidence that EEG-specific pretraining is unnecessary in general.</li>
+<li><b>How much to update.</b> There is good evidence that generic encoders are a strong, cheap option for EEG classification after fine-tuning. There is weak evidence that EEG-specific pretraining is unnecessary in general.</li>
 </ul>
 
 <h2 id="sec10">Questions to ask the speakers</h2>

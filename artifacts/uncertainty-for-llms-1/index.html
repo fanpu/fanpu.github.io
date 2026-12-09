@@ -89,7 +89,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 
 <p>LLMs state wrong facts in the same fluent voice they use for right ones. A fact-checker with a search engine can catch some of this, but it is slow and only works when the facts are written down somewhere. This tutorial asks a cheaper question. Can the model's own behaviour tell us when it is likely to be wrong?</p>
 
-<p>The answer is "often, if you measure the right thing". This page teaches the first half of the tutorial. That covers what uncertainty means for a model that writes sentences, the main families of scores used to detect hallucinations, how to tell whether a score is any good, and one framework (minimum Bayes risk) that ties the families together.</p>
+<p>The answer is "often, if you measure the right thing". This page covers the first half of the tutorial, which explains what uncertainty means for a model that writes sentences, the main families of scores used to detect hallucinations, how to tell whether a score is any good, and one framework (minimum Bayes risk) that ties the families together.</p>
 
 <div class="box">
 <dl>
@@ -160,14 +160,14 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 <div class="read"><div>MSP score $1-\max_c p_c$<b id="o1a"></b></div><div>entropy (nats)<b id="o1b"></b></div></div>
 </div>
 
-<p>There is a catch that the tutorial's foundations section starts from. A softmax can't tell you <em>why</em> it is unsure. The literature splits uncertainty into two kinds (Hüllermeier and Waegeman, 2021).</p>
+<p>The tutorial's foundations section starts from a catch. A softmax can't tell you <em>why</em> it is unsure. The literature splits uncertainty into two kinds (Hüllermeier and Waegeman, 2021).</p>
 
 <ul>
 <li><b>Aleatoric uncertainty</b> comes from the data itself. The review really is mixed, or the question really has several right answers. More training data won't remove it.</li>
 <li><b>Epistemic uncertainty</b> comes from the model's lack of knowledge. It never saw this slang, or this fact was rare in pretraining. More data would reduce it.</li>
 </ul>
 
-<p>A 50/50 softmax looks the same in both cases. For hallucination detection we mostly care about the epistemic kind, because that is where the model is "making it up". Keep that in mind. Most scores on this page measure total uncertainty and can't separate the two.</p>
+<p>A 50/50 softmax looks the same in both cases. For hallucination detection we mostly care about the epistemic kind, because that is where the model is "making it up". Most scores on this page measure total uncertainty and can't separate the two, so keep the distinction in mind.</p>
 
 <div class="formal">
 $$\U_{\text{MSP}}(x)=1-\max_c p(c\mid x),\qquad \U_{\text{Ent}}(x)=-\sum_c p(c\mid x)\log p(c\mid x)$$
@@ -178,7 +178,7 @@ $$\U_{\text{MSP}}(x)=1-\max_c p(c\mid x),\qquad \U_{\text{Ent}}(x)=-\sum_c p(c\m
 <!-- ================= STEP 2 ================= -->
 <h2 id="sec2">2. From one label to a sentence</h2>
 
-<p>An LLM's output is not one label. It is a sequence of tokens, each drawn from a softmax that depends on everything before it. The probability of the whole answer is the product of the token probabilities. This is the chain rule of probability, which is exactly how the model was trained.</p>
+<p>An LLM's output is not one label. It is a sequence of tokens, each drawn from a softmax that depends on everything before it. The probability of the whole answer is the product of the token probabilities. This is the chain rule of probability, the same factorization the model was trained on.</p>
 
 $$P(y\mid x)=\prod_{l=1}^{L}P(y_l\mid y_{\lt l},x)$$
 

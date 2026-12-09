@@ -147,11 +147,11 @@ pre.code{font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.5;
 <li>It is large when you are far from the solution, for example $V(\xi) \ge \|\cx{x-x_\star}\|^2$.</li>
 <li>It shrinks by a fixed factor each step, $V(\xi_{k+1}) \le \ct{\rho}\, V(\xi_k)$ with $\ct{\rho} \lt 1$.</li>
 </ul>
-<p>Chaining the second property $n$ times and using the first gives a rate for every $n$:</p>
+<p>Chaining the second property $n$ times and using the first gives a rate for every $n$.</p>
 $$\|\cx{x_n - x_\star}\|^2 \le V(\xi_n) \le \ct\rho\, V(\xi_{n-1}) \le \dots \le \ct\rho^{\,n} V(\xi_0).$$
 <p><b>Tiny example.</b> For gradient descent with $\gamma = 1/L$ on $\mathcal F_{\mu,L}$ with $L=1$, $\mu=0.1$, take $V = \|x - x_\star\|^2$. Part 1 showed one step shrinks it by at most $\ct\rho = (1-0.1)^2 = 0.81$. After 20 steps the distance squared is at most $0.81^{20} \approx 0.012$ times the start. Only one step had to be analysed.</p>
 <p>The catch is that the obvious $V$ is often not enough. For momentum methods the distance can grow for a while before it shrinks, so the right $V$ must also include gradients, previous iterates and function values. Guessing which combination is the hard part of many classical proofs.</p>
-<p class="take">Takeaway. A Lyapunov function turns a one-step inequality into a rate for every $n$. The art is in choosing it.</p>
+<p class="take">Takeaway. A Lyapunov function turns a one-step inequality into a rate for every $n$. The hard part is choosing it.</p>
 
 <!-- ================= STEP 3 ================= -->
 <h2 id="sec3">3. A potential function for gradient descent, by hand</h2>
@@ -181,7 +181,7 @@ $$\phi_k = k\,(\cf{f_k - f_\star}) + \tfrac{L}{2}\|\cx{x_k - x_\star}\|^2 .$$
 <h2 id="sec4">4. Finding Lyapunov functions with an SDP</h2>
 <p><span class="src-tag src-tut">tutorial</span>Now the general recipe. Take a method that remembers two iterates. The slides write it as</p>
 $$\cx{y_{k+1}} = \cx{y_k} + \beta(\cx{y_k} - \cx{y_{k-1}}) - \alpha \cg{\nabla f(x_k)}, \qquad \cx{x_k} = \cx{y_k} + \gamma(\cx{y_k}-\cx{y_{k-1}}).$$
-<p>Here $\beta$ is the momentum and $\gamma$ is the extrapolation. Gradient descent has $\beta=\gamma=0$, heavy ball has $\gamma = 0$, and Nesterov's method has $\beta = \gamma$. The state is the last two gradient points and their gradients and values, and the candidate is a quadratic in that state,</p>
+<p>Here $\beta$ is the momentum and $\gamma$ is the extrapolation. Gradient descent has $\beta=\gamma=0$, heavy ball has $\gamma = 0$, and Nesterov's method has $\beta = \gamma$. The state is the last two points where the gradient was evaluated, with their gradients and values, and the candidate is a quadratic in that state,</p>
 $$V(\xi_k) = \begin{pmatrix} \cx{x_{k-1}-x_\star}\\ \cx{x_k-x_\star}\\ \cg{g_{k-1}}\\ \cg{g_k}\end{pmatrix}^{\!\top} (P\otimes I_d) \begin{pmatrix} \cx{x_{k-1}-x_\star}\\ \cx{x_k-x_\star}\\ \cg{g_{k-1}}\\ \cg{g_k}\end{pmatrix} + p_1(\cf{f_{k-1}-f_\star}) + p_2(\cf{f_k - f_\star}).$$
 <p>The $\otimes I_d$ just means "the same $4\times 4$ matrix $P$ acts on each coordinate". So $V$ is a weighted sum of all inner products between these four vectors, plus two function values. The unknowns are the 10 entries of the symmetric matrix $P$ and the two numbers $p_1, p_2$.</p>
 <h3>Why the search is convex</h3>
@@ -220,8 +220,8 @@ $$V(\xi_k) = \begin{pmatrix} \cx{x_{k-1}-x_\star}\\ \cx{x_k-x_\star}\\ \cg{g_{k-
 <div class="ctl"><button id="f2t" class="on">Show reference rates</button></div>
 <div class="legend" id="f2l"></div>
 </div>
-<p>Three things stand out. Gradient descent's rate approaches 1 like $1 - 2/\kappa$, while Nesterov and triple momentum approach 1 like $1 - c/\sqrt\kappa$. That square root is what "acceleration" means. For $\kappa=100$ it is the difference between about 115 and 11 steps to shrink the Lyapunov function by a factor of 10. Triple momentum is the fastest of the four. And heavy ball, the champion on quadratics, falls behind gradient descent somewhere between $\kappa = 10$ and 16, and has no certificate from about $\kappa = 25$ on.</p>
-<p>Not finding a Lyapunov function is not a proof of failure, because the search only covers quadratic $V$ of one particular form. Something else is needed to show that heavy ball really fails.</p>
+<p>Gradient descent's rate approaches 1 like $1 - 2/\kappa$, while Nesterov and triple momentum approach 1 like $1 - c/\sqrt\kappa$. That square root is what "acceleration" means. For $\kappa=100$ it is the difference between about 115 and 11 steps to shrink the Lyapunov function by a factor of 10. Triple momentum is the fastest of the four. Heavy ball, the best method on quadratics, falls behind gradient descent somewhere between $\kappa = 10$ and 16, and has no certificate from about $\kappa = 25$ on.</p>
+<p>Failing to find a Lyapunov function does not prove failure, because the search only covers quadratic $V$ of one particular form. Something else is needed to show that heavy ball really fails.</p>
 <p class="take">Takeaway. The same small SDP ranks methods across condition numbers, and it shows that heavy ball's quadratic-optimal tuning does not carry over to $\mathcal F_{\mu,L}$.</p>
 
 <!-- ================= STEP 6 ================= -->
@@ -248,7 +248,7 @@ $$f(x) = \begin{cases} \tfrac{25}{2}x^2 & x \lt 1\\ \tfrac12 x^2 + 24x - 12 & 1 
 
 <!-- ================= STEP 7 ================= -->
 <h2 id="sec7">7. Heavy ball, mapped</h2>
-<p><span class="src-tag src-tut">tutorial</span>Running both tests over a grid of $(\alpha, \beta)$ produces a map of heavy ball's behaviour. The slides show this map for large $\kappa$. Goujaud, Taylor and Dieuleveut built on it to prove that heavy ball <a href="https://arxiv.org/abs/2307.11291">provably does not accelerate</a> on smooth strongly convex functions. For every $\kappa$ and every tuning, either the method is not accelerated even on quadratics, or some function in the class makes it cycle.</p>
+<p><span class="src-tag src-tut">tutorial</span>Running both tests over a grid of $(\alpha, \beta)$ produces a map of heavy ball's behaviour. The slides show this map for large $\kappa$. Goujaud, Taylor and Dieuleveut built on it to show that heavy ball <a href="https://arxiv.org/abs/2307.11291">provably does not accelerate</a> on smooth strongly convex functions. For every $\kappa$ and every tuning, either the method is not accelerated even on quadratics, or some function in the class makes it cycle.</p>
 <div class="fig" id="f4">
 <p class="try"><span class="real">real SDP</span><b>Try this.</b> The map fills in as each cell is solved. Change $\kappa$ and watch the cycle regions grow toward the tuning that is optimal on quadratics, marked with a ring.</p>
 <canvas id="f4c" height="320"></canvas>

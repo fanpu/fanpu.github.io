@@ -142,13 +142,13 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 <!-- ============ STEP 1 ============ -->
 <h2 id="sec1">1. Why gradients run out for agents <span class="tag t-tut">tutorial</span></h2>
 
-<p>The tutorial opens with three contrasts. Gradient descent versus exploration, prediction versus prescription, imitation versus creativity. They all point at one problem. When a network acts in a world, the thing we care about is not a differentiable function of its weights, and the search space is often <b>deceptive</b>, meaning moves that look better by the score lead into dead ends (step 7 shows one).</p>
+<p>The tutorial opens with three contrasts, gradient descent versus exploration, prediction versus prescription, and imitation versus creativity. All three point at one problem. When a network acts in a world, the thing we care about is not a differentiable function of its weights, and the search space is often <b>deceptive</b>, meaning moves that look better by the score lead into dead ends (step 7 shows one).</p>
 
 <p>Take the classic <b>cart-pole</b> task, which we will use in a moment. A cart on a track carries a pole on a hinge, and the network pushes the cart left or right 50 times a second to keep the pole up. Fitness is the number of time steps before the pole falls, capped at 500.</p>
 
 <p>Now nudge one weight by $0.001$. Usually every push stays the same, the pole falls at the same step, and fitness does not change at all. Occasionally one push flips and fitness jumps. So the fitness is flat almost everywhere with sudden steps, and its gradient with respect to the weights is zero almost everywhere. Backprop has nothing to work with.</p>
 
-<p>RL handles this by making the policy random and differentiating the <i>expected</i> reward. The tutorial's point is that this, too, is local. It estimates which way is uphill from where you stand, which is great for climbing the nearest hill and weak when the space is huge and the nearest hill is the wrong one. The alternative it proposes is population-based search, which needs no differentiability and can take large jumps.</p>
+<p>RL handles this by making the policy random and differentiating the <i>expected</i> reward. The tutorial points out that this is still local. It estimates which way is uphill from where you stand. That works well for climbing the nearest hill and badly when the space is huge and the nearest hill is the wrong one. The alternative it proposes is population-based search, which needs no differentiability and can take large jumps.</p>
 
 <p>Formally, everything on this page tries to solve the same black-box problem,</p>
 $$\max_{\thb}\ \Fit(\thb),$$
@@ -188,7 +188,7 @@ $$\thb^{\text{child}} = \thb^{\text{parent}} + \sigma\,\varepsilon,\qquad \varep
 <!-- ============ STEP 3 ============ -->
 <h2 id="sec3">3. Evolution strategies are secretly gradient estimates <span class="tag t-bg">background</span></h2>
 
-<p>There is a second family of methods, <b>evolution strategies</b> (ES), and they connect evolution to the gradient world you know. The tutorial slides say gradient-style search "approximates gradient descent" by exploring around the current solution. ES makes that literal. It is also the method behind the tutorial's LLM fine-tuning results in Part 3.</p>
+<p>A second family of methods, <b>evolution strategies</b> (ES), connects evolution to the gradient methods you already know. The tutorial slides say gradient-style search "approximates gradient descent" by exploring around the current solution. ES makes that literal. It is also the method behind the tutorial's LLM fine-tuning results in Part 3.</p>
 
 <p>Intuition first. Keep one center point $\thb$. Sample $n$ noisy copies around it, evaluate them, and move the center toward the copies that did well and away from those that did badly. If the good copies sit mostly to the right, you move right. That move is a finite-difference estimate of which way is uphill.</p>
 
@@ -210,7 +210,7 @@ $$J(\thb)=\mathbb E_{\varepsilon\sim\mathcal N(0,I)}\big[\Fit(\thb+\sigma\vareps
 </div>
 <p>Then step $\thb\leftarrow\thb+\alpha\hat g$ with a learning rate $\alpha$. This is the OpenAI ES of Salimans et al. (2017), which also ranks fitnesses instead of using raw values and pairs each $\varepsilon$ with $-\varepsilon$. Each worker only needs to share a random seed and one scalar fitness, so it parallelized across more than a thousand CPU cores in their experiments.</p>
 
-<p>So ES is gradient ascent on a blurred landscape. That makes it inherit the strengths and the weakness of gradient ascent. The figure below shows the weakness, next to a GA that keeps the best individuals instead of averaging them.</p>
+<p>So ES is gradient ascent on a blurred landscape, and it inherits the strengths and the weakness of gradient ascent. The figure below shows the weakness, next to a GA that keeps the best individuals instead of averaging them.</p>
 
 <div class="fig" id="figES">
 <p class="try"><b>Try</b> pressing Run with the defaults. The <span class="ct">blue cross is the ES center</span> and the <span class="cp">green dots are the GA population</span>. Then raise the GA's σ, or the ES σ, and run again.</p>
@@ -232,7 +232,7 @@ $$J(\thb)=\mathbb E_{\varepsilon\sim\mathcal N(0,I)}\big[\Fit(\thb+\sigma\vareps
 <!-- ============ STEP 4 ============ -->
 <h2 id="sec4">4. Evolving the wiring too. NEAT's genome and crossover <span class="tag t-tut">tutorial</span></h2>
 
-<p>So far the architecture was fixed and only weights evolved. Neuroevolution can also evolve the <b>topology</b>, which neurons exist and what connects to what. The tutorial's centerpiece method for this is <b>NEAT</b>, NeuroEvolution of Augmenting Topologies (Stanley and Miikkulainen, 2002). The slides name its three ideas, historical markings, speciation and complexification. This step covers the first.</p>
+<p>So far the architecture was fixed and only weights evolved. Neuroevolution can also evolve the <b>topology</b>, which neurons exist and what connects to what. The tutorial's centerpiece method for this is <b>NEAT</b>, NeuroEvolution of Augmenting Topologies (Stanley and Miikkulainen, 2002). The slides name three ideas behind it (historical markings, speciation and complexification). This step covers the first.</p>
 
 <p>A NEAT genome is a list of <b>connection genes</b>. Each gene says "from node $a$ to node $b$ with weight $w$, enabled or disabled". Two structural mutations grow the network. <b>Add connection</b> links two unconnected nodes with a random weight. <b>Add node</b> splits an existing connection $a\to b$. The old gene is disabled, and two new genes appear, $a\to\text{new}$ with weight 1 and $\text{new}\to b$ with the old weight, so the network computes almost the same thing right after the mutation.</p>
 
@@ -259,11 +259,11 @@ $$J(\thb)=\mathbb E_{\varepsilon\sim\mathcal N(0,I)}\big[\Fit(\thb+\sigma\vareps
 $$\delta = \frac{c_1 E}{N} + \frac{c_2 D}{N} + c_3\,\overline W.$$
 <p>Here $E$ and $D$ are the numbers of excess and disjoint genes, $\overline W$ is the average weight difference of matching genes, and $N$ is the number of genes in the larger genome (the paper sets $N=1$ for small genomes). The paper used $c_1=c_2=1$, $c_3=0.4$, and a threshold $\delta_t=3$. Each genome joins the first species whose representative is within $\delta_t$.</p>
 
-<p>Tiny example with the genomes above. They have $E=2$ and $D=3$, and the made-up weights of the five matching genes differ by $0.1, 0, 0.2, 0.7, 0.6$, so $\overline W=0.32$. With $N=1$, $\delta=2+3+0.4\cdot0.32\approx5.13>3$, so they would sit in different species. Notice the structural terms dominate. Two genomes with the same wiring and different weights would need $\overline W>7.5$ to be split.</p>
+<p>Tiny example with the genomes above. They have $E=2$ and $D=3$, and the made-up weights of the five matching genes differ by $0.1, 0, 0.2, 0.7, 0.6$, so $\overline W=0.32$. With $N=1$, $\delta=2+3+0.4\cdot0.32\approx5.13>3$, so they would sit in different species. The structural terms dominate. Two genomes with the same wiring and different weights would need $\overline W>7.5$ to be split.</p>
 
 <p>Inside a species, NEAT uses <b>explicit fitness sharing</b>. Each genome's fitness is divided by the size of its species, $f_i' = f_i/|S|$. Each species then gets offspring in proportion to its summed shared fitness. A big species cannot take over the population just by being big, and a small new species with a promising idea gets room to tune its weights.</p>
 
-<p>The third idea is <b>complexification</b>. NEAT starts every genome minimal, with inputs wired straight to outputs and no hidden units, and grows structure only when mutations that add it survive. The search stays in low dimensions as long as possible.</p>
+<p>The third idea is <b>complexification</b>. NEAT starts every genome minimal, with inputs wired straight to outputs and no hidden units, and grows structure only when mutations that add it survive. This keeps the search in low dimensions as long as possible.</p>
 
 <p>XOR is the classic test, since it cannot be solved without at least one hidden unit. The figure runs a small NEAT on it.</p>
 
@@ -309,7 +309,7 @@ $$w_{ij} = \text{CPPN}(x_i, y_i, x_j, y_j).$$
 <p class="toy">Toy. A random CPPN with 3 function nodes, each a sparse linear mix of the coordinates and their differences. It is not evolved here, only sampled, to show what the encoding can express.</p>
 </div>
 
-<p>Two things to notice. The patterns are regular, with symmetry and repetition, the kind of structure real tasks often have (a left eye and a right eye need mirrored wiring). And the number of CPPN parameters stays fixed as the resolution grows. The same genome can be queried at any density of neurons.</p>
+<p>The patterns are regular, with symmetry and repetition, the kind of structure real tasks often have (a left eye and a right eye need mirrored wiring). The number of CPPN parameters also stays fixed as the resolution grows. The same genome can be queried at any density of neurons.</p>
 
 <p>The slides pose "Why are indirect encodings a good idea?" as an open question to the audience. The answer the book gives is compression plus regularity. A small genome means a small search space, and mutations change the whole pattern coherently instead of one weight at a time. The cost is that irregular, one-off connections are hard to express.</p>
 
@@ -347,7 +347,7 @@ $$\Nov(x)=\frac1k\sum_{i=1}^{k}\operatorname{dist}(x,\mu_i),$$
 <!-- ============ STEP 8 ============ -->
 <h2 id="sec8">8. Quality diversity and MAP-Elites <span class="tag t-tut">tutorial</span></h2>
 
-<p><b>Quality diversity</b> (QD) asks for both. Do not return one best solution, return a whole collection of different solutions, each as good as possible for its kind. The slides' example is a legged robot with fast walking gaits in every direction. A related use, from Cully et al. (Nature 2015), is damage recovery. The robot stores many different gaits, so if a leg breaks it can quickly pick one that still works.</p>
+<p><b>Quality diversity</b> (QD) asks for both diversity and quality. Instead of one best solution, it returns a whole collection of different solutions, each as good as possible for its kind. The slides' example is a legged robot with fast walking gaits in every direction. A related use, from Cully et al. (Nature 2015), is damage recovery. The robot stores many different gaits, so if a leg breaks it can quickly pick one that still works.</p>
 
 <p><b>MAP-Elites</b> (Mouret and Clune, 2015) is the core QD algorithm, and the slides step through it. Split the behavior space into a grid of cells, the archive. Each cell holds at most one solution, its <b>elite</b>. Then loop. Pick elites at random, vary them (mutation and crossover), and evaluate the child to get its behavior and its fitness. If the child's cell is empty, or the child beats the cell's elite on fitness, it takes the cell.</p>
 
@@ -423,7 +423,7 @@ $$\mathcal A[c(b(\thb'))] \leftarrow \thb' \quad\text{if the cell is empty or } 
 
 <h2 id="blind">Blind spots worth knowing</h2>
 <ul>
-<li><b>CMA-ES.</b> The workhorse ES for small to medium problems (Hansen and Ostermeier, 2001). It adapts a full covariance matrix of the search Gaussian, so it learns the landscape's shape. It is the default to try before anything fancy, up to a few thousand parameters.</li>
+<li><b>CMA-ES.</b> The workhorse ES for small to medium problems (Hansen and Ostermeier, 2001). It adapts a full covariance matrix of the search Gaussian, so it learns the landscape's shape. For problems up to a few thousand parameters, it is the default to try before anything fancier.</li>
 <li><b>Natural evolution strategies.</b> Wierstra et al. (2014) derive ES updates as natural-gradient ascent on the parameters of the search distribution (its mean and covariance). OpenAI ES is the plain-gradient special case with a fixed σ. This is the cleanest theory link between evolution and gradient methods.</li>
 <li><b>Random search as a baseline.</b> Mania, Guy and Recht (2018) showed simple random search over linear policies is competitive on MuJoCo. Any evolution or RL result on control should beat it.</li>
 <li><b>Exploration in RL.</b> Go-Explore (Ecoffet et al., 2021) carries the archive-of-stepping-stones idea of novelty search into RL and solved Montezuma's Revenge. Count-based and curiosity bonuses are RL's other answer to deception.</li>

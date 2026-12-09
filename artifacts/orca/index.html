@@ -160,7 +160,7 @@ $$\mathrm{MSE}_t=\frac{1}{H\cdot D}\,\big\lVert \Ygt-\Yb\big\rVert_F^2$$
 <p class="take">Black-box adaptation can only post-process the forecast, so everything depends on what the post-processor gets to look at.</p>
 
 <h2 id="sec5">5. What should a black-box adapter learn?</h2>
-<p>Think of the adapter as a second model that predicts the first model's error and adds it back. That trick is old, it is how residual boosting and weather model post-processing work. The question is which inputs to give it. Three candidates are available outside the black box. The history $\Xt$, the forecast $\Yb$, and the errors from forecasts whose truth has already arrived.</p>
+<p>Think of the adapter as a second model that predicts the first model's error and adds it back. The trick is old. Residual boosting and weather model post-processing both work this way. The question is which inputs to give it. Outside the black box you have three candidates, the history $\Xt$, the forecast $\Yb$, and the errors of earlier forecasts whose truth has already arrived.</p>
 <p>The paper's answer is to condition on $\Xt$ and $\Yb$ together, which it calls the <b>context of errors</b>. Here is why that target is the right one under MSE.</p>
 
 <h3>The best possible adapter is a conditional mean</h3>
@@ -175,14 +175,14 @@ $$\mathrm{MSE}_t=\frac{1}{H\cdot D}\,\big\lVert \Ygt-\Yb\big\rVert_F^2$$
 <p>This is a textbook fact (it is Eq. 1 and App. B.1 in the paper), not a new theorem. Its useful consequence is the first term. Whatever the base model gets wrong that cannot be predicted from $C$ stays wrong. So the choice of $C$ sets a ceiling on how much any adapter can help.</p>
 
 <h3>Why not just feed in past errors?</h3>
-<p>Past errors are tempting because they are literally the thing we want to predict. The catch is timing. A forecast's full error is only known $H$ steps after it was made, so the freshest complete error is about the period $H$ steps old. If what causes the error changes faster than that, the past error describes a situation that no longer exists.</p>
+<p>Past errors are tempting because they are literally the thing we want to predict. The catch is timing. A forecast's full error is only known $H$ steps after it was made, so the freshest complete error belongs to a forecast made $H$ steps ago. If what causes the error changes faster than that, the past error describes a situation that no longer exists.</p>
 
 <div>
 <div class="pred">
 <b>Pause and predict.</b> In the toy stream, errors are caused by level jumps and by a changing daily swing. Which input predicts the upcoming error better, the context $[\Xt,\Yb]$ or the most recent fully revealed error?
 <div class="opts"><button>Context</button><button>Past error</button><button>About the same</button></div>
 </div>
-<div class="reveal hidden"><p>With jumps on, the context wins, because a jump that just happened is visible in $\Xt$ but not yet in any completed error. Now keep drift on, switch jumps off and set $H=24$. The past error nearly catches up, because the remaining error is mostly the daily-swing mismatch, and a 24-step-old error sits at exactly the same phase of the day. Past errors are not useless in general, they are stale.</p></div>
+<div class="reveal hidden"><p>With jumps on, the context wins, because a jump that just happened is visible in $\Xt$ but not yet in any completed error. Now keep drift on, switch jumps off and set $H=24$. The past error nearly catches up, because the remaining error is mostly the daily-swing mismatch, and a 24-step-old error sits at exactly the same phase of the day. Past errors still carry information. Their problem is that they are stale.</p></div>
 </div>
 
 <div class="fig">
@@ -227,7 +227,7 @@ $$\mathrm{MSE}_t=\frac{1}{H\cdot D}\,\big\lVert \Ygt-\Yb\big\rVert_F^2$$
 <li>Apply a final linear layer over time that is initialised to all zeros.</li>
 </ol>
 <p>The zero initialisation matters. On day one the adapter outputs $\dY=0$, so the adapted forecast equals the base forecast until training moves it.</p>
-<p>One subtle point. Steps 1 and 2 together are still a single linear function of the input, because a moving average is linear. The decomposition does not let the adapter express anything new. It changes how the weights are parameterised, which tends to make training easier.</p>
+<p>Steps 1 and 2 together are still a single linear function of the input, because a moving average is linear. The decomposition does not let the adapter express anything new. It changes how the weights are parameterised, which tends to make training easier.</p>
 <p class="take">The adapter is a DLinear-style linear map from history plus forecast to a correction, with a zero-initialised channel mixer, so it starts as "change nothing".</p>
 
 <h2 id="sec8">8. A replay buffer that prefers recent data</h2>
@@ -246,7 +246,7 @@ $$p(a)=\frac{e^{-\lambda_{\mathrm{d}} a}}{\sum_{a'=0}^{2999} e^{-\lambda_{\mathr
 <h2 id="sec9">9. Staying close to yesterday's adapter</h2>
 <p>Ten gradient steps on noisy recent data can yank the adapter around. ORCA adds a penalty for moving the adapter's forecast away from what last cycle's adapter would have said. After each training cycle it freezes a copy of the adapter, and that copy's forecast $\Yp$ acts as an anchor for the next cycle.</p>
 $$\mathcal{L}(s_t,\theta)=\frac{1}{H D}\Big[\,\big\lVert \Ygt-\Ya\big\rVert_F^2+\cbar\,\big\lVert \Ya-\Yp\big\rVert_F^2\Big]$$
-<p>The first term is ordinary MSE. (The code also adds a small L1 penalty on the channel-mixer weights and AdamW weight decay, left out here.) The second pulls toward the old adapter, with weight $\cbar$, the router's average confidence from step 10, a number between 0 and 1. No gradient flows into the frozen copy.</p>
+<p>The first term is ordinary MSE. (The code also adds a small L1 penalty on the channel-mixer weights and AdamW weight decay, left out here.) The second term pulls toward the old adapter. Its weight $\cbar$ is the router's average confidence from step 10, a number between 0 and 1. No gradient flows into the frozen copy.</p>
 
 <h3>What the penalty does, one number at a time</h3>
 <p>Look at one entry and write it in terms of corrections. The observed error is $\Eo=\Ygt-\Yb$, the old adapter's correction is $\Ep=\Yp-\Yb$, and the new correction is $\Delta$. Then $\Ygt-\Ya=\Eo-\Delta$ and $\Ya-\Yp=\Delta-\Ep$.</p>
@@ -279,7 +279,7 @@ $$\mathcal{L}(s_t,\theta)=\frac{1}{H D}\Big[\,\big\lVert \Ygt-\Ya\big\rVert_F^2+
 <p>Even a well-trained adapter can be wrong right after a sudden change. So ORCA keeps both forecasts and decides, per channel, how much to trust each. It first tracks a smoothed recent error for each, using an exponential moving average (EMA).</p>
 $$\hat\varepsilon^{\mathrm{ada}}_{t}=\alpha\,e^{\mathrm{ada}}_{t}+(1-\alpha)\,\hat\varepsilon^{\mathrm{ada}}_{t-1},\qquad \alpha=0.2$$
 <p>Here $e^{\mathrm{ada}}_t$ is the mean absolute error, over the horizon, on the snapshot that just completed, and the base model's $\hat\varepsilon^{\mathrm{base}}_t$ is tracked the same way. With $\alpha=0.2$ the average mostly reflects the last 5 or so completed snapshots.</p>
-<p>One detail the paper leaves open. In the released code, the "adapter" error is measured on the forecast ORCA actually output, already blended by the router, not on the raw adapter. So when trust is low the two errors become nearly equal and $\cc$ drifts back toward one half, which means the router never shuts the adapter off completely. The toy in step 11 copies this.</p>
+<p>The paper leaves one detail open. In the released code, the "adapter" error is measured on the forecast ORCA actually output, already blended by the router, not on the raw adapter. So when trust is low the two errors become nearly equal and $\cc$ drifts back toward one half, which means the router never shuts the adapter off completely. The toy in step 11 copies this.</p>
 <p>The confidence in the adapter is a two-way softmax of negative errors, the same form as a Boltzmann distribution in physics, where lower "energy" means higher probability.</p>
 <div class="deriv">
 <div>$\cc=\dfrac{e^{-\hat\varepsilon^{\mathrm{ada}}/\tau}}{e^{-\hat\varepsilon^{\mathrm{base}}/\tau}+e^{-\hat\varepsilon^{\mathrm{ada}}/\tau}}$</div><div class="why">the paper's Eq. 3</div>
@@ -333,7 +333,7 @@ $$\hat\varepsilon^{\mathrm{ada}}_{t}=\alpha\,e^{\mathrm{ada}}_{t}+(1-\alpha)\,\h
 <div class="read"><div>frozen MSE<b id="rnB">0</b></div><div>ORCA MSE<b id="rnO">0</b></div><div>change<b id="rnC">0</b></div><div>MSE just after revert<b id="rnRv">0</b></div></div>
 <p class="cap">Curves are a moving average over 100 steps. Scores count steps after the warm-up (marked). The toy's frozen model is far weaker than a real TSFM, so the toy's gains (tens of percent) are much bigger than the paper's 6%.</p>
 </div>
-<p>Two things you can check yourself. Context inputs beat past errors on this stream because of the level jumps. The router costs a little when the adapter is always right but limits damage right after the revert.</p>
+<p>You can check two things yourself. Context inputs beat past errors on this stream because of the level jumps. The router costs a little when the adapter is always right but limits damage right after the revert.</p>
 <p class="take">All the pieces together give a cheap loop of predict, wait $H$ steps, store, train for 10 steps, and blend by recent track record.</p>
 
 <h2 id="sec12">12. The evidence</h2>

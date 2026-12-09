@@ -217,7 +217,7 @@ $$\hat A_i=\frac{r_i-\operatorname{mean}(r_1,\dots,r_G)}{\operatorname{std}(r_1,
 <p>For length-1 vectors the two measures always agree on which of two candidates is closer, because</p>
 $$\lVert\mathbf u-\mathbf v\rVert^2=\lVert\mathbf u\rVert^2+\lVert\mathbf v\rVert^2-2\,\mathbf u\cdot\mathbf v=2-2\,\text{CS}(\mathbf u,\mathbf v).$$
 <p>Check it on the example. $2-2\times0.8=0.4$, which is the squared distance we computed. This encoder returns length-1 vectors, so ranking by one measure is ranking by the other.</p>
-<p>One limit to keep in mind from here on. A sentence encoder is trained to capture what a text is <i>about</i>. Two solutions to the same word problem that differ in one arithmetic slip will usually have nearly identical embeddings.</p>
+<p>This encoder has a limit that matters for the rest of the page. A sentence encoder is trained to capture what a text is <i>about</i>. Two solutions to the same word problem that differ in one arithmetic slip will usually have nearly identical embeddings.</p>
 <p class="take">Takeaway. A frozen encoder turns every question and every answer into a vector, and "similar" from now on means "close in that vector space".</p>
 
 <h2 id="sec4">4. Two episodic memories and a nearest-neighbour lookup</h2>
@@ -283,7 +283,7 @@ $$\htmlClass{k-fail}{R_{\text{explore}}}(q,a)=1-\max_{\mathbf a_j\in B(\htmlClas
 
 <h2 id="sec7">7. Normalise, add, and hand it to GRPO</h2>
 <p>The two raw rewards live on different scales. One is a negative distance and the other lies between 0 and 2. Before adding them, the paper rescales each to roughly the range 0 to 1 using the smallest and largest values seen recently. This is <b>min-max normalisation</b> over a sliding window of the last $w=100$ values.</p>
-<p>With numbers. Say the last 100 raw exploit rewards ranged from $-0.9$ to $-0.1$. A new raw value of $-0.5$ becomes $\frac{-0.5-(-0.9)}{-0.1-(-0.9)}=\frac{0.4}{0.8}=0.5$. The best recent value maps to 1 and the worst to 0.</p>
+<p>Say the last 100 raw exploit rewards ranged from $-0.9$ to $-0.1$. A new raw value of $-0.5$ becomes $\frac{-0.5-(-0.9)}{-0.1-(-0.9)}=\frac{0.4}{0.8}=0.5$. The best recent value maps to 1 and the worst to 0.</p>
 $$\hat R=\frac{R-\min_{\text{window}}R}{\max_{\text{window}}R-\min_{\text{window}}R+\epsilon},\qquad R_{mem}=\beta_s\,\htmlClass{k-suc}{\hat R_{\text{exploit}}}+\beta_e\,\htmlClass{k-fail}{\hat R_{\text{explore}}}.$$
 <p>The small constant $\epsilon$ avoids dividing by zero. In the released code the window is shared across all questions, one running list per memory. The weights are $\beta_s=\beta_e=1$, and the authors say they did not tune them. The training objective is then ordinary GRPO on the sum.</p>
 $$\max_\theta\;\mathbb E_{q\sim D,\;a\sim\pi_\theta}\big[\htmlClass{k-cor}{R}+R_{mem}\big].$$
@@ -296,7 +296,7 @@ $$\max_\theta\;\mathbb E_{q\sim D,\;a\sim\pi_\theta}\big[\htmlClass{k-cor}{R}+R_
 <div class="btns"><button id="advnew">New group</button><button id="advreset">Reset</button></div>
 <div class="read" id="advread"></div>
 </div>
-<p>The third button shows something easy to miss. GRPO divides by the group's standard deviation, so when every other reward ties, the overall <i>scale</i> of the memory reward does not matter. Only the relative spacing of the 16 values does. In an all-wrong group, the memory reward alone decides the direction of the update, at full strength. (The tiny constant in the denominator damps this only when the spread is truly minuscule.)</p>
+<p>The third button tests whether scale matters. GRPO divides by the group's standard deviation, so when every other reward ties, the overall <i>scale</i> of the memory reward does not matter. Only the relative spacing of the 16 values does. In an all-wrong group, the memory reward alone decides the direction of the update, at full strength. (The tiny constant in the denominator damps this only when the spread is truly minuscule.)</p>
 <p>The scale does matter in mixed groups. With both weights at 1, $R_{mem}$ can reach 2 while correctness is worth 1. So a wrong answer with a high memory reward can outscore a correct answer with a low one.</p>
 <p class="take">Takeaway. After normalisation the two memory rewards are added to the correctness reward, which spreads out the scores even in an all-wrong group once the memories hold something, and so gives GRPO something to learn from.</p>
 
@@ -327,7 +327,7 @@ $$\max_\theta\;\mathbb E_{q\sim D,\;a\sim\pi_\theta}\big[\htmlClass{k-cor}{R}+R_
 <li><b>The exploit reward spreads solutions.</b> Hard questions are pulled toward the average of what worked for their solved neighbours, arrive near their own circle, and then the correctness reward finishes the job.</li>
 </ul>
 <p>The toy also shows where the idea runs out. With no easy questions the memory is empty and nothing spreads until a lucky hit. If a whole question type has no solved member, $K=1$ retrieves a success from a <i>different</i> type and drags the question to the wrong place. Raising $K$ in this toy usually hurts for the same reason, since it averages in other types. The paper reports the opposite on its harder dataset (larger $K$ helped), so treat this as a property of my three tidy clusters.</p>
-<p>In this toy the explore term changes little. I would not read much into that, since a 2D point cloud is nothing like an LLM. It is worth remembering when you look at the real numbers next.</p>
+<p>In this toy the explore term changes little. I would not read much into that, since a 2D point cloud is nothing like an LLM. Keep it in mind for the real numbers in the next section.</p>
 <p class="take">Takeaway. In the toy, the memory reward works by carrying solutions from questions the model can already solve to similar ones it cannot, and it has nothing to carry until some success exists.</p>
 
 <h2 id="sec9">9. The evidence</h2>
@@ -426,7 +426,7 @@ $$\max_\theta\;\mathbb E_{q\sim D,\;a\sim\pi_\theta}\big[\htmlClass{k-cor}{R}+R_
 <li><b>Self-imitation learning.</b> Oh et al. (2018) train an RL agent to imitate its own past attempts that earned high total reward. The exploit reward is a soft, embedding-space relative of that idea, and the self-imitation literature has studied its main risk, locking in early lucky behaviour.</li>
 <li><b>Episodic novelty bonuses.</b> Never Give Up (Badia et al., 2020) pays an agent for reaching states unlike those stored in an episodic kNN memory, and Random Network Distillation (Burda et al., 2018) measures novelty with a prediction error. The explore reward is a simpler relative of these, with a frozen text encoder and a memory that persists for the whole run. The matching risk here is that gibberish is always novel.</li>
 <li><b>Neural Episodic Control.</b> Pritzel et al. (2017) use a kNN table of past experience to estimate values directly and learn quickly from few samples. This is the line of work the authors come from, and it is cited in the paper.</li>
-<li><b>Other cures for sparse reward.</b> Curricula that start with easy problems, supervised warm-starts on worked solutions, distillation from a larger model, and partial credit from a learned reward model all attack the same all-wrong-group problem. Knowing these makes it clear what a full comparison would include.</li>
+<li><b>Other cures for sparse reward.</b> Curricula that start with easy problems, supervised warm-starts on worked solutions, distillation from a larger model, and partial credit from a learned reward model all attack the same all-wrong-group problem. A full comparison would include them.</li>
 <li><b>What sentence embeddings capture.</b> Encoders like MiniLM are trained on paraphrase and search data. They are good at topic and weak at exact numbers and logical validity, which is the property this reward most needs.</li>
 </ul>
 

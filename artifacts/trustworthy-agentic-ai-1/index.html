@@ -197,7 +197,7 @@ code{font-size:15px;overflow-wrap:anywhere}
 </div>
 <div class="surfout" id="surfout"></div>
 </div>
-<p>Notice the split. Prompt injection and jailbreaks arrive as text. Backdoors and poisoned memories were put there earlier. For those, the natural defensive question is forensic. Which data caused this, and where in the model does it live?</p>
+<p>Prompt injection and jailbreaks arrive as text. Backdoors and poisoned memories were put there earlier. For those, the natural defensive question is forensic. Which data caused this, and where in the model does it live?</p>
 <p class="take">Takeaway. Agents add attack channels, and some of them plant the problem in the data or weights, where only attribution and editing can reach it.</p>
 
 <!-- ============ STEP 3 ============ -->
@@ -267,7 +267,7 @@ $$\mathcal{I}_{\text{up,loss}}(z_i,z_{\text{test}})=-\nabla_\theta\ell(z_{\text{
 </ul>
 <p><b>Outlier Gradient Analysis</b> (Chhabra, Li, Chen, Mohapatra, Liu, ICML 2025, reading list item 14) asks a blunter question. If the goal is just to find <em>detrimental</em> training examples, do we need the Hessian at all?</p>
 <p>Their argument goes like this. In the influence formula, the only factor specific to the training example is its gradient $\nabla\ell(z_i;\hat\theta)$. They also observe that in a trained model most examples help and only a small minority hurt. Putting those together, they hypothesize that the harmful minority will look like outliers among the per-example gradients. So run an off-the-shelf outlier detector on the gradients, flag the outliers, and remove them. The paper validates this empirically. It is a hypothesis, not a theorem.</p>
-<p>In practice they use the last layer's gradients and three detectors. An Isolation Forest (an ensemble of random trees that isolates unusual points in few splits), and plain L1 or L2 gradient-norm thresholds. For logistic regression the gradient is $(\sigma(\theta^\top x_i)-y_i)\,x_i$, so its norm is large exactly when the model is confidently wrong about a point. A mislabeled point is the textbook case.</p>
+<p>In practice they use the last layer's gradients with three detectors. One is an Isolation Forest (an ensemble of random trees that isolates unusual points in few splits). The other two are plain thresholds on the L1 or L2 norm of the gradient. For logistic regression the gradient is $(\sigma(\theta^\top x_i)-y_i)\,x_i$, so its norm is large exactly when the model is confidently wrong about a point. A mislabeled point is the textbook case.</p>
 
 <div class="fig">
 <p class="try">Try this. Some training labels are flipped at random. Each method flags as many suspects as there are flipped labels. Compare how many true flips each one catches, averaged over 20 random datasets. Gradient norm needs no Hessian. The influence method uses the exact Hessian and a clean validation set.</p>
@@ -275,10 +275,10 @@ $$\mathcal{I}_{\text{up,loss}}(z_i,z_{\text{test}})=-\nabla_\theta\ell(z_{\text{
 <div class="bars" id="detBars"></div>
 <div class="read" id="detRead"></div>
 </div>
-<p>In this toy, the Hessian-free gradient norm catches about as many flips as exact influence. That matches the paper's spirit. It is a toy, though, and real deep-net gradients are not this clean.</p>
+<p>In this toy, the Hessian-free gradient norm catches about as many flips as exact influence. That matches the paper's spirit, but this is a toy, and real deep-net gradients are not this clean.</p>
 
 <h3>The evidence</h3>
-<p>The paper removes flagged examples and retrains a ResNet-34 on CIFAR-10N and CIFAR-100N. These are versions of CIFAR whose labels came from real human annotators, so the noise is realistic. A few rows of their Table 2 (accuracy, %):</p>
+<p>The paper removes flagged examples and retrains a ResNet-34 on CIFAR-10N and CIFAR-100N. These are versions of CIFAR whose labels came from real human annotators, so the noise is realistic. Here are a few rows of their Table 2 (accuracy, %).</p>
 <div class="scroll"><table>
 <tr><th>Method</th><th class="n">10N Aggregate</th><th class="n">10N Worst</th><th class="n">100N</th></tr>
 <tr><td>Plain cross-entropy (no trimming)</td><td class="n">90.87</td><td class="n">82.27</td><td class="n">57.36</td></tr>
@@ -357,11 +357,11 @@ $$\mathcal{I}^{(l)}(z_i)=\sum_{j}\nabla_{\theta^{(l)}}\ell(z^{V}_j)^\top\big(H^{
 <h2 id="sec8">8. Golden layers. Which layer to edit</h2>
 <span class="src rec">reconstruction</span>
 <p>ROME edits a fixed layer chosen by causal tracing. But Hase et al. (NeurIPS 2023, "Does Localization Inform Editing?") found that where causal tracing localizes a fact predicts surprisingly little about which layer gives the best edit. So how should you choose?</p>
-<p><b>Golden Layers and Where to Find Them</b> (Datta, Liu, Chhabra, reading list item 18, listed as NeurIPS 2026) starts from an observation. The best layer to edit differs from fact to fact. But they hypothesize, and then check, that there is a single fixed <b>golden layer</b> per model and dataset that does almost as well as picking the best layer separately for every fact. And it can be found from a small proxy set (about 10% of the data) and reused on new facts.</p>
+<p><b>Golden Layers and Where to Find Them</b> (Datta, Liu, Chhabra, reading list item 18, listed as NeurIPS 2026) starts from an observation. The best layer to edit differs from fact to fact. Still, they hypothesize, and then check, that there is a single fixed <b>golden layer</b> per model and dataset that does almost as well as picking the best layer separately for every fact. That layer can be found from a small proxy set (about 10% of the data) and reused on new facts.</p>
 <p>To find it cheaply they propose <b>Layer Gradient Analysis (LGA)</b>. For each proxy query $Q_i$, compute the gradient of the loss with respect to layer $L$'s MLP weights twice, once for producing the <span class="old">old answer</span> $K_i$ and once for the <span class="new">new answer</span> $K_i'$.</p>
 $$\old{g_L}=\nabla_{\theta_L}\ell(\theta;Q_i\cup K_i),\qquad \new{g'_L}=\nabla_{\theta_L}\ell(\theta;Q_i\cup K_i')$$
 $$\text{Score}(L)=\sum_i \old{g_L}^\top\new{g'_L},\qquad G^*=\arg\max_L \text{Score}(L)$$
-<p>Layers with outlier scores (by Tukey's interquartile-range fences) are excluded first. The paper's Appendix A argues that a high inner product lowers an upper bound on how big a weight change the edit needs. I could not check that appendix, so treat the intuition as theirs. In words, they pick the layer where the gradients for the old and new answers point in the most similar direction.</p>
+<p>In words, LGA picks the layer where the gradients for the old and new answers point in the most similar direction. Layers with outlier scores (by Tukey's interquartile-range fences) are excluded first. The paper's Appendix A argues that a high inner product lowers an upper bound on how big a weight change the edit needs. I could not check that appendix, so treat the intuition as theirs.</p>
 <p>A tiny example. Say three layers score 0.2, 1.5 and 0.9 summed over the proxy set. LGA picks layer 2. One forward and two backward passes per proxy fact give all layers' scores at once. Brute force would instead run the editor at every layer and evaluate.</p>
 
 <h3>The evidence</h3>
@@ -402,7 +402,7 @@ $$\text{Score}(L)=\sum_i \old{g_L}^\top\new{g'_L},\qquad G^*=\arg\max_L \text{Sc
 </ul>
 <div class="bars" id="erBars"></div>
 <p class="small">Source. arXiv 2606.23276v3 (numbers as reported in the text). Context-guided recovery is above 85% for white-box attacks. Blind recovery ranges from 15% to 48.5% across settings. ROME only reaches about 26% edit success in their setup, and the 96.2% recovery is on that successful subset.</p>
-<p>The controls are what make this convincing. On an <em>unedited</em> model the same pipeline recovers 0% of (old, new) pairs, against 42.5% for MEMIT. And it recovers the true pre-edit object 45% of the time but a random false object only 2.5% of the time. So the attack is finding something specific to the old fact, not just forcing arbitrary outputs. Implicit multi-hop questions revert to the pre-edit answer 47% of the time, and on private data (Llama 3.2 3B) blind recovery reaches 38% against 6% for a standard extraction baseline.</p>
+<p>The controls make this convincing. On an <em>unedited</em> model the same pipeline recovers 0% of (old, new) pairs, against 42.5% for MEMIT. And it recovers the true pre-edit object 45% of the time but a random false object only 2.5% of the time. So the attack is finding something specific to the old fact, not just forcing arbitrary outputs. Implicit multi-hop questions revert to the pre-edit answer 47% of the time, and on private data (Llama 3.2 3B) blind recovery reaches 38% against 6% for a standard extraction baseline.</p>
 <p>The geometric evidence is narrower than the headline. The "redistributed, not overwritten" picture rests on Lemma 1 plus one case study (MEMIT, Llama 3.2 3B, one layer). There, the adversarial suffix shrinks the hidden state's component inside the edit subspace from 35.8 to 11.7 and grows the orthogonal part from 30.2 to 51.4. That shows the suffix moves the state out of the edit's reach. It does not directly show where the old fact is stored. They also find the edited behaviour sits in a sharp, narrow region of weight space (MEMIT is 42 times more curved along the edit direction than full fine-tuning), but flattening it with sharpness-aware training barely helped (92.5% versus 95% recovery).</p>
 <p class="take">Takeaway. A low-rank edit changes what the model says for inputs that look like the edit prompt, and an optimized input can route around it to reach the untouched old weights.</p>
 
@@ -411,7 +411,7 @@ $$\text{Score}(L)=\sum_i \old{g_L}^\top\new{g'_L},\qquad G^*=\arg\max_L \text{Sc
 <span class="src rec">reconstruction</span>
 <p>Everything so far attributes behaviour inside one model. Agentic systems add a coarser attribution problem. When a team of agents fails a task, which agent made the decisive mistake, and at which step?</p>
 <p><b>Which Agent Causes Task Failures and When?</b> (Zhang et al., ICML 2025, reading list item 10) built the Who&amp;When benchmark from failure logs of 127 LLM multi-agent systems, with the responsible agent and decisive step labelled by hand. The best of their three LLM-based attribution methods found the right agent 53.5% of the time and the right step only 14.2% of the time. Some methods did worse than random, and reasoning models like o1 and R1 did not fix it.</p>
-<p>The last item on the list, Bereska and Gavves's <b>Mechanistic Interpretability for AI Safety. A Review</b> (TMLR 2024), is the bridge. Mechanistic interpretability reverse-engineers the internal computations (features, circuits) behind behaviour. Data attribution and editing look at the inputs and parameters, and mechanistic interpretability tries to explain the computation in between.</p>
+<p>The last item on the list, Bereska and Gavves's <b>Mechanistic Interpretability for AI Safety. A Review</b> (TMLR 2024), links this page to mechanistic interpretability, which reverse-engineers the internal computations (features, circuits) behind behaviour. Data attribution and editing look at the inputs and parameters, and mechanistic interpretability tries to explain the computation in between.</p>
 <p class="take">Takeaway. Attribution in agentic systems is still early. Even finding the agent at fault is a coin flip, and finding the step is mostly guessing.</p>
 
 <!-- ============ CLOSING ============ -->

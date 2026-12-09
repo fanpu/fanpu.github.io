@@ -90,7 +90,7 @@ canvas.drag{touch-action:none;cursor:grab}
 <main>
 <p class="kick">Concept explainer · NeurIPS 2026 · from the MoE-to-dense oral</p>
 <h1>D-optimal design and log-determinant selection</h1>
-<p class="lede">You have a budget of $k$ picks from a pool of $n$ candidates, such as experiments to run, points to label, or experts to keep. Which set teaches you the most? D-optimal design answers with one number, the log-determinant of an information matrix, and that number quietly balances two things you want at once, picks that are individually strong and picks that are not redundant with each other.</p>
+<p class="lede">You have a budget of $k$ picks from a pool of $n$ candidates, such as experiments to run, points to label, or experts to keep. Which set teaches you the most? D-optimal design answers with one number, the log-determinant of an information matrix. That number balances two things you want at once. It favors picks that are individually strong and picks that are not redundant with each other.</p>
 <p>The idea comes from 1950s statistics, where it chose which experiments to run so a regression's unknowns are pinned down as tightly as possible. Today the same objective shows up in active learning, sensor placement, diverse recommendation, and in the NeurIPS 2026 oral on pruning mixture-of-experts models, whose best expert-selection rule is called DO-ACP, with DO for D-optimal.</p>
 
 <div class="box"><dl>
@@ -135,7 +135,7 @@ canvas.drag{touch-action:none;cursor:grab}
 
 <!-- ================= STEP 1 ================= -->
 <h2 id="sec1">1. Least squares and how uncertain the estimate is</h2>
-<p>Start with something familiar. You fit a line $y = \beta_0 + \beta_1 x$ by least squares. But here you get to choose the $x$ values before you measure, and each measurement has noise. Where should you measure?</p>
+<p>Start with a familiar problem. You fit a line $y = \beta_0 + \beta_1 x$ by least squares, but here you choose the $x$ values before you measure, and each measurement has noise. Where should you measure?</p>
 <p>Intuitively, if all your $x$ values sit near 0, you learn the intercept well but the slope badly, because a tiny wobble in the measured $y$ values can tilt the fitted line a lot. Spreading the points out pins the slope down.</p>
 <p>A tiny example. Measure at $x \in \{-1, 1\}$, so the rows of $X$ are $f(x) = (1, x)$, giving $X = \begin{bmatrix}1 & -1\\ 1 & 1\end{bmatrix}$. Then $X^\top X = \begin{bmatrix}2 & 0 \\ 0 & 2\end{bmatrix}$. Measure instead at $x \in \{-0.1, 0.1\}$ and you get $\begin{bmatrix}2 & 0 \\ 0 & 0.02\end{bmatrix}$. The slope entry dropped by a factor of 100.</p>
 <p>The formal statement. With $y = X\beta + \varepsilon$, noise $\varepsilon$ independent with mean 0 and variance $\sigma^2$, the least-squares estimate is $\htmlClass{k-est}{\hat\beta} = (X^\top X)^{-1}X^\top y$. Its covariance follows in three lines.</p>
@@ -174,7 +174,7 @@ canvas.drag{touch-action:none;cursor:grab}
 <h2 id="sec3">3. The determinant is a squared volume</h2>
 <p>Step 2 explains why statisticians want a big determinant. To see why ML people use the same objective for "diversity", look at what a determinant measures. Take $k$ vectors $v_1, \dots, v_k$ and form their Gram matrix $\mathbf{K}_{ij} = v_i^\top v_j$, the table of all pairwise dot products.</p>
 <p>A tiny example in 2D. Take $a = (2, 0)$ and $b = (1, 1)$. Then $\mathbf{K} = \begin{bmatrix}4 & 2\\ 2 & 2\end{bmatrix}$ and $\det \mathbf{K} = 8 - 4 = 4$. The parallelogram spanned by $a$ and $b$ has base 2 and height 1, so area 2, and $2^2 = 4$.</p>
-<p>That is no coincidence. If $V$ is the matrix with the vectors as rows, $\mathbf{K} = VV^\top$. When $V$ is square, $\det \mathbf{K} = \det(V)^2$, and $|\det V|$ is the volume of the parallelepiped the rows span, a fact from linear algebra. The identity $\det \mathbf{K} = \text{volume}^2$ also holds when there are fewer vectors than dimensions, where volume means the $k$-dimensional volume inside their span. Step 5 derives it.</p>
+<p>This holds in general. If $V$ is the matrix with the vectors as rows, $\mathbf{K} = VV^\top$. When $V$ is square, $\det \mathbf{K} = \det(V)^2$, and $|\det V|$ is the volume of the parallelepiped the rows span, a fact from linear algebra. The identity $\det \mathbf{K} = \text{volume}^2$ also holds when there are fewer vectors than dimensions, where volume means the $k$-dimensional volume inside their span. Step 5 derives it.</p>
 
 <div class="fig">
 <p class="try"><span class="toy">Live</span><b>Drag the two arrow tips.</b> Make them long and nearly parallel, then short and perpendicular. Which gives the bigger $\det$?</p>
@@ -196,7 +196,7 @@ canvas.drag{touch-action:none;cursor:grab}
 
 <!-- ================= STEP 5 ================= -->
 <h2 id="sec5">5. Why log det means importance plus diversity</h2>
-<p>Here is the cleanest way to see the trade-off. Build the volume one vector at a time, like base times height. The first vector contributes its length. Each later vector contributes only its height above the span of the earlier ones, which is its length times the sine of its angle to that span.</p>
+<p>The trade-off is easiest to see if you build the volume one vector at a time, like base times height. The first vector contributes its length. Each later vector contributes only its height above the span of the earlier ones, which is its length times the sine of its angle to that span.</p>
 <p>A tiny example. With $a = (2,0)$ and $b = (1,1)$, the base is $\|a\| = 2$. The part of $b$ orthogonal to $a$ is $(0, 1)$, of length 1. Area is $2 \cdot 1 = 2$, as before. In log terms, $\log\det\mathbf{K} = \log 2^2 + \log 1^2 = \log 4$.</p>
 <p>Now the derivation. Run Gram-Schmidt on $v_1, \dots, v_k$. Write $r_i$ for the residual of $v_i$ after subtracting its projection onto $\operatorname{span}(v_1..v_{i-1})$, and $\theta_i$ for the angle between $v_i$ and that span.</p>
 <div class="deriv">
@@ -231,7 +231,7 @@ canvas.drag{touch-action:none;cursor:grab}
 <p>The Schur complement has the same meaning as in step 5. It is the squared length of the part of item $j$ that the chosen set does not already explain (plus the ridge). With no ridge and $S$ empty, it is just $\|v_j\|^2$.</p>
 <p>The design form gives the same rule in another guise. Adding point $x$ adds $f(x)f(x)^\top$ to $\htmlClass{k-est}{M}$, and the matrix determinant lemma (the same block trick with a $1 \times 1$ corner) gives</p>
 <p>$$\det\big(\htmlClass{k-est}{M} + f(x)f(x)^\top\big) = \det(\htmlClass{k-est}{M})\,\big(1 + f(x)^\top \htmlClass{k-est}{M}^{-1} f(x)\big) = \det(\htmlClass{k-est}{M})\,\big(1 + d(x)\big).$$</p>
-<p>So greedy D-optimal design adds the point where the current model's prediction variance $d(x)$ is highest. That is exactly what the "greedy" button in the step 2 figure did, and it is the classic sequential algorithm of Wynn (1970) and Fedorov (1972). Measure where you are most unsure.</p>
+<p>So greedy D-optimal design adds the point where the current model's prediction variance $d(x)$ is highest. That is exactly what the "greedy" button in the step 2 figure did, and it is the classic sequential algorithm of Wynn (1970) and Fedorov (1972). In short, measure where you are most unsure.</p>
 <p>Cost. Each greedy step needs the Schur complement for every remaining item. Updating a Cholesky factor incrementally makes this $O(nk)$ work per step after the first, for $O(nk^2)$ in total (Chen, Zhang and Zhou, NeurIPS 2018). The MoE-to-dense paper reports $O(K^3E)$ for its version, a simpler implementation of the same idea.</p>
 
 <div class="fig">
@@ -245,7 +245,7 @@ canvas.drag{touch-action:none;cursor:grab}
 
 <!-- ================= STEP 7 ================= -->
 <h2 id="sec7">7. Submodularity and the $1 - 1/e$ guarantee</h2>
-<p>Greedy is myopic, so why trust it? Because log det has diminishing returns. In the figure above, no item's gain ever went up after a pick. Adding an item to a bigger set helps at most as much as adding it to a smaller set. A set function with this property is called submodular.</p>
+<p>Greedy is myopic. It still works well here because log det has diminishing returns. In the figure above, no item's gain ever went up after a pick. Adding an item to a bigger set helps at most as much as adding it to a smaller set. A set function with this property is called submodular.</p>
 <p>A tiny example in the toy data. The first teal pick gains a lot. After it, the second teal vector is almost parallel, so its leftover length is tiny and its gain drops close to $\log 1 = 0$ in the normalized objective below.</p>
 <p>Why the leftover can only shrink. View $\mathbf{K} + \lambda I$ as the covariance of a Gaussian random vector $z$. Then the Schur complement $c - b^\top A^{-1}b$ is exactly $\operatorname{Var}(z_j \mid z_S)$, the variance of $z_j$ left after observing $z_S$. Conditioning on more variables can never increase a Gaussian's conditional variance, so the gain $\Delta_j(S)$ is non-increasing in $S$. That proves submodularity.</p>
 <p>The guarantee needs two more conditions. The function must be normalized, $F(\emptyset) = 0$, and monotone, meaning adding an item never hurts. Plain $\log\det(\mathbf{K}_S + \lambda I)$ can lose value when an item's leftover is below 1, so papers use the normalized objective</p>
@@ -264,7 +264,7 @@ canvas.drag{touch-action:none;cursor:grab}
 <div>$$\mathrm{OPT} - F(S_k) \le \big(1 - \tfrac1k\big)^k \mathrm{OPT} \le e^{-1}\mathrm{OPT}$$</div>
 <div class="why">Apply $k$ times starting from $F(S_0) = 0$, then use $1 - u \le e^{-u}$.</div>
 </div>
-<p>Two honest caveats. The 63% is a statement about $\widetilde F$, which depends on $\lambda$, not about the raw volume, so "63% of optimal" does not mean 63% of the best volume. And in practice greedy usually lands much closer to optimal than the bound, as the race below shows.</p>
+<p>Two caveats. The 63% is a statement about $\widetilde F$, which depends on $\lambda$, not about the raw volume, so "63% of optimal" does not mean 63% of the best volume. And in practice greedy usually lands much closer to optimal than the bound, as the race below shows.</p>
 
 <div class="pred" id="p3"><div class="q">Pause and predict. In the race below, with $k = 4$, which does better, picking the 4 longest vectors or picking 4 at random?</div>
 <div class="opts"><button data-a="0">Longest 4</button><button data-a="1">Random 4</button><button data-a="2">About the same</button></div><div class="fb"></div></div>
@@ -308,7 +308,7 @@ canvas.drag{touch-action:none;cursor:grab}
 <div class="read" id="f5o"></div>
 <p class="src">Real computation for quadratic regression on $[-1,1]$. Restricting support to $\{-1,0,1\}$ with symmetric end weights loses nothing here, because the known optimal design lives there.</p>
 </div>
-<p class="take">Takeaway. Allowing fractional weights makes D-optimal design a convex problem whose optimality test is simple, the prediction variance $d(x,\xi)$ must never exceed $p$, and that same design also minimizes the worst-case prediction variance.</p>
+<p class="take">Takeaway. Allowing fractional weights makes D-optimal design a convex problem with a simple optimality test. The prediction variance $d(x,\xi)$ must never exceed $p$, and that same design also minimizes the worst-case prediction variance.</p>
 
 <!-- ================= STEP 9 ================= -->
 <h2 id="sec9">9. The siblings, A-, E- and G-optimality</h2>

@@ -94,8 +94,8 @@ pre.code{font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.5;
 <main>
 <p class="kick">NeurIPS 2026 tutorial explainer · Part 1 of 3 · <a href="/artifacts/performance-estimation-2/">Part 2</a> · <a href="/artifacts/performance-estimation-3/">Part 3</a></p>
 <h1>How to compute the exact worst case of an optimization algorithm</h1>
-<p class="lede">Every convergence proof you have seen for gradient descent ends in a constant like $\cl{(L-\mu)^2/(L+\mu)^2}$. Where do these constants come from, are they the best possible, and could a computer find them for you? This tutorial's answer is that the tightest constant is the solution of a small convex optimization problem, a semidefinite program, that you can solve numerically and then read off both a worst-case function and a proof.</p>
-<p>This matters beyond textbook gradient descent. The same machinery has been used to design new methods, settle open conjectures, and check proofs. It is now being combined with LLM agents that turn numerical certificates into written proofs, which is the "AI-assisted" part of the tutorial's title.</p>
+<p class="lede">Every convergence proof you have seen for gradient descent ends in a constant like $\cl{(L-\mu)^2/(L+\mu)^2}$. Where do these constants come from, are they the best possible, and could a computer find them for you? The tutorial's answer is that the tightest constant is the solution of a small convex optimization problem, a semidefinite program. You solve it numerically, then read off both a worst-case function and a proof.</p>
+<p>The same machinery reaches well beyond textbook gradient descent. It has been used to design new methods, settle open conjectures, and check proofs. It is now being combined with LLM agents that turn numerical certificates into written proofs, which is the "AI-assisted" part of the tutorial's title.</p>
 
 <div class="box">
 <dl>
@@ -142,7 +142,7 @@ pre.code{font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.5;
 
 <!-- ================= STEP 1 ================= -->
 <h2 id="sec1">1. What a worst-case guarantee is</h2>
-<p>Gradient descent with step size $\gamma$ repeats $\cx{x_{k+1}} = \cx{x_k} - \gamma\, \cg{\nabla f(x_k)}$. A convergence guarantee says how fast some error shrinks. The tutorial measures error in one of three ways: the distance $\|\cx{x_n - x_\star}\|^2$, the function gap $\cf{f(x_n) - f_\star}$, or the gradient size $\|\cg{\nabla f(x_n)}\|^2$.</p>
+<p>Gradient descent with step size $\gamma$ repeats $\cx{x_{k+1}} = \cx{x_k} - \gamma\, \cg{\nabla f(x_k)}$. A convergence guarantee says how fast some error shrinks. The tutorial measures error as the distance $\|\cx{x_n - x_\star}\|^2$, the function gap $\cf{f(x_n) - f_\star}$, or the gradient size $\|\cg{\nabla f(x_n)}\|^2$.</p>
 <p>A guarantee has the form $\text{Perf}(x_n) \le \ct{\tau}\cdot \text{Init}(x_0)$, and it must hold for every function in some class. The class is the set of assumptions, and no guarantee exists without one. The best constant is the worst case over the class, which is where the name "worst-case rate" comes from.</p>
 <p><b>Tiny example.</b> Take the quadratic $f(x) = \tfrac{c}{2}x^2$ in one dimension, so $\nabla f(x) = c\,x$ and $x_\star = 0$. One step gives $x_1 = x_0 - \gamma c x_0 = (1-\gamma c)\,x_0$. With $c = 1$ and $\gamma = 0.5$ the distance squared shrinks by $(1-0.5)^2 = 0.25$. With $c = 0.1$ it shrinks only by $(0.95)^2 \approx 0.90$.</p>
 <p>So the rate depends on $f$. If all we know is that the curvature $c$ lies between $\mu$ and $L$, the guarantee must cover the worst $c$ in that range.</p>
@@ -158,15 +158,15 @@ pre.code{font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.5;
 <div class="read" id="f1o"></div>
 </div>
 
-<p>For quadratics the answer is $\max\{(1-\gamma\mu)^2, (1-\gamma L)^2\}$, smallest at $\gamma = 2/(L+\mu)$. But quadratics are only a small part of the class. A non-quadratic function could in principle do worse. The rest of the tutorial is about how to search over every function in the class, not just quadratics.</p>
+<p>For quadratics the answer is $\max\{(1-\gamma\mu)^2, (1-\gamma L)^2\}$, smallest at $\gamma = 2/(L+\mu)$. But quadratics are only a small part of the class. A non-quadratic function could in principle do worse. The rest of the tutorial shows how to search over every function in the class.</p>
 <p class="take">Takeaway. A worst-case rate is a maximum over a class of functions, so you cannot compute it by trying one function.</p>
 
 <!-- ================= STEP 2 ================= -->
 <h2 id="sec2">2. The function class: smooth and strongly convex</h2>
 <p>The tutorial's main class is $\mathcal F_{\mu,L}$. Intuitively, a function is in it when its curvature is at least $\mu$ and at most $L$ in every direction and at every point. You do not need second derivatives to say this, which matters because many useful functions are not twice differentiable.</p>
-<p><b>$L$-smooth</b> means the gradient cannot change too fast: $\|\cg{\nabla f(x) - \nabla f(y)}\| \le L\|\cx{x-y}\|$. For a convex function this is equivalent to a quadratic upper bound around every point $y$:</p>
+<p><b>$L$-smooth</b> means the gradient cannot change too fast, in the sense that $\|\cg{\nabla f(x) - \nabla f(y)}\| \le L\|\cx{x-y}\|$. For a convex function this is equivalent to a quadratic upper bound around every point $y$.</p>
 $$f(x) \le f(y) + \langle \nabla f(y), x-y\rangle + \tfrac{L}{2}\|x-y\|^2 .$$
-<p><b>$\mu$-strongly convex</b> means the function sits above a quadratic lower bound around every point. With $\mu=0$ this is plain convexity, the function lies above its tangent lines.</p>
+<p><b>$\mu$-strongly convex</b> means the function sits above a quadratic lower bound around every point. With $\mu=0$ this is plain convexity, where the function lies above its tangent lines.</p>
 $$f(x) \ge f(y) + \langle \nabla f(y), x-y\rangle + \tfrac{\mu}{2}\|x-y\|^2 .$$
 <p><b>Example with numbers.</b> $f(x) = \tfrac12 x^2$ has $f'' = 1$, so it is in $\mathcal F_{\mu,L}$ for any $\mu \le 1 \le L$. The function $f(x)=|x|$ is convex but not smooth, since its slope jumps from $-1$ to $1$ at zero. The ratio $\kappa = L/\mu$ is called the condition number. Large $\kappa$ means a long, narrow valley, which is where gradient descent struggles.</p>
 
@@ -180,13 +180,13 @@ $$f(x) \ge f(y) + \langle \nabla f(y), x-y\rangle + \tfrac{\mu}{2}\|x-y\|^2 .$$
 <div class="read small">The curve is $f(x) = \tfrac{\mu}{2}x^2 + (L-\mu)\log\cosh x$ with $\mu=0.2$, $L=1$, whose curvature $f''(x)=\mu+(L-\mu)\,\mathrm{sech}^2 x$ always lies in $[\mu, L]$. The lower parabola uses curvature $\mu$, the upper one uses $L$.</div>
 </div>
 
-<p>One more consequence will appear in the proof below. For $f \in \mathcal F_{\mu,L}$, <b>co-coercivity</b> says that the gradient difference is aligned with the point difference, by an amount you can quantify:</p>
+<p>The proof in the next step uses one more consequence. For $f \in \mathcal F_{\mu,L}$, <b>co-coercivity</b> gives a lower bound on how well the gradient difference aligns with the point difference.</p>
 $$\langle \cg{\nabla f(x) - \nabla f(y)}, \cx{x-y}\rangle \;\ge\; \frac{\mu L}{\mu+L}\|\cx{x-y}\|^2 + \frac{1}{\mu+L}\|\cg{\nabla f(x)-\nabla f(y)}\|^2 .$$
 <p class="take">Takeaway. $\mathcal F_{\mu,L}$ is "curvature between $\mu$ and $L$", written as inequalities that use only values and gradients.</p>
 
 <!-- ================= STEP 3 ================= -->
 <h2 id="sec3">3. The classical proof for one gradient step</h2>
-<p><span class="src-tag src-tut">tutorial</span>Here is the textbook proof that one gradient step shrinks the distance to the minimizer. Watch its shape. It expands a square, adds one inequality with a well-chosen weight, and picks $\gamma$ so a leftover term vanishes. PEPs will automate exactly this kind of proof.</p>
+<p><span class="src-tag src-tut">tutorial</span>Here is the textbook proof that one gradient step shrinks the distance to the minimizer. Watch its shape. It expands a square, adds one inequality with a well-chosen weight, and picks $\gamma$ so a leftover term vanishes. Performance estimation problems (PEPs) automate this kind of proof.</p>
 <p>Write $\cg{g_0} = \nabla f(\cx{x_0})$ and use $\nabla f(x_\star) = 0$.</p>
 <div class="deriv">
 <div>$$\|\cx{x_1-x_\star}\|^2 = \|\cx{x_0-x_\star} - \gamma \cg{g_0}\|^2$$</div><div class="why">Plug in the update $x_1 = x_0 - \gamma g_0$.</div>
@@ -202,7 +202,7 @@ $$\langle \cg{\nabla f(x) - \nabla f(y)}, \cx{x-y}\rangle \;\ge\; \frac{\mu L}{\
 
 <!-- ================= STEP 4 ================= -->
 <h2 id="sec4">4. The worst case as an optimization problem</h2>
-<p><span class="src-tag src-tut">tutorial</span>The key move, due to Drori and Teboulle (2014), is to write the best constant directly as a maximization. For one gradient step with $\gamma = 1/L$:</p>
+<p><span class="src-tag src-tut">tutorial</span>The central idea, due to Drori and Teboulle (2014), is to write the best constant directly as a maximization. For one gradient step with $\gamma = 1/L$ it reads</p>
 $$\ct{\tau^\star} \;=\; \sup_{f,\;x_0}\; \frac{\|\cx{x_1-x_\star}\|^2}{\|\cx{x_0-x_\star}\|^2} \quad\text{s.t.}\quad f \in \mathcal F_{\mu,L},\;\; x_1 = x_0 - \tfrac1L\nabla f(x_0),\;\; x_\star \in \arg\min f .$$
 <p>Any $\tau \ge \tau^\star$ is a valid guarantee and any $\tau \lt \tau^\star$ is false, because some function breaks it. So $\tau^\star$ is the exact rate. The trouble is that the variable $f$ is a whole function, so the problem is infinite-dimensional and it is not convex in any obvious way.</p>
 <p>Two simplifications are free. You can shift coordinates so that $x_\star = 0$. You can also rescale so that $\|x_0 - x_\star\|^2 = 1$, because if $f$ is in the class then so is $R^2 f(x/R)$, which scales every term by the same factor. The tutorial calls this homogeneity.</p>
@@ -251,7 +251,7 @@ $$G = \begin{pmatrix} \|\cx{x_0}\|^2 & \langle \cx{x_0},\cg{g_0}\rangle \\ \lang
 <p>The objective is $\|\cx{x_1}\|^2 = \|x_0 - \gamma g_0\|^2 = G_{11} - 2\gamma G_{12} + \gamma^2 G_{22}$, which is linear in $G$. The normalization is $G_{11} = 1$. Each interpolation condition is linear in $G$ and in the values $F = (f_0, f_\star)$. So the PEP is</p>
 $$\ct{\tau^\star} = \max_{G \succeq 0,\; F}\; G_{11} - 2\gamma G_{12} + \gamma^2 G_{22} \quad\text{s.t.}\quad G_{11} = 1,\;\; \text{two interpolation conditions, each linear in } (G,F).$$
 <p>That is an SDP with a $2\times 2$ matrix variable. For $n$ steps the Gram matrix holds $x_0, g_0, \dots, g_n$, so it is $(n+2)\times(n+2)$, and there is one interpolation inequality per ordered pair of the $n+2$ points.</p>
-<p>A subtle bonus is that the dimension $d$ has disappeared. The SDP answer is the worst case over all dimensions at once, as long as $d \ge n+2$. That is why PEP rates are dimension-free.</p>
+<p>The dimension $d$ has also disappeared. The SDP answer is the worst case over all dimensions at once, as long as $d \ge n+2$. That is why PEP rates are dimension-free.</p>
 <p class="take">Takeaway. Writing everything in terms of inner products turns a nonconvex problem over functions into a small convex SDP, with no approximation for $\mathcal F_{\mu,L}$.</p>
 
 <!-- ================= STEP 7 ================= -->
@@ -274,7 +274,7 @@ $$\ct{\tau^\star} = \max_{G \succeq 0,\; F}\; G_{11} - 2\gamma G_{12} + \gamma^2
 <canvas id="f4c" height="270"></canvas>
 <div class="read" id="f4o"></div>
 </div>
-<p>Some things to notice. For distance with $\mu = 0$ the curve is flat at 1, which is why the answer to the first prediction was 1. For the gradient metric there is no overlay, but with $\gamma=1$ and $\mu=0$ the numbers come out as $1/4, 1/9, 1/16, 1/25$ for $n=1,\dots,4$. Guessing a closed form like that from numbers is exactly how PEP results are often found.</p>
+<p>For distance with $\mu = 0$ the curve is flat at 1, which is why the answer to the first prediction was 1. For the gradient metric there is no overlay, but with $\gamma=1$ and $\mu=0$ the numbers come out as $1/4, 1/9, 1/16, 1/25$ for $n=1,\dots,4$. Many PEP results are found this way, by guessing a closed form from numbers like these.</p>
 <p class="take">Takeaway. Once the PEP is an SDP, the exact worst case for any step size, horizon or metric is a few milliseconds away.</p>
 
 <!-- ================= STEP 8 ================= -->
@@ -297,7 +297,7 @@ $$\ct{\tau^\star} = \max_{G \succeq 0,\; F}\; G_{11} - 2\gamma G_{12} + \gamma^2
 <div class="read" id="f5o"></div>
 </div>
 <p>The Huber function has a kink width $\delta = 1/(2n\gamma L + 1)$ chosen so that the iterates stay on the linear part and never reach the quadratic bowl. You can check by hand that this gives $f(x_n) - f_\star = \tfrac{L}{2(2n\gamma L+1)}$. The quadratic gives $\tfrac L2(1-\gamma L)^{2n}$, which overshoots back and forth when $\gamma$ is large. The worst case is whichever is larger, matching the $\mu=0$ formula in step 7.</p>
-<p class="take">Takeaway. The primal side of the SDP does not just give a number. It gives a concrete function on which your algorithm is as slow as the bound says.</p>
+<p class="take">Takeaway. Beyond the number, the primal side of the SDP gives a concrete function on which your algorithm is as slow as the bound says.</p>
 
 <!-- ================= STEP 9 ================= -->
 <h2 id="sec9">9. The dual solution is a proof</h2>
@@ -385,8 +385,8 @@ tau = problem.solve()        # L/(4n+2) = 1/6 for n=1, gamma=1/L</pre>
 <li><b>Worst case is not typical case.</b> PEP answers "how bad can it get on this class". The worst cases are often odd functions like the Huber example. A method that looks bad under PEP can be fine on the problems you care about, and the reverse can be true too.</li>
 <li><b>Exactness depends on the class.</b> The SDP is tight only when exact interpolation conditions are known. They are known for $\mathcal F_{\mu,L}$ (including weakly convex, $\mu \lt 0$), and several other classes. They are not known for Polyak–Łojasiewicz, Hölder-smooth or blockwise-smooth functions according to the <a href="https://arxiv.org/abs/2309.12173">review by Rubbens et al.</a> There PEP gives valid but possibly loose bounds.</li>
 <li><b>Fixed horizon.</b> One SDP covers one $n$. Getting a rate for all $n$ needs a Lyapunov argument or a guessed formula, and the SDP grows with $n$. Its size is about $(n+2)^2$ pairs of points, so long horizons get expensive.</li>
-<li><b>Numerics are not proofs on their own.</b> The solver returns floating point multipliers. Turning them into a proof requires guessing exact expressions and verifying them, by hand, with SymPy or with a proof assistant. That gap is exactly what the AI-assisted work targets.</li>
-<li><b>Relevance to deep learning.</b> Training losses are nonconvex and stochastic, and modern optimizers use adaptive per-coordinate steps. PEPit does handle nonconvex smooth functions, SGD-type methods and Polyak steps. But a sharp worst-case theory of Adam-style methods with PEP is not something the slides claim.</li>
+<li><b>Numerics are not proofs on their own.</b> The solver returns floating point multipliers. Turning them into a proof requires guessing exact expressions and verifying them, by hand, with SymPy or with a proof assistant. The AI-assisted work targets this gap.</li>
+<li><b>Relevance to deep learning.</b> Training losses are nonconvex and stochastic, and modern optimizers use adaptive per-coordinate steps. PEPit does handle nonconvex smooth functions, SGD-type methods and Polyak steps. But the slides do not claim a sharp PEP worst-case theory of Adam-style methods.</li>
 </ul>
 
 <h2>Questions to ask the presenters</h2>
@@ -410,7 +410,7 @@ tau = problem.solve()        # L/(4n+2) = 1/6 for n=1, gamma=1/L</pre>
 <h2>Blind spots worth knowing</h2>
 <ul>
 <li><b>Integral quadratic constraints (IQC).</b> Lessard, Recht and Packard (2016) analyse optimizers as feedback control systems and certify linear rates with small SDPs. It is a sibling of PEP that targets linear rates over an infinite horizon, instead of the exact worst case after a fixed number of steps.</li>
-<li><b>Lower bounds and oracle complexity.</b> Nesterov's lower bounds tell you what no first-order method can beat on a class. PEP gives the exact rate of one specific method. ITEM and OGM match the lower bounds exactly, which is how they are called optimal.</li>
+<li><b>Lower bounds and oracle complexity.</b> Nesterov's lower bounds tell you what no first-order method can beat on a class. PEP gives the exact rate of one specific method. ITEM and OGM match the lower bounds exactly, which is why they are called optimal.</li>
 <li><b>Long steps and silver step sizes.</b> <a href="https://arxiv.org/abs/2307.06324">Grimmer (2023)</a> used computer-assisted analysis to show that gradient descent with occasional very long steps beats any constant step. <a href="https://arxiv.org/abs/2309.07879">Altschuler and Parrilo (2023)</a> found a "silver" schedule that needs about $\kappa^{0.786}$ iterations, between plain gradient descent's $\kappa$ and Nesterov's $\kappa^{1/2}$.</li>
 <li><b>Branch-and-bound PEP.</b> Das Gupta, Van Parys and Ryu's BnB-PEP solves the nonconvex step-size design problem to global optimality, which is the engine behind AutoOPT.</li>
 <li><b>Convex conjugates and duality.</b> The smooth-convex interpolation proof runs on Fenchel conjugates. If convex analysis is new to you, Boyd and Vandenberghe's book chapters 3 and 5 cover conjugates and Lagrangian duality at the right level.</li>
