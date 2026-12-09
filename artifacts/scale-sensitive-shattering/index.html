@@ -70,7 +70,7 @@ svg text{font-family:-apple-system,Helvetica,Arial,sans-serif}
 <p class="sub">NeurIPS 2026 best paper, explained step by step</p>
 <h1>Scale-Sensitive Shattering: at exactly which error scale can a real-valued class be learned?</h1>
 
-<p>For yes/no classifiers, learning theory has one clean answer to "when can a class be learned from data". Finite VC dimension, uniform convergence of empirical errors, and agnostic PAC learnability are the same property. For predictors that output real numbers, the answer has always come with a fudge factor in the <em>accuracy scale</em>, and nobody knew whether the fudge was real.</p>
+<p>For yes/no classifiers, learning theory has one clean answer to "when can a class be learned from data". Finite VC dimension, uniform convergence of empirical errors, and agnostic PAC learnability are the same property. For predictors that output real numbers, the answer has long come with a fudge factor in the <em>accuracy scale</em>. Long (2001) removed it for learnability, but for uniform convergence nobody knew whether the fudge was real.</p>
 <p>This paper removes the fudge. It shows exactly which scale of the fat-shattering dimension matches uniform convergence at error $\gam$ and learning at excess error $\gam/2$. The tool that does it is a new and direct way to count how many functions you need to approximate a class on a sample.</p>
 
 <div class="box glance">
