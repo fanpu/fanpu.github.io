@@ -12,6 +12,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Why causal attention sorts tokens into two clusters
+  url: /artifacts/two-clustering-causal-attention/
+  thumb: /assets/img/artifacts/two-clustering-causal-attention.webp
+  date: 2026-12-09
+  blurb: With a causal mask, the first token of a deep attention stack slides to the top eigenvector of the value matrix. This paper proves that, when that eigenvalue is positive and the query-key product has a particular block form, every later token keeps coming back to one of the two opposite points, and that the picture breaks when the eigenvalue is negative. (NeurIPS 2026)
+
 - title: Why flow matching stays stable near a data manifold
   url: /artifacts/flow-matching-velocity-regularity/
   thumb: /assets/img/artifacts/flow-matching-velocity-regularity.webp
