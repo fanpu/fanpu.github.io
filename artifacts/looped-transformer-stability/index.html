@@ -113,7 +113,7 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 
 <!-- STEP 1 -->
 <h2 id="sec1">1. Looped transformers and the prior tricks</h2>
-<p>An ordinary transformer stacks $L$ different blocks. A looped (or weight-tied) transformer has one block $f_\theta$ with parameters $\theta$ and applies it $T$ times. Each application is one "loop" or iteration. The state $x_t$ is the whole residual stream, a $d \times L$ matrix for $L$ tokens of width $d$.</p>
+<p>An ordinary transformer stacks many different blocks. A looped (or weight-tied) transformer has one block $f_\theta$ with parameters $\theta$ and applies it $T$ times. Each application is one "loop" or iteration. The state $x_t$ is the whole residual stream, a $d \times L$ matrix for $L$ tokens of width $d$.</p>
 <p>The appeal is test-time compute. Train with $T = 30$ loops, then run $T = 500$ on a harder puzzle and hope the extra loops do extra useful work. Universal Transformers (Dehghani et al., 2018) introduced the idea, and recent recurrent-depth language models (Geiping et al., 2025) and small puzzle solvers such as HRM and TRM on hard sudoku revived it.</p>
 <p>Two tricks come from Bansal et al. (2022), who trained small recurrent networks to solve mazes and prefix sums and then ran them longer on bigger instances.</p>
 <ul>
