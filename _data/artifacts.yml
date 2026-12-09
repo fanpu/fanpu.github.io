@@ -24,6 +24,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Keep the AR model, add diffusion for speed
+  url: /artifacts/diffusion-augmented-llms-uno/
+  thumb: /assets/img/artifacts/diffusion-augmented-llms-uno.webp
+  date: 2026-12-09
+  blurb: Uno adds a small set of LoRA "diffusion weights" to an AR model so it can draft a block of tokens in one pass, then has the AR model verify them with speculative decoding, so the output matches the AR model exactly. Trained with a TV loss, because one minus TV is the acceptance rate. The speedup is big at batch 1 and small at large batch, and a roofline toy shows why. Part 2 of the diffusion LLM tutorial. (NeurIPS 2026)
+
 - title: Diffusion for text, from scratch
   url: /artifacts/discrete-diffusion-from-scratch/
   thumb: /assets/img/artifacts/discrete-diffusion-from-scratch.webp
