@@ -134,7 +134,7 @@ details.box summary{cursor:pointer}
 <h1>Gym-Anything, or how agents learned to build their own gyms</h1>
 
 <p class="lead">To train an agent that uses a computer, you need thousands of practice worlds. Each one is a real app with real data, a job to do, and a judge that grades the result. Today people build these by hand, a few hundred at a time.</p>
-<p>This paper asks whether AI agents can build those worlds themselves, for almost any app, and do it well enough that the result is useful for training and for testing. Their answer is a pipeline called Gym-Anything, a 12,103-task dataset called CUA-World, and a hard benchmark called CUA-World-Long.</p>
+<p>This paper asks whether AI agents can build those worlds themselves, for almost any app, and do it well enough that the result is useful for training and for testing. The authors' answer is a pipeline called Gym-Anything, a 12,103-task dataset called CUA-World, and a hard benchmark called CUA-World-Long.</p>
 
 <div class="box glance">
 <h3>Paper at a glance</h3>
@@ -192,7 +192,7 @@ details.box summary{cursor:pointer}
 <h2>An environment is an app, data, a task and a judge</h2>
 <p>To train or test a CUA you need an environment. In this paper an environment has four parts. There is the software, installed in a sandbox. There is realistic data inside it, like a real patient scan or a real flight log. There is a task written in English. And there is a verifier, a program that looks at what happened and gives a score.</p>
 <p>The standard benchmark is <a href="https://arxiv.org/abs/2404.07972">OSWorld</a> (Xie et al., NeurIPS 2024). It has 369 tasks on a real Ubuntu desktop, each with a hand-written setup and a hand-written checking script. At release, humans solved over 72.36% of them and the best model only 12.24%.</p>
-<p>OSWorld showed the problem was real. But every task cost a person a lot of time, and it covers a handful of common apps. Training with RL or distillation needs far more tasks, across far more apps.</p>
+<p>OSWorld showed the problem was real. But each task took a person a lot of time to build, and the benchmark covers a handful of common apps. Training with RL or distillation needs far more tasks, across far more apps.</p>
 
 <div class="predict"><b>Pause and predict.</b> Suppose an expert needs 3 hours to build one good task, with data and a checker. How many person-years would 12,103 tasks take? Guess, then move the sliders.</div>
 <div class="ctrl">
@@ -202,14 +202,14 @@ details.box summary{cursor:pointer}
 <div class="readout"><div><span>Total hours</span><strong id="hTot"></strong></div><div><span>Person-years (2,000 h each)</span><strong id="pyTot"></strong></div></div>
 <p class="try"><b>Look for</b> how fast hand-building gets out of reach once you leave the OSWorld scale of 369 tasks. The 3-hour default is my guess for illustration, not a number from the paper.</p>
 
-<p class="take">Takeaway. The bottleneck for training CUAs is not the model, it is the supply of good environments, and humans cannot build them fast enough.</p>
+<p class="take">Takeaway. The bottleneck for training CUAs is the supply of good environments, and humans cannot build them fast enough.</p>
 
 <!-- STEP 3 -->
 <span class="step" id="s3">Step 3</span>
 <h2>Which apps? Follow the money</h2>
 <p>If you could build environments for any software, which software should you pick? The authors want apps that matter for real work, so they weight each app by how much of the U.S. economy runs through it.</p>
 <p>They start from 894 occupations in O*NET, a U.S. government database of jobs. Each occupation gets a GDP share from employment times wages (Bureau of Labor Statistics data), scaled up to national GDP. An LLM with web search then lists the software each occupation uses. That gives about 16,600 apps in about 1,400 categories.</p>
-<p>To push an occupation's GDP down to one app, they multiply three fractions. How much of the job is computer work, how much of that computer work falls in this category (say, spreadsheets), and what share of the category this app has.</p>
+<p>To push an occupation's GDP down to one app, they multiply three fractions. The first is how much of the job is computer work. The second is how much of that computer work falls in this category (say, spreadsheets). The third is the app's share of the category.</p>
 
 <h3>A tiny example</h3>
 <p>Take two made-up occupations that both use a spreadsheet app. Move the sliders and watch the attribution update line by line.</p>
@@ -233,7 +233,7 @@ $$\mathrm{GDP}_{\mathrm{software}}=\sum_{\mathrm{occ}}\mathrm{GDP}_{\mathrm{occ}
 <!-- STEP 4 -->
 <span class="step" id="s4">Step 4</span>
 <h2>An environment is just three scripts</h2>
-<p>Here is the paper's key reframing. If an environment is defined by code, then building one is a coding task, and coding agents are already good at coding tasks.</p>
+<p>The paper reframes the problem. If an environment is defined by code, then building one is a coding task, and coding agents are already good at coding tasks.</p>
 <p>Each Gym-Anything environment is three staged setup scripts plus a config file. The install script puts the app in a Docker container or a virtual machine. The configure script loads data and starts any services the app needs. The task setup script puts the app in the starting state for one specific task.</p>
 <div class="fig" id="stages"></div>
 <div class="ctrl"><button id="stA" class="on">Build the first task</button><button id="stB">Add a second task</button></div>
@@ -250,7 +250,7 @@ $$\mathrm{GDP}_{\mathrm{software}}=\sum_{\mathrm{occ}}\mathrm{GDP}_{\mathrm{occ}
 <p>Two more details matter. First, a shared memory holds notes about fixes, both per-app notes and general notes, and a summarizing agent condenses them every few environments, so lessons carry over. Second, when the creator stops, the system re-prompts it to reread the guidelines, which the authors say helps with what they call context fatigue.</p>
 
 <h3>A toy model of why auditing works</h3>
-<p>Let's make this concrete with a tiny probability model. This is my toy, not the paper's. Each environment the creator builds has some hidden defects. In each audit round, the auditor spots each remaining defect with probability $q$, and spotted defects get fixed.</p>
+<p>A tiny probability model makes this concrete. It is my toy, not the paper's. Each environment the creator builds has some hidden defects. In each audit round, the auditor spots each remaining defect with probability $q$, and spotted defects get fixed.</p>
 
 <div class="predict"><b>Pause and predict.</b> The creator leaves a defect in 60% of environments. A self-audit catches each defect with probability 0.5 per round. How many rounds until fewer than 5% ship broken? Guess, then use the simulator.</div>
 
@@ -285,7 +285,7 @@ $$P(\text{ships broken, same-model})=d\,\big[b+(1-b)(1-q)^t\big]$$
 <p>The seeds matter. Without them, only 55.2% of generated task setups worked. With them, 88.9% did (paper section 7.4).</p>
 
 <h3>The puzzle</h3>
-<p>There is a puzzle here. Current models solve only a small fraction of these tasks. So how can a model write a task that is too hard for models, and still know the right answer?</p>
+<p>Current models solve only a small fraction of these tasks. So how can a model write a task that is too hard for models, and still know the right answer?</p>
 <p>The trick is <span class="c-pi">privileged information</span>, written $\mathcal{I}$. The creator writes the setup script, so it knows the ground truth. The solving agent only sees the app.</p>
 
 <div class="fig" id="piBox"></div>
@@ -360,7 +360,7 @@ $$V(\tau)=\sum_i w_i\cdot \mathrm{VLM}(\tau,\ c_i,\ \textcolor{#7a4bc2}{\mathcal
 <!-- STEP 10 -->
 <span class="step" id="s10">Step 10</span>
 <h2>More steps at test time, and a second pair of eyes</h2>
-<p>CUA-World-Long tasks often need more than 500 actions. So the step budget, the maximum number of actions allowed, and the cost cap shape the results a lot.</p>
+<p>CUA-World-Long tasks often need more than 500 actions. So the step budget (the maximum number of actions allowed) and the cost cap shape the results a lot.</p>
 
 <div class="predict"><b>Pause and predict.</b> Under a 500-step or $5 cap, GPT-5.4 is near the bottom. What happens to it with 2,000 steps and no cost cap?</div>
 <div class="ctrl seg"><button id="b500" class="on">500 steps or $5</button><button id="b2000">2,000 steps, no cost cap</button></div>

@@ -128,14 +128,14 @@ $$\theta_{\text{static}} = \theta_0 + \frac{1}{T}\sum_{t=1}^{T}\htmlClass{ct}{\t
 <p>Dynamic merging keeps some task-specific pieces around and chooses among them at inference time. The paper writes the general form as a shared matrix plus a weighted sum of per-task <b>expert</b> matrices (Eq. 1).</p>
 $$\theta^*(x) = \theta_0 + \htmlClass{cs}{M_s} + \sum_{t=1}^{T} w_t(x)\,\htmlClass{ce}{M_t}$$
 <p>Here $x$ is the input, $\htmlClass{cs}{M_s}$ is the <b class="cs">shared matrix</b>, $\htmlClass{ce}{M_t}$ is the <b class="ce">expert for task $t$</b>, and $w_t(x)$ is a <b>router</b> weight that says how much of expert $t$ to use for this input. This is the mixture-of-experts idea applied to model merging.</p>
-<p>One detail matters a lot for this paper. In all main experiments the router is an oracle. It is told the task, so $w_t(x) = 1$ for the true task and $0$ for the rest. The paper says this openly (Sections 3.1, 6.2 and Limitations).</p>
+<p>In all main experiments the router is an oracle, and this matters a lot for reading the results. The router is told the task, so $w_t(x) = 1$ for the true task and $0$ for the rest. The paper says this openly (Sections 3.1, 6.2 and Limitations).</p>
 <p>The catch is storage. If each expert were a full copy of a task vector, you would store $T{+}1$ models. Prior dynamic methods compress the experts, but still pay 2× to 6× the storage of one backbone. The chart lists the storage that Table 2 reports for each method, where 1× is one backbone.</p>
 <div class="fig">
 <p class="try"><b>Read this.</b> Pink bars are this paper. Everything else is a prior method. Grey numbers on the right are average accuracy on 8 tasks with ViT-B/32 (Table 2).</p>
 <div class="bars" id="f2"></div>
 </div>
-<p>Quick glossary of the baselines, since you will see them again. <b>TALL-Mask</b> (Wang et al., ICML 2024) stores a merged model plus a binary mask per task. <b>EMR-Merging</b> (Huang et al., NeurIPS 2024) stores one unified task vector plus a mask and a rescaling factor per task. <b>Twin-Merging</b> (Lu et al., NeurIPS 2024) stores a merged shared model plus an SVD-compressed residual per task, and trains a small router on a little validation data. <b>FREE-Merging</b> (Zheng and Wang, ICCV 2025) filters task vectors in the frequency domain and adds lightweight experts. <b>TSV-C</b> (Gargiulo et al., CVPR 2025) keeps only the top singular directions of each task's per-layer update. <b>WEMoE</b> and <b>SMILE</b> (Tang et al., 2024) build mixture-of-experts layers with a learned or constructed router.</p>
-<div class="take">Dynamic merging closes the accuracy gap, but the bill is extra storage, and the question is how little extra you can get away with.</div>
+<p>Here is a short glossary of the baselines, since they come up again. <b>TALL-Mask</b> (Wang et al., ICML 2024) stores a merged model plus a binary mask per task. <b>EMR-Merging</b> (Huang et al., NeurIPS 2024) stores one unified task vector plus a mask and a rescaling factor per task. <b>Twin-Merging</b> (Lu et al., NeurIPS 2024) stores a merged shared model plus an SVD-compressed residual per task, and trains a small router on a little validation data. <b>FREE-Merging</b> (Zheng and Wang, ICCV 2025) filters task vectors in the frequency domain and adds lightweight experts. <b>TSV-C</b> (Gargiulo et al., CVPR 2025) keeps only the top singular directions of each task's per-layer update. <b>WEMoE</b> and <b>SMILE</b> (Tang et al., 2024) build mixture-of-experts layers with a learned or constructed router.</p>
+<div class="take">Dynamic merging closes the accuracy gap but costs extra storage. The question is how little extra storage it can get away with.</div>
 
 <!-- STEP 3 -->
 <h2 id="step-3">Step 3. SVD and low-rank truncation</h2>
@@ -152,7 +152,7 @@ $$\min_{\operatorname{rank}(\hat M)\le r}\|M-\hat M\|_F^2 = \sum_{i>r}\sigma_i^2
 <p class="read" id="f3t"></p>
 <div class="row"><button data-reset="f3">Reset</button></div>
 </div>
-<p>Task vectors of fine-tuned transformers are known to be approximately low rank per layer. TSV (Gargiulo et al., CVPR 2025) showed that keeping a small fraction of singular directions per task loses little accuracy. That observation is what makes this whole family of methods work.</p>
+<p>Task vectors of fine-tuned transformers are known to be approximately low rank per layer. TSV (Gargiulo et al., CVPR 2025) showed that keeping a small fraction of singular directions per task loses little accuracy. This low-rank structure is what makes this family of methods work.</p>
 <details><summary>Show code (NumPy, same computation as the figure)</summary>
 <pre>import numpy as np
 def truncate(M, r):
@@ -248,7 +248,7 @@ $$\mathcal L = \mathcal L_{\text{task}} + \gamma\,\big|R_{\text{now}} - R_{\text
 <h2 id="step-7">Step 7. Data-free refinement</h2>
 <p>After the ranks are fixed, each piece is stored as LoRA-style factors $A B$ (Eq. 14), initialized from the truncated SVD as $A = U_r\Sigma_r^{1/2}$ and $B = \Sigma_r^{1/2}V_r^\top$. Then the factors are trained with Adam so that shared plus expert matches each original task vector (Eqs. 15 and 16). The base model stays frozen and no data is used. The only "training set" is the task vectors themselves.</p>
 $$\min_{A,B}\ \frac{1}{T}\sum_{t,l}\big\|\htmlClass{cs}{A_{s,l}B_{s,l}} + \htmlClass{ce}{A_{t,l}B_{t,l}} - \htmlClass{ct}{\tau_{t,l}}\big\|_F^2$$
-<p>Here is a puzzle. By Eckart–Young, the SVD initialization is already the best rank-$r$ fit of each piece to its own target. So where can any improvement come from?</p>
+<p>By Eckart–Young, the SVD initialization is already the best rank-$r$ fit of each piece to its own target. So where can any improvement come from?</p>
 
 <div class="predict" id="p7">
 <p class="q">Pause and predict. We run Adam two ways. One fits each piece to its own target ($\tilde M_s$ to $M_s$, $\tilde M_t$ to $M_t$). The other fits the sum $\tilde M_s + \tilde M_t$ to $\tau_t$ jointly. Which lowers the error?</p>
@@ -264,13 +264,13 @@ $$\min_{A,B}\ \frac{1}{T}\sum_{t,l}\big\|\htmlClass{cs}{A_{s,l}B_{s,l}} + \htmlC
 <p class="read" id="f7r"></p>
 </div>
 <p>Why the joint fit helps. Truncating $M_s$ and $M_t$ separately ignores that only their sum matters. Jointly, the shared factors can soak up directions that are common to several residuals, and each expert can patch what the shared truncation dropped for its task. Fitting each piece separately cannot move, because each piece already sits at its own optimum.</p>
-<p>The paper's ablation agrees that this step matters most. Removing the low-rank update drops ViT-B/32 from 89.8% to 85.5% and ViT-L/14 from 95.6% to 91.2% (Table 6). Removing the learned expert ranks costs about as much as removing the shared matrix (87.4% and 87.3%).</p>
+<p>The paper's ablation also finds that this step matters most. Removing the low-rank update drops ViT-B/32 from 89.8% to 85.5% and ViT-L/14 from 95.6% to 91.2% (Table 6). Removing the learned expert ranks costs about as much as removing the shared matrix (87.4% and 87.3%).</p>
 <p><b>Where this breaks.</b> The paper's equations use the joint loss. The released code (as of the version I read) instead fits each factor pair to its own component. Started from the SVD, that is a stationary point, so in exact arithmetic the refinement in the released code does nothing. If you try to reproduce Table 6, use the joint loss from the paper.</p>
 <div class="take">Refinement works because it fits shared and expert together against the task vector, which plain per-piece SVD cannot do.</div>
 
 <!-- STEP 8 -->
 <h2 id="step-8">Step 8. The evidence</h2>
-<p><b>Vision.</b> CLIP ViT-B/32 and ViT-L/14 fine-tuned on eight tasks: SUN397 (scenes), Stanford Cars, RESISC45 (satellite scenes), EuroSAT (satellite land use), SVHN (house numbers), GTSRB (traffic signs), MNIST and DTD (textures). The metric is average accuracy. This is the standard benchmark from the Task Arithmetic paper.</p>
+<p><b>Vision.</b> CLIP ViT-B/32 and ViT-L/14, each fine-tuned on eight tasks. The tasks are SUN397 (scenes), Stanford Cars, RESISC45 (satellite scenes), EuroSAT (satellite land use), SVHN (house numbers), GTSRB (traffic signs), MNIST and DTD (textures). The metric is average accuracy. This is the standard benchmark from the Task Arithmetic paper.</p>
 <div class="fig" id="f8">
 <p class="try"><b>Read this.</b> Accuracy against storage for every dynamic method in Table 2 (ViT-B/32). Up and to the left is better. Hover or tap a point for its name.</p>
 <div class="plot" style="height:300px"><svg id="f8s"></svg></div>
@@ -294,7 +294,7 @@ $$\min_{A,B}\ \frac{1}{T}\sum_{t,l}\big\|\htmlClass{cs}{A_{s,l}B_{s,l}} + \htmlC
 <li>A tanh gate makes rank continuous, so all ranks can be learned by gradient descent.</li>
 <li>A reconstruction loss plus a budget penalty allocates rank across pieces and layers.</li>
 <li>A joint data-free refinement of the LoRA factors gives the largest single gain.</li>
-<li>Result on ViT-B/32: 89.3% at 1.24× and 89.8% at 1.4×, close to 90.5% for separate models.</li>
+<li>On ViT-B/32 the method reaches 89.3% at 1.24× and 89.8% at 1.4×, close to 90.5% for separate models.</li>
 </ol>
 
 <h2 id="critical">Critical read</h2>
@@ -324,7 +324,7 @@ $$\min_{A,B}\ \frac{1}{T}\sum_{t,l}\big\|\htmlClass{cs}{A_{s,l}B_{s,l}} + \htmlC
 
 <h2 id="blindspots">Blind spots worth filling</h2>
 <ul class="bl">
-<li><b>Delta compression for serving.</b> BitDelta and Delta-CoMe compress the difference between a fine-tune and its base with quantization and mixed precision. Same storage problem, different tool, and they combine naturally with rank-based methods.</li>
+<li><b>Delta compression for serving.</b> BitDelta and Delta-CoMe compress the difference between a fine-tune and its base with quantization and mixed precision. They attack the same storage problem with a different tool, and they combine naturally with rank-based methods.</li>
 <li><b>Multi-LoRA serving.</b> Systems like S-LoRA and Punica serve thousands of LoRA adapters over one base model. DiDi's output is exactly a set of LoRA-style factors, so its storage numbers map onto that setting.</li>
 <li><b>Rank allocation in PEFT.</b> AdaLoRA and DyLoRA learn or prune LoRA ranks during fine-tuning with data. DiDi does a data-free analogue after the fact.</li>
 <li><b>Why task vectors are low rank and nearly orthogonal.</b> Work on task arithmetic in the tangent space (Ortiz-Jimenez et al., NeurIPS 2023) explains when adding task vectors behaves linearly.</li>

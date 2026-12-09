@@ -250,17 +250,17 @@ So a stage boundary carries roughly 6.5 times less data than gathering a single 
 
 <!-- STEP 6 -->
 <h2 id="s6">6. Where the combination goes wrong</h2>
-<p>Here is the core tension. FSDP wants to gather a layer, use it once, and free it. A pipeline stage under 1F1B uses each of its layers \(2m\) times per step, interleaving forwards and backwards of different microbatches. Something has to give.</p>
+<p>FSDP wants to gather a layer, use it once, and free it. A pipeline stage under 1F1B uses each of its layers \(2m\) times per step, interleaving forwards and backwards of different microbatches. The two patterns conflict, so a combined system has to pick one of two compromises.</p>
 
 <h3>Choice A, keep the whole stage unsharded</h3>
 <p>The poster calls this "full stage". The stage gathers all its layers once at the start of the step and keeps the full weights and full gradients until the end. This is TorchTitan's behavior under PP. According to <a href="https://github.com/pytorch/pytorch/issues/202853">PyTorch RFC #202853</a>, PyTorch's pipeline runtime disables per-microbatch resharding and gradient sync, so each stage holds all its parameters unsharded, plus fp32 gradients, for the whole step.</p>
 \[ M_{\text{full stage}} \approx \underbrace{\tfrac{\Psi}{p}}_{\text{params on this stage}} \times \big(\underbrace{2}_{\text{bf16 weights}} + \underbrace{4}_{\text{fp32 grads}}\big)\ \text{bytes} \]
 <p class="deriv">This term does not shrink with \(d\). Adding FSDP GPUs does not help it at all, which undoes FSDP's whole purpose.</p>
 <div class="ex"><b>Example.</b> Llama 3 8B with \(p=2\) has about 4B parameters per stage, so the full-stage buffers take about \(4\text{B} \times 6 = 24\) GB per GPU. The RFC estimates about 38 GB per GPU for Llama 3 405B with tensor parallel 8 and \(p=8\).</div>
-<p>The poster's point is that this memory is not free. It is headroom that could have held more microbatches or larger ones, and Step 4 showed that more microbatches mean smaller bubbles. The poster's own phrasing is "less headroom, fewer micro-batches fit".</p>
+<p>The poster argues that this memory has a real cost. It is headroom that could have held more microbatches or larger ones, and Step 4 showed that more microbatches mean smaller bubbles. The poster's own phrasing is "less headroom, fewer micro-batches fit".</p>
 
 <h3>Choice B, shard layer by layer</h3>
-<p>Now every forward and backward of every microbatch gathers each layer and frees it again, and reduce-scatters gradients after each backward. Memory drops to a couple of layers. But three problems appear, and these are the problems the poster names.</p>
+<p>Now every forward and backward of every microbatch gathers each layer and frees it again, and reduce-scatters gradients after each backward. Memory drops to a couple of layers. But three problems appear, and the poster names all three.</p>
 <ul class="tight">
 <li><b>The prefetch rule is wrong.</b> FSDP's "next layer in this pass" rule does not know that after the forward of microbatch 5, this GPU's next job is the backward of microbatch 2. So the first layer of every pipeline operation is gathered late and its latency is exposed.</li>
 <li><b>Collectives block P2P.</b> All-gathers and reduce-scatters share the network with pipeline sends. If a P2P send queues behind a big reduce-scatter, the next stage waits, and Step 4 said a delay on one stage ripples through all of them. The poster draws this as a collective, then a queued P2P, then the next stage waiting.</li>
@@ -339,7 +339,7 @@ So a stage boundary carries roughly 6.5 times less data than gathering a single 
 <p class="src">\(1 - 44.66/83.55 = 46.5\%\) less, which is the same as the abstract's \(83.55/44.66 = 1.87\times\). The poster labels these "separate runs, Tables 2 and 3".</p>
 </div>
 <p>Two cautions. These are best cases ("up to"), and the poster does not show the spread across models and cluster sizes. And they come from separate runs, so you should not assume a single configuration gets both 1.28× throughput and 46.5% less memory.</p>
-<p class="take">The reported gains are real-sized but are best cases against one baseline at modest scale, so ask for the full tables.</p>
+<p class="take">The reported gains are large enough to matter, but they are best cases against one baseline at modest scale, so ask for the full tables.</p>
 
 <!-- CLOSING -->
 <h2 id="sum">Summary of the chain</h2>
@@ -348,7 +348,7 @@ So a stage boundary carries roughly 6.5 times less data than gathering a single 
 <h2 id="crit">Critical read</h2>
 <ul class="tight">
 <li><b>I could not read the paper.</b> Claims here rest on the abstract and the poster. Treat the mechanism details of Fix 2 and Fix 4 as my reading of one-line descriptions.</li>
-<li><b>One baseline.</b> TorchTitan is the natural PyTorch baseline, but it has new knobs (<code>reshard_after_forward</code>, max active stages, unshard lookahead in a TorchTitan PR) and an open RFC adding layer-wise reshard under PP. Was the baseline tuned? Megatron-LM, the most used PP stack, typically pairs PP with a distributed optimizer that shards only optimizer states. DeepSpeed's pipeline engine rejects ZeRO-2 and ZeRO-3 outright, so there is no direct DeepSpeed comparison possible.</li>
+<li><b>One baseline.</b> TorchTitan is the natural PyTorch baseline, but it has new knobs (<code>reshard_after_forward</code>, max active stages, unshard lookahead in a TorchTitan PR) and an open RFC adding layer-wise reshard under PP. Was the baseline tuned? Megatron-LM, the most used PP stack, typically pairs PP with a distributed optimizer that shards only optimizer states. DeepSpeed's pipeline engine rejects ZeRO-2 and ZeRO-3 outright, so a direct DeepSpeed comparison is not possible.</li>
 <li><b>Scale.</b> 32 to 64 GPUs is small for the motivation. The bandwidth drop that motivates PP (12.1% from 8 to 64 GPUs) is modest. The interesting regime is thousands of GPUs, where nothing is reported on the poster.</li>
 <li><b>Hardware.</b> H20 and H800 are export-market Hopper variants. H20 in particular has far less compute than an H100, which changes the compute-to-communication ratio and therefore how much communication can hide. Gains may differ on H100 or B200 clusters.</li>
 <li><b>Best cases from separate runs.</b> "Up to 1.28×" and "up to 1.87×" are maxima from different configurations. Medians would be more informative.</li>
@@ -370,14 +370,14 @@ So a stage boundary carries roughly 6.5 times less data than gathering a single 
 <li><b>"FSDP is DDP with less memory, for free."</b> It moves about 1.5 times more data and becomes expensive with gradient accumulation or pipelines, where layers must be re-gathered for each microbatch.</li>
 <li><b>"More microbatches in a pipeline means more activation memory."</b> Under 1F1B, in-flight activations are capped at \(p - r\) microbatches regardless of \(m\). GPipe is the schedule that grows with \(m\).</li>
 <li><b>"PipeFSDP is a new kind of parallelism."</b> It is a scheduler for existing FSDP plus PP. The math of training is unchanged.</li>
-<li><b>"1.28× faster and 46% less memory at once."</b> The poster says separate runs.</li>
+<li><b>"1.28× faster and 46% less memory at once."</b> The poster says these come from separate runs.</li>
 </ul>
 
 <h2 id="blind">Blind spots worth filling</h2>
 <ul class="tight">
-<li><b>Breadth-first pipeline parallelism</b> (Lamy-Poirier, MLSys 2023). An earlier design that combined PP with FSDP using a looped schedule, so each stage runs all its microbatches through a layer group before moving on. It reported up to 43% higher throughput than Megatron-LM for a 52B model. This is the closest prior work.</li>
-<li><b>Hybrid sharding (HSDP) and ZeRO++.</b> Shard within a node and replicate across nodes, another way to keep collectives on fast links.</li>
-<li><b>Megatron's distributed optimizer.</b> Shards only optimizer states (ZeRO-1 style), which is cheaper to combine with PP because weights are never re-gathered.</li>
+<li><b>Breadth-first pipeline parallelism</b> (Lamy-Poirier, MLSys 2023). This earlier design combined PP with FSDP using a looped schedule, so each stage runs all its microbatches through a layer group before moving on. It reported up to 43% higher throughput than Megatron-LM for a 52B model. This is the closest prior work.</li>
+<li><b>Hybrid sharding (HSDP) and ZeRO++.</b> These shard within a node and replicate across nodes, which is another way to keep collectives on fast links.</li>
+<li><b>Megatron's distributed optimizer.</b> It shards only optimizer states (ZeRO-1 style), which is cheaper to combine with PP because weights are never re-gathered.</li>
 <li><b>Zero-bubble pipelines and DualPipe.</b> Qi et al. (ICLR 2024) split the backward into input-gradient and weight-gradient parts to fill bubbles. DeepSeek-V3's DualPipe goes further. Both clash with FSDP's backward hooks, as the PyTorch RFC discusses.</li>
 <li><b>Communication kernels steal compute.</b> NCCL collectives run as GPU kernels that occupy SMs, so "overlapped" communication still slows compute somewhat. This is why ordering and contention matter beyond bandwidth.</li>
 <li><b>Compiler-driven scheduling.</b> SimpleFSDP (torch.compile) and veScale-FSDP reorder and bucket communication automatically. A compiler pass that sees the pipeline schedule could find PipeFSDP-like orders on its own.</li>

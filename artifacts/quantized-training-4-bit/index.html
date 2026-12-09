@@ -137,11 +137,11 @@ Then a summary, a critical read, questions to ask, misconceptions, blind spots, 
 <!-- ============ 1 ============ -->
 <h2 id="sec1">1. Why bits are worth fighting for</h2>
 <p>Every weight in a model is a number stored with some number of bits. Fewer bits means less memory to hold the model and less data to move from memory to the compute units. On recent NVIDIA chips it also means faster matrix multiplies, because the tensor cores process more small numbers per cycle.</p>
-<p>Concrete numbers. DeepSeek-V4-Pro has 1.6 trillion parameters. At 16 bits each that is $1.6\times10^{12}\times 2$ bytes $=3.2$ TB. At about 4.5 bits each it would be about 0.9 TB. That difference decides how many GPUs you need just to hold the weights.</p>
+<p>For a concrete case, DeepSeek-V4-Pro has 1.6 trillion parameters. At 16 bits each that is $1.6\times10^{12}\times 2$ bytes $=3.2$ TB. At about 4.5 bits each it would be about 0.9 TB. The difference decides how many GPUs you need just to hold the weights.</p>
 <p>Thinking Machines quotes peak tensor-core throughput on NVIDIA’s GB300 chip as 2.5 PFLOPS in <span class="tH">BF16</span>, 5 PFLOPS in <span class="t8">MXFP8</span> and 15 PFLOPS in <span class="t4">NVFP4</span>. So each halving of the bit width buys at least 2× more peak math. We will see later why the end-to-end gain is much smaller.</p>
 <p>Formally, the memory for $N$ parameters at $b$ bits per parameter is</p>
 $$\text{bytes} = \frac{N\cdot b}{8}.$$
-<p>That is the whole formula. The rest of this page is about how to make $b$ small without breaking the model.</p>
+<p>The rest of this page is about how to make $b$ small without breaking the model.</p>
 <p class="take">Takeaway. Halving the bits halves memory and, on new hardware, doubles or triples peak matmul speed, which is why every frontier lab is pushing toward 4 bits.</p>
 
 <!-- ============ 2 ============ -->
@@ -180,9 +180,9 @@ $$v = (-1)^{\text{sign}}\; 2^{\,e-\text{bias}}\;\Bigl(1+\frac{m}{2^{M}}\Bigr),$$
 
 <!-- ============ 3 ============ -->
 <h2 id="sec3">3. Scales, and the outlier problem</h2>
-<p>Real weights are not conveniently between −6 and 6. So we never store them in FP4 directly. We pick a <span class="tS">scale</span> $s$, store $x/s$ in FP4, and multiply by $s$ when we read it back. The standard choice makes the biggest magnitude land exactly on the format’s maximum.</p>
+<p>Real weights are not conveniently between −6 and 6. So we never store them in FP4 directly. Instead we pick a <span class="tS">scale</span> $s$, store $x/s$ in FP4, and multiply by $s$ when we read it back. The standard choice makes the biggest magnitude land exactly on the format’s maximum.</p>
 <p>Tiny example. Take the four numbers $[0.2, -0.5, 1.1, 3.0]$. The biggest magnitude is 3.0, so $s=3.0/6=0.5$. Dividing gives $[0.4,-1,2.2,6]$. Rounding to the FP4 grid gives $[0.5,-1,2,6]$, and multiplying back gives $[0.25,-0.5,1.0,3.0]$. The errors are small.</p>
-<p>Now add an outlier. Replace 3.0 with 30. The scale becomes 5, and $0.2/5=0.04$ rounds to 0. The small numbers are wiped out because one large value stretched the grid. LLM activations are famous for having a few huge outlier channels, so this is not hypothetical.</p>
+<p>Now add an outlier. Replace 3.0 with 30. The scale becomes 5, and $0.2/5=0.04$ rounds to 0. One large value stretched the grid and wiped out the small numbers. LLM activations are known to have a few huge outlier channels, so this happens in practice.</p>
 
 <div class="pred" id="p-out">
 <b>Pause and predict.</b> Sixteen numbers drawn from a standard normal share one FP4 scale. If one of them is replaced by 40, roughly how many of the other fifteen become exactly zero?
@@ -205,10 +205,10 @@ $$\htmlClass{cS}{s}=\frac{\max_j |x_j|}{6},\qquad \htmlClass{c4}{\hat x_i}=\html
 
 <!-- ============ 4 ============ -->
 <h2 id="sec4">4. Block scaling: MXFP4 and NVFP4</h2>
-<p>The fix is to give each small <em>block</em> of consecutive numbers its own scale. An outlier then only hurts its own block. The cost is storing the extra scales, which is why the block size is a trade-off.</p>
+<p>The fix is to give each small <em>block</em> of consecutive numbers its own scale. An outlier then only hurts its own block. The cost is storing the extra scales, so smaller blocks buy accuracy at the price of more bits.</p>
 <p>Two block-scaled 4-bit formats matter. <b>MXFP4</b> comes from the Open Compute Project’s “microscaling” (MX) standard. It uses blocks of 32 FP4 values that share an 8-bit scale, and that scale must be a power of two (a format called E8M0, all exponent and no mantissa).</p>
 <p><b>NVFP4</b> is NVIDIA’s variant for its Blackwell GPUs. It uses smaller blocks of 16, and each block scale is a full FP8 <span class="t8">E4M3</span> number rather than a power of two. On top of that, one FP32 scale covers the whole tensor. Both changes help accuracy.</p>
-<p>Counting bits per value is a one-liner. NVFP4 stores 4 bits per element plus 8 bits shared by 16 elements, so $4+8/16=4.5$ bits. MXFP4 is $4+8/32=4.25$. MXFP8 (FP8 elements, blocks of 32) is $8+8/32=8.25$. The one FP32 tensor scale is negligible.</p>
+<p>Bits per value are easy to count. NVFP4 stores 4 bits per element plus 8 bits shared by 16 elements, so $4+8/16=4.5$ bits. MXFP4 is $4+8/32=4.25$. MXFP8 (FP8 elements, blocks of 32) is $8+8/32=8.25$. The one FP32 tensor scale is negligible.</p>
 
 <h3>Why NVFP4 needs two levels of scale</h3>
 <p>The block scale itself is stored in E4M3, which only goes up to 448 and has limited resolution. So NVFP4 first multiplies everything by a tensor-wide FP32 factor chosen so that the largest block scale lands right at 448. The derivation below follows NVIDIA’s NVFP4 pretraining paper.</p>
@@ -241,7 +241,7 @@ $$\htmlClass{cS}{s}=\frac{\max_j |x_j|}{6},\qquad \htmlClass{c4}{\hat x_i}=\html
 
 <!-- ============ 5 ============ -->
 <h2 id="sec5">5. Four Over Six</h2>
-<p>Look again at the FP4 grid. Between 4 and 6 there is nothing. A value that scales to 5 has to round to 4 or 6, an error of 20% of the block maximum. Cook et al. found that these near-maximal values are the main source of NVFP4 error.</p>
+<p>Look again at the FP4 grid. It has no value between 4 and 6. A value that scales to 5 has to round to 4 or 6, an error of 20% of the block maximum. Cook et al. found that these near-maximal values are the main source of NVFP4 error.</p>
 <p>Their fix, called Four Over Six (4/6), tries two scales for every block. One maps the block maximum to 6 as usual, the other maps it to 4. It keeps whichever gives lower squared error. Mapping to 4 gives up range but places a grid point at 3, which is 75% of the maximum.</p>
 <p>Tiny example. Take the block $[10,20,30,40]$. Scaling to 6 uses $s=40/6\approx 6.67$, giving $[1.5, 3, 4.5, 6]$. The 4.5 rounds to 4, so 30 comes back as 26.7. Scaling to 4 uses $s=10$, giving $[1,2,3,4]$, all exactly on the grid. The error is zero.</p>
 <div class="fig">
@@ -285,7 +285,7 @@ $$\htmlClass{cS}{s}=\frac{\max_j |x_j|}{6},\qquad \htmlClass{c4}{\hat x_i}=\html
 <!-- ============ 7 ============ -->
 <h2 id="sec7">7. Three ways to get a 4-bit model: PTQ, QAT, native</h2>
 <p>This is the distinction the slide’s headline is about. There are three different points in a model’s life where 4 bits can enter.</p>
-<p><b>Post-training quantization (PTQ).</b> Train in high precision, then round the finished weights once. You usually run a few hundred “calibration” examples through the model to pick scales or decide which layers can take it. No gradient steps. Cheap, but the model never got to adapt to its rounding errors.</p>
+<p><b>Post-training quantization (PTQ).</b> Train in high precision, then round the finished weights once. You usually run a few hundred “calibration” examples through the model to pick scales or decide which layers can take it. There are no gradient steps. PTQ is cheap, but the model never gets to adapt to its rounding errors.</p>
 <p><b>Quantization-aware training (QAT).</b> Keep FP32 master weights, but during training run every forward pass with a rounded copy $Q(W)$. The model learns weights that still work after rounding. The matrix multiplies often still run in higher precision, so QAT is about <em>accuracy</em> of the final low-bit model, not training speed.</p>
 <p><b>Native low-precision training.</b> The matrix multiplies during training really execute on 4-bit tensor cores. This is the only one of the three that makes training itself faster. It is also the hardest, because errors now enter the gradients too.</p>
 <p>One more piece of jargon. “W4A16” means 4-bit weights with 16-bit activations. The weights get expanded back to 16 bits before the multiply, so you save memory and memory bandwidth but not math. “W4A4” means both operands are 4-bit, so the tensor core runs at 4-bit speed. Only W4A4 (or FP4 × FP4) gets the 15 PFLOPS number from step 1.</p>
@@ -300,7 +300,7 @@ $$\htmlClass{cS}{s}=\frac{\max_j |x_j|}{6},\qquad \htmlClass{c4}{\hat x_i}=\html
 <!-- ============ 8 ============ -->
 <h2 id="sec8">8. The straight-through estimator, and a toy QAT run</h2>
 <p>QAT has a calculus problem. The rounding function $Q$ is a staircase. Its derivative is zero almost everywhere and undefined at the jumps. If we backpropagate honestly through $\hat W=Q(W)$, every gradient reaching $W$ is zero and nothing learns.</p>
-<p>The straight-through estimator (STE) is the pragmatic fix. In the forward pass use $Q(W)$. In the backward pass pretend $Q$ was the identity, so the gradient with respect to $\hat W$ is handed directly to $W$. It is not the true gradient, but it points in a sensible direction, and it is what DeepSeek-V4 says it uses.</p>
+<p>The straight-through estimator (STE) is the standard workaround. In the forward pass use $Q(W)$. In the backward pass pretend $Q$ was the identity, so the gradient with respect to $\hat W$ is handed directly to $W$. It is not the true gradient, but it points in a sensible direction, and it is what DeepSeek-V4 says it uses.</p>
 <div class="deriv">
 <div>$\mathcal L=\mathcal L\bigl(\htmlClass{c4}{\hat W}\bigr),\;\htmlClass{c4}{\hat W}=Q(\htmlClass{cH}{W})$</div><div class="why">Forward pass uses the rounded weights.</div>
 <div>$\dfrac{\partial \mathcal L}{\partial \htmlClass{cH}{W}}=\dfrac{\partial \mathcal L}{\partial \htmlClass{c4}{\hat W}}\cdot\dfrac{\partial \htmlClass{c4}{\hat W}}{\partial \htmlClass{cH}{W}}$</div><div class="why">Chain rule.</div>
@@ -340,7 +340,7 @@ $$\htmlClass{cS}{s}=\frac{\max_j |x_j|}{6},\qquad \htmlClass{c4}{\hat x_i}=\html
 <div><b>Wgrad</b>$\dfrac{\partial\mathcal L}{\partial W}=X^{\top}\dfrac{\partial\mathcal L}{\partial Y}$<br><span class="small">gradient for the weight update</span></div>
 </div>
 <p>Each of the three costs about the same number of FLOPs, $2\times(\text{tokens})\times(\text{in})\times(\text{out})$. So the forward pass is only about one third of a layer’s training math. Remember this for step 12.</p>
-<p>Now the subtle part. Tensor cores need the 16-element blocks to run along the dimension being summed over. In fprop the sum runs along $W$’s input dimension. In dgrad, $W^\top$ is used, so the sum runs along its output dimension instead. A weight quantized in 1×16 row blocks has the wrong block layout for the backward pass.</p>
+<p>The subtle part is block layout. Tensor cores need the 16-element blocks to run along the dimension being summed over. In fprop the sum runs along $W$’s input dimension. In dgrad, $W^\top$ is used, so the sum runs along its output dimension instead. A weight quantized in 1×16 row blocks has the wrong block layout for the backward pass.</p>
 <p>There are two fixes, and the recipes differ here. NVIDIA’s reference recipe quantizes weights in 2D 16×16 tiles, so the same quantized weights work in both directions. Thinking Machines tried that and found it “too coarse”. They keep 1×16 blocks and, for the backward pass, dequantize, transpose and re-quantize to MXFP8 with stochastic rounding.</p>
 <p class="take">Takeaway. Each layer does three GEMMs per training step, the forward one is only a third of the work, and block layouts make the backward GEMMs harder to quantize than the forward one.</p>
 
@@ -372,7 +372,7 @@ $$\htmlClass{cS}{s}=\frac{\max_j |x_j|}{6},\qquad \htmlClass{c4}{\hat x_i}=\html
 <p>The model card lists the released precision as “FP4 + FP8 Mixed”, with a footnote that MoE expert parameters use FP4 and most other parameters FP8. The technical report (section 5.2.1) explains how the experts got there. During post-training, DeepSeek runs QAT on the MoE expert weights and on the query-key path of the sparse-attention “indexer”, the small module that picks which past tokens each query attends to.</p>
 <p>The mechanics are the recipe from step 8. FP32 master weights are quantized to FP4 (MXFP4, with 1×32 blocks), then converted to FP8 for the actual multiply. The backward pass treats that rounding as the identity and sends the gradient straight to the FP32 weights. The report calls this the straight-through estimator.</p>
 <p>They also note that their FP4-to-FP8 conversion is lossless. An FP4 value with a power-of-two block scale is a number with one mantissa bit, and E4M3 has three mantissa bits plus a wider exponent range. So it can hold those values exactly, as long as the block scales inside one 128×128 FP8 tile do not differ by too many powers of two. The report says current weights meet that condition.</p>
-<p>Two consequences. The matmul runs at FP8 speed, not FP4 speed, and the report says FP4 × FP8 peak throughput on current hardware is the same as FP8 × FP8. And during RL rollouts and inference they use real FP4 weights, so what the model samples during RL matches what it will be deployed with.</p>
+<p>This has two consequences. The matmul runs at FP8 speed, not FP4 speed, and the report says FP4 × FP8 peak throughput on current hardware is the same as FP8 × FP8. And during RL rollouts and inference they use real FP4 weights, so what the model samples during RL matches what it will be deployed with.</p>
 <p>What I could not confirm is how V4’s <em>pretraining</em> was done. The sections I could read describe FP8 token dispatch in expert parallelism, BF16 gradient synchronization with stochastic rounding, and an FP8 KV cache. They do not state that pretraining GEMMs ran in FP4. Its predecessor DeepSeek-V3 was known for FP8 pretraining.</p>
 
 <h3>Thinking Machines, Inkling 2 Small: native NVFP4 training</h3>
@@ -401,7 +401,7 @@ $$\htmlClass{cS}{s}=\frac{\max_j |x_j|}{6},\qquad \htmlClass{c4}{\hat x_i}=\html
 <div class="fb"></div>
 </div>
 
-<p>The answer is Amdahl’s law. If a fraction $f$ of the step time is in work you speed up by a factor $S$, and the rest is unchanged, then</p>
+<p>Amdahl’s law gives the answer. If a fraction $f$ of the step time is in work you speed up by a factor $S$, and the rest is unchanged, then</p>
 <div class="deriv">
 <div>$T_{\text{new}}=(1-f)\,T+\dfrac{f\,T}{S}$</div><div class="why">The untouched part keeps its time, the accelerated part shrinks by $S$.</div>
 <div>$\text{speedup}=\dfrac{T}{T_{\text{new}}}=\dfrac{1}{(1-f)+f/S}$</div><div class="why">Divide through by $T$.</div>

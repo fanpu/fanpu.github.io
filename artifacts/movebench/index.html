@@ -173,7 +173,7 @@ $$\htmlClass{kP}{P_{t,\Delta}}(\,\cdot \mid \tau_{\le t},\,c_{\le t})$$
 <h3>Formal statement</h3>
 <p>Step length and turn angle have densities</p>
 $$f(r)=\frac{r^{k-1}e^{-r/\theta}}{\Gamma(k)\,\theta^{k}},\qquad g(\varphi)=\frac{e^{\kappa\cos\varphi}}{2\pi I_0(\kappa)},$$
-<p>with mean step $k\theta$, and $I_0$ a normalizing constant (a Bessel function, you never need its insides). To turn this into a probability <i>map</i> we need density per unit area, and polar coordinates stretch area.</p>
+<p>with mean step $k\theta$, and $I_0$ a normalizing constant (a Bessel function whose details you never need). To turn this into a probability <i>map</i> we need density per unit area, and polar coordinates stretch area.</p>
 <div class="deriv">
 <div>$\Pr(r\in dr,\ \varphi\in d\varphi)=f(r)\,g(\varphi)\,dr\,d\varphi$</div><div class="why">the two are sampled independently</div>
 <div>$dA = r\,dr\,d\varphi$</div><div class="why">a polar patch is $dr$ thick and $r\,d\varphi$ wide</div>
@@ -204,7 +204,7 @@ $$f(r)=\frac{r^{k-1}e^{-r/\theta}}{\Gamma(k)\,\theta^{k}},\qquad g(\varphi)=\fra
 $$\htmlClass{kP}{P}(\ell)=\frac{q(\ell)\,\exp\!\big(\htmlClass{kE}{\beta}^{\top}c(\ell)\big)}{\sum_{\ell'}q(\ell')\,\exp\!\big(\htmlClass{kE}{\beta}^{\top}c(\ell')\big)}.$$
 <p>If you sample candidates $\ell_1,\dots,\ell_{100}$ from $q$ itself, then $q$ is already "baked in" to how often each place appears. The weights on the sampled candidates become a plain softmax.</p>
 <div class="deriv">
-<div>$w_j\propto \exp(\htmlClass{kE}{\beta}^{\top}c(\ell_j)),\quad \ell_j\sim q$</div><div class="why">importance sampling, the $q$ in numerator and in the sampling cancel</div>
+<div>$w_j\propto \exp(\htmlClass{kE}{\beta}^{\top}c(\ell_j)),\quad \ell_j\sim q$</div><div class="why">importance sampling, so the $q$ in the numerator and the one used for sampling cancel</div>
 <div>$\mathcal{L}(\beta)=\log\dfrac{e^{\beta^{\top}c(\ell_{\text{obs}})}}{e^{\beta^{\top}c(\ell_{\text{obs}})}+\sum_{j}e^{\beta^{\top}c(\ell_j)}}$</div><div class="why">training maximizes the softmax probability of the observed endpoint among itself plus the candidates</div>
 </div>
 <p>If that looks like cross-entropy over 101 classes, it is. Ecologists call it conditional logistic regression. MoveBench ships exactly this setup, with 100 candidates per observed step drawn from the fitted gamma and von Mises distributions.</p>
@@ -240,11 +240,11 @@ $$\htmlClass{kP}{P}(\ell)=\frac{q(\ell)\,\exp\!\big(\htmlClass{kE}{\beta}^{\top}
 
 <!-- ================= STEP 5 ================= -->
 <h2 id="sec5">5 · The energy score</h2>
-<p>The fix is to let the forecast be a distribution and score the whole distribution. The score should reward placing mass where the animal really goes. It should also not let you win by being vague. Such a score is called <b>proper</b>. In expectation, no forecast beats honestly reporting the true distribution.</p>
+<p>The fix is to let the forecast be a distribution and score the whole distribution. The score should reward placing mass where the animal really goes. It should also not let you win by being vague. A score with this property is called <b>proper</b>. In expectation, no forecast beats honestly reporting the true distribution.</p>
 <p>MoveBench uses the <b>energy score</b> (Gneiting and Raftery 2007). It has two parts.</p>
 $$\mathrm{ES}(\htmlClass{kP}{P},\htmlClass{kY}{\ell})=\underbrace{\mathbb{E}\,\lVert \htmlClass{kP}{X}-\htmlClass{kY}{\ell}\rVert_2}_{\htmlClass{kA}{\text{accuracy}}}\;-\;\tfrac12\,\underbrace{\mathbb{E}\,\lVert \htmlClass{kP}{X}-\htmlClass{kP}{X'}\rVert_2}_{\htmlClass{kS}{\text{spread}}},\qquad \htmlClass{kP}{X},\htmlClass{kP}{X'}\overset{\text{iid}}{\sim}\htmlClass{kP}{P}.$$
 <p>The <span class="cA">accuracy</span> term is the average distance from your samples to the truth. On its own it would again favor a single point. The <span class="cS">spread</span> term gives back credit for samples that are spread out, so an honest two-mode forecast is not punished for having two modes.</p>
-<p>Tiny example with the left-or-right animal, and the truth turned out to be right $(+1,0)$.</p>
+<p>Tiny example. Take the left-or-right animal, and suppose it went right, to $(+1,0)$.</p>
 <ul>
 <li>Forecast "50% at $(-1,0)$, 50% at $(+1,0)$". Accuracy is $\tfrac12\cdot2+\tfrac12\cdot0=1$. Spread is $\mathbb{E}\lVert X-X'\rVert=\tfrac12\cdot0+\tfrac12\cdot2=1$. So $\mathrm{ES}=1-0.5=0.5$.</li>
 <li>Forecast "don't move". Accuracy is $1$, spread is $0$, so $\mathrm{ES}=1$.</li>
@@ -281,7 +281,7 @@ $$\mathrm{ES}(\htmlClass{kP}{P},\htmlClass{kY}{\ell})=\underbrace{\mathbb{E}\,\l
 <div>$S(P,Q)-S(Q,Q)=\tfrac12\big(2\mathbb{E}\lVert X-\ell\rVert-\mathbb{E}\lVert X-X'\rVert-\mathbb{E}\lVert \ell-\ell'\rVert\big)$</div><div class="why">subtract, and pull out a factor ½</div>
 <div>$=\tfrac12\,D_E(P,Q)\ \ge 0$</div><div class="why">the bracket is the <b>energy distance</b> between $P$ and $Q$</div>
 </div>
-<p>The last step uses one fact I will state, not prove. Energy distance is never negative, and is zero only when $P=Q$ (Székely and Rizzo). The usual proof writes it as a weighted integral of $|\phi_P(u)-\phi_Q(u)|^2$, where $\phi$ is the characteristic function (the Fourier transform of the distribution). A weighted integral of squares cannot be negative. So the expected score is lowest exactly at the truth, which makes the energy score strictly proper.</p>
+<p>The last step uses one fact that I state without proof. Energy distance is never negative, and is zero only when $P=Q$ (Székely and Rizzo). The usual proof writes it as a weighted integral of $|\phi_P(u)-\phi_Q(u)|^2$, where $\phi$ is the characteristic function (the Fourier transform of the distribution). A weighted integral of squares cannot be negative. So the expected score is lowest exactly at the truth, which makes the energy score strictly proper.</p>
 <p>Three more properties matter for a benchmark.</p>
 <ul>
 <li><b>It works for point forecasts.</b> If $P$ is a single point, $X=X'$ always, the spread is zero and ES is just distance error. Old deterministic methods can be scored on the same scale.</li>
@@ -294,7 +294,7 @@ $$\mathrm{ES}(\htmlClass{kP}{P},\htmlClass{kY}{\ell})=\underbrace{\mathbb{E}\,\l
 <!-- ================= STEP 6 ================= -->
 <h2 id="sec6">6 · Making a tortoise and a stork comparable</h2>
 <p>ES is measured in meters. A Galápagos tortoise might move tens of meters in a day, a migrating stork hundreds of kilometers. Averaging raw meters across studies would let the storks drown out everything.</p>
-<p>So MoveBench divides each study's scores by that study's average movement distance. Here is the neat part. The "don't move" forecast has ES equal to the step length (step 5, point forecast at the start). Its average over a study is therefore exactly the average movement distance. After normalization "don't move" scores <b>exactly 1</b> in every study.</p>
+<p>So MoveBench divides each study's scores by that study's average movement distance. This choice has a useful side effect. The "don't move" forecast has ES equal to the step length (step 5, point forecast at the start). Its average over a study is therefore exactly the average movement distance. After normalization "don't move" scores <b>exactly 1</b> in every study.</p>
 <p>Tiny example. A tortoise study has mean step 40 m and a model with mean ES 30 m, so it scores 0.75. A stork study has mean step 20 km and the model's ES is 22 km, so it scores 1.10. In words, the model beats staying put for tortoises and loses to it for storks. Scores are then macro-averaged, meaning each study counts equally no matter how many points it has.</p>
 $$\widetilde{\mathrm{ES}}_{s}=\frac{\frac{1}{N_s}\sum_{n}\mathrm{ES}(P_n,\ell_n)}{\frac{1}{N_s}\sum_n\lVert \ell_n-\ell_n^{\text{start}}\rVert}\qquad \text{(study } s\text{, }N_s\text{ test steps)}$$
 <p class="small">The paper states the normalization in words and notes it equals dividing by the don't-move baseline's score. The formula above is my reading of that sentence. The exact per-horizon averaging is described in an appendix I could not access.</p>
@@ -392,7 +392,7 @@ $$\widetilde{\mathrm{ES}}_{s}=\frac{\frac{1}{N_s}\sum_{n}\mathrm{ES}(P_n,\ell_n)
 <li><b>The baselines define the ceiling of the story.</b> The four families are the field's standard tools, and only MoveFormer uses history or cross-study training. No modern probabilistic sequence models (diffusion trajectory models, time-series foundation models, large pretrained encoders over long histories) were run. "Deep learning does not help" really means "these deep models, tuned this way, did not help".</li>
 <li><b>Results live in figures.</b> Error bars are shown but the paper gives no significance tests in the main text, and the claims are qualitative ("most methods do not consistently outperform"). How big the gaps are matters for how strongly to believe Finding 3.</li>
 <li><b>Macro-averaging hides a lot.</b> Each study counts equally, and the authors themselves say averaging across biological variation loses nuance. A method could be excellent for ungulates and bad for seabirds and still look average.</li>
-<li><b>Energy score is proper but not sharp-sensitive everywhere.</b> It is known to be weak at telling apart forecasts that differ only in their correlation structure or in the tails (Pinson and Tastu 2013). For "will the animal cross this road", tail behavior is what matters.</li>
+<li><b>The energy score is proper but has known blind spots.</b> It is known to be weak at telling apart forecasts that differ only in their correlation structure or in the tails (Pinson and Tastu 2013). For "will the animal cross this road", tail behavior is what matters.</li>
 <li><b>Support window.</b> Forecasts only cover a window sized by training moves. Rare long excursions, which matter for dispersal and disease, may fall partly outside. How the evaluator treats off-window truths is in an appendix I could not read.</li>
 <li><b>Sampling bias.</b> The data inherit which animals ecologists chose to collar and publish openly. The authors say plainly this is a methods benchmark, not a source of ecological conclusions.</li>
 </ul>
@@ -422,7 +422,7 @@ $$\widetilde{\mathrm{ES}}_{s}=\frac{\frac{1}{N_s}\sum_{n}\mathrm{ES}(P_n,\ell_n)
 <li><b>Discrete choice models.</b> SSFs are the conditional logit of econometrics (McFadden). The same model sits under softmax classifiers and under inverse reinforcement learning, where an animal's step choices reveal a reward function over the landscape.</li>
 <li><b>Resource selection and utilization distributions.</b> Before forecasting, ecologists mostly asked "where does this animal spend time" (home ranges, kernel density, continuous-time movement models such as Ornstein–Uhlenbeck processes). Noonan et al., cited by the paper, benchmark that space-use task.</li>
 <li><b>Human and vehicle trajectory forecasting.</b> ETH/UCY pedestrians, nuScenes and Argoverse cars. They usually report minADE and minFDE over K samples, which are not proper scores and can be gamed by diverse but wrong samples. MoveBench's metric choice is a quiet critique of that habit.</li>
-<li><b>Domain generalization benchmarks.</b> WILDS (Koh et al. 2021, with Beery as a coauthor) and iWildCam made "test on new locations or groups" the standard for ecology ML. The individual split is the same philosophy.</li>
+<li><b>Domain generalization benchmarks.</b> WILDS (Koh et al. 2021, with Beery as a coauthor) and iWildCam made "test on new locations or groups" the standard for ecology ML. The individual split follows the same idea.</li>
 <li><b>Geospatial foundation embeddings.</b> AlphaEarth, SatCLIP and GeoCLIP give per-location vectors. MoveBench is one of the first downstream tests where such embeddings beat hand-picked ecological layers.</li>
 </ul>
 

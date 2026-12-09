@@ -120,7 +120,7 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 <p>CART, the classic learner from the 1980s and the one inside scikit-learn, grows the tree top down. At each node it tries every feature and threshold, keeps the split that most reduces impurity (Gini or entropy) right now, and recurses on the two halves. It never goes back to change a split once made.</p>
 <p>Tiny example. Take 8 points on a line at $x = 0.1, 0.2, \dots, 0.8$ with labels $0,0,1,1,1,0,0,1$. The best single threshold is "$x \le 0.25$". Its left side holds two zeros and makes no mistakes. Its right side predicts $1$ and gets the two zeros at $0.6$ and $0.7$ wrong, so the split makes 2 mistakes in total. The band of ones in the middle needs a second node to capture.</p>
 <p>Greedy growth fails most visibly on XOR-like patterns. If the label depends on two features jointly, no single first split looks good on its own, so CART may pick a useless first split and waste depth. An algorithm that looks ahead would see that a mediocre first split enables two excellent second splits.</p>
-<p class="take">Takeaway. CART is fast because it commits to the locally best split, and that commitment is exactly why its trees can be larger or less accurate than necessary.</p>
+<p class="take">Takeaway. CART is fast because it commits to the locally best split, and that commitment is why its trees can be larger or less accurate than necessary.</p>
 
 <!-- STEP 2 -->
 <h2 id="step-2-shapes">2. Shape functions, one node with a bendier boundary</h2>
@@ -165,10 +165,10 @@ $$\begin{gathered}\min_{T}\ \ \mathrm{Err}(T,\mathcal{D}) + \sum_{v \in \mathcal
 
 <!-- STEP 4 -->
 <h2 id="step-4-optimal">4. Optimal trees as a search problem, and the prior work</h2>
-<p>Finding the best tree is NP-hard in general, yet a growing body of work solves it exactly on real datasets of moderate size. The key trick is to notice that the best subtree below a node depends only on which training examples reach that node and how much depth is left. That gives a recursion.</p>
+<p>Finding the best tree is NP-hard in general, yet a growing body of work solves it exactly on real datasets of moderate size. The trick is that the best subtree below a node depends only on which training examples reach that node and how much depth is left. That gives a recursion.</p>
 <p>Tiny example. At depth budget $d$ with example set $S$, the best cost is the smaller of "make a leaf now" and "for each possible split, pay for the node plus the best cost of each half at depth $d-1$". With 2 features and 6 candidate thresholds each, the root has 12 splits to consider, each spawning two subproblems.</p>
 $$\begin{aligned}V^*(S,d) = \min\Big( &\mathrm{Err}(S),\\ &\min_{\text{split}}\ \big[\text{node cost} + V^*(S_L,d-1) + V^*(S_R,d-1)\big] \Big)\end{aligned}$$
-<p>Methods differ in how they explore this recursion. A short map of the baselines the paper compares against, each in one line.</p>
+<p>Methods differ in how they explore this recursion. Here are the baselines the paper compares against, one line each.</p>
 <ul class="cards">
 <li><b>DL8.5, MurTree, STreeD.</b> Dynamic programming with caching over binarized features. STreeD (van der Linden et al., NeurIPS 2023) generalizes this to many objectives. All need the continuous features cut into a fixed set of thresholds first.</li>
 <li><b>LDS-DL8.5 and CA-DL8.5.</b> Variants of DL8.5 built for anytime behaviour, using limited discrepancy search (explore paths that disagree with the greedy choice only a few times) and a beam-like search.</li>
@@ -229,7 +229,7 @@ $$\begin{aligned}V^*(S,d) = \min\Big( &\mathrm{Err}(S),\\ &\min_{\text{split}}\ 
 </ul>
 
 <h3>Deriving the admissible bounds</h3>
-<p>For a data state, the two kinds of action are a leaf, which costs exactly $\mathrm{Err}(\mathcal{D}_s)$, and any split, which costs at least <span class="lamc">$\lambda$</span>$+$<span class="alpc">$\alpha$</span> before anything below it. So the true optimum cannot be below the smaller of the two. A tiny example. With 5 mistakes at a leaf and $\lambda+\alpha = 2$, we know $V^* \ge 2$.</p>
+<p>For a data state, the two kinds of action are a leaf, which costs exactly $\mathrm{Err}(\mathcal{D}_s)$, and any split, which costs at least <span class="lamc">$\lambda$</span>$+$<span class="alpc">$\alpha$</span> before anything below it. So the true optimum cannot be below the smaller of the two. For example, with 5 mistakes at a leaf and $\lambda+\alpha = 2$, we know $V^* \ge 2$.</p>
 $$\textcolor{0f766e}{V}(\mathcal{D}_s,d) = \min\big(\mathrm{Err}(\mathcal{D}_s),\ \textcolor{15803d}{\lambda}+\textcolor{be185d}{\alpha}\big)$$
 <details><summary>Expand derivation for the shape state bound</summary>
 <div class="deriv">

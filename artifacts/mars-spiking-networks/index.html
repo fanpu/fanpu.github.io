@@ -211,7 +211,7 @@ $$\tilde\beta = \operatorname{clip}\big(\htmlClass{betac}{\beta}(1+\xi),\ 0.01,\
 <p>We want to know how much $V_t$ moves when $\beta$ is slightly wrong. That is a derivative, and the paper names it</p>
 $$\htmlClass{psic}{\Psi_t} \triangleq \frac{\partial V_t}{\partial \htmlClass{betac}{\beta}}.$$
 <p>By a first-order Taylor expansion, a decay error $\htmlClass{epsc}{\varepsilon}$ shifts the membrane by $\delta V_t = \htmlClass{psic}{\Psi_t}\htmlClass{epsc}{\varepsilon} + O(\varepsilon^2)$. Under the paper's noise model $\varepsilon = \beta\xi$.</p>
-<p>The nice part is that $\Psi_t$ has its own recursion, so it can be computed alongside the forward pass. Here is the derivation for one feedforward layer.</p>
+<p>$\Psi_t$ has its own recursion, so it can be computed alongside the forward pass. Here is the derivation for one feedforward layer.</p>
 
 <div class="deriv">
 <div>$$V_t = \beta V_{t-1} + I_t - \theta S_{t-1}$$</div><div class="why">Start from the LIF update.</div>
@@ -250,10 +250,10 @@ $$\htmlClass{psic}{\Psi_t} \triangleq \frac{\partial V_t}{\partial \htmlClass{be
 <div>$$\Psi_t = \sum_{k=1}^{t} \beta^{k-1} V_{t-k}$$</div><div class="why">Keep substituting until $\Psi_0 = 0$.</div>
 <div>$$\Psi_t \approx \frac{\bar V}{1-\beta}$$</div><div class="why">If $V$ hovers around a level $\bar V$, the geometric sum gives this.</div>
 </div>
-<p>So $\Psi$ is a leaky running sum of past potentials, with the same memory length $1/(1-\beta)$ as Step 2. <b>Tiny example.</b> With $\bar V = 0.5$, $\beta = 0.85$ gives $\Psi \approx 3.3$, and $\beta = 0.17$ gives $\Psi\approx 0.6$, five times smaller. A neuron that remembers a lot is a neuron whose state depends a lot on exactly how it forgets.</p>
+<p>So $\Psi$ is a leaky running sum of past potentials, with the same memory length $1/(1-\beta)$ as in Step 2. <b>Tiny example.</b> With $\bar V = 0.5$, $\beta = 0.85$ gives $\Psi \approx 3.3$, and $\beta = 0.17$ gives $\Psi\approx 0.6$, five times smaller. A neuron that remembers a lot is a neuron whose state depends a lot on exactly how it forgets.</p>
 
 <div class="fig">
-<p class="try"><b>Try</b> moving the CV slider and look at how deployment error grows with $\beta$. This toy runs 96 LIF neurons on shared random spike inputs (input scaled by $1-\beta$ so drive is comparable), applies per-neuron mismatch, and measures the average change in each neuron's spike count relative to the mean count. The dot marks the $\beta$ you pick.</p>
+<p class="try"><b>Try</b> moving the CV slider and look at how deployment error grows with $\beta$. This toy runs 96 LIF neurons on shared random spike inputs (input scaled by $1-\beta$ so the drive is comparable at every decay), applies per-neuron mismatch, and measures the average change in each neuron's spike count relative to the mean count. The dot marks the $\beta$ you pick.</p>
 <canvas id="cB" height="270" aria-label="Spike count error versus beta under per-neuron mismatch"></canvas>
 <div class="legend"><span class="betac">● mismatch on $\beta$ (paper's model)</span><span id="tauLeg" class="tauc" style="display:none">● mismatch on $\tau$ (physical)</span></div>
 <div class="ctl">
@@ -280,7 +280,7 @@ $$\mathcal L = \mathcal L_{\text{task}} + \htmlClass{lamc}{\lambda}\sum_{l}\frac
 <p>The gradient of the penalty can lower $\Psi$ in two ways. It can shrink $\beta$, which shortens the geometric sum. Or it can shrink the size of $V$ through the weights. The toy below only has the first knob.</p>
 
 <div class="fig">
-<p class="try"><b>Try</b> raising $\lambda$ and watch the best $\beta$ (the dot) slide left. Then raise the memory the task needs, K, and see the optimum fight back. Toy: a leaky integrator with random ±1 inputs must report the average of its last K inputs through a fitted linear readout. Task loss is $1-R^2$ of that readout, computed live.</p>
+<p class="try"><b>Try</b> raising $\lambda$ and watch the best $\beta$ (the dot) slide left. Then raise the memory the task needs, K, and see the optimum fight back. In this toy, a leaky integrator with random ±1 inputs must report the average of its last K inputs through a fitted linear readout. Task loss is $1-R^2$ of that readout, computed live.</p>
 <canvas id="cC" height="280" aria-label="Task loss, penalty and total versus beta"></canvas>
 <div class="legend"><span style="color:var(--mute)">— task loss</span><span class="psic">— $\lambda \times$ mean $\Psi^2$</span><span>— total</span></div>
 <div class="ctl">
@@ -346,17 +346,17 @@ $$\mathcal L = \mathcal L_{\text{task}} + \htmlClass{lamc}{\lambda}\sum_{l}\frac
 <tr><td>CIFAR-10</td><td class="n">0.1</td><td class="n">0.2</td><td class="n">0.0</td><td class="n">0.1</td><td class="n">0.2</td><td class="n">0.1</td><td class="n">0.1</td><td class="n">0.1</td><td class="n">0.1</td></tr>
 </table></div>
 <p class="src">Poster table under section 03 (the paper's Table 1). I recomputed the SHD-FC per-neuron row from the repo and got 27.35 / 1.39 / 0.37.</p>
-<p>Clean accuracies are matched. On SHD-FC they are 76.9% (Clean), 76.2% (NA) and 77.0% (MARS). On the three temporal settings MARS is lower than Noise Aug in 7 of 9 cells, by 0.1 to 1.0 point, ties in one and loses one (SSC layer-wise). On DVS-Gesture with shared drift, Noise Aug is clearly better.</p>
+<p>Clean accuracies are matched. On SHD-FC they are 76.9% (Clean), 76.2% (NA) and 77.0% (MARS). On the three temporal settings MARS has the smaller drop in 7 of 9 cells, by 0.1 to 1.0 point. It ties in one and loses one (SSC layer-wise). On DVS-Gesture with shared drift, Noise Aug is clearly better.</p>
 
 <h3>Simple baselines that do not work</h3>
 <p>The repo's Table 3 checks cheaper ideas on SHD-FC at per-neuron CV 0.2 (200 draws).</p>
 <div class="bars" id="ctrlBars"></div>
 <p class="src">Drop in pp, computed by me from the repo files <code>SHD-FC_mc200.json</code> and <code>SHD-FC_controls_mc200.json</code>. "$\beta$-L2" penalizes $\beta^2$ with strength picked for validation accuracy. "$\beta$ clip" clamps $\beta$ to a fixed range during training. "Fixed hetero" fixes $\beta$ per neuron to random values around 0.5.</p>
-<p>Notice what fixed $\beta$ = 0.5 tells us. It gets most of the way (2.3 pp), at 75.5% clean accuracy. $\beta$-L2 barely moved $\beta$ (it ended at 0.84 and 0.79), so it says nothing about a $\beta$ penalty strong enough to reach MARS's values.</p>
+<p>Fixed $\beta$ = 0.5 already gets most of the way (2.3 pp), at 75.5% clean accuracy. $\beta$-L2 barely moved $\beta$ (it ended at 0.84 and 0.79), so it says nothing about a $\beta$ penalty strong enough to reach MARS's values.</p>
 
 <h3>Sensitivity tracks the drop</h3>
 <p>The authors compute the time-averaged $\|\Psi\|^2$ post hoc for every trained model and plot it against the drop. Within each temporal setting, log sensitivity and drop correlate with Pearson $r = 0.94$, and the order MARS &lt; Noise Aug &lt; Clean holds in all 15 setting-seed triples. The poster says the correlation is "computed from Clean and Noise Aug only, so it is not circular with the MARS loss." It is still correlational. Within a setting the Clean and Noise Aug points sit in separate clusters (on SHD-FC their mean sensitivities differ about 18×), so much of $r$ comes from the gap between the two methods rather than from variation within one.</p>
-<p>The poster's heat maps show $|\Psi_t|$ across neurons and time in SHD-FC. MARS cuts the mean by 51× in hidden layer 1 and 5.8× in layer 2. The repo shows it slightly increases in the output layer (ratio 0.73), which matters little because the output $\beta$ sits at 0.01.</p>
+<p>The poster's heat maps show $|\Psi_t|$ across neurons and time in SHD-FC. MARS cuts the mean by 51× in hidden layer 1 and 5.8× in layer 2. The repo shows that it rises slightly in the output layer (ratio 0.73). That matters little, because the output $\beta$ sits at 0.01.</p>
 
 <h3>Costs and extras</h3>
 <ul>
@@ -389,7 +389,7 @@ $$\lambda_r = \frac{L_\sigma\,\|W\|_{\text{op}}}{1-\bar\alpha},$$
 
 <h2 id="critical">Critical read</h2>
 <ul>
-<li><b>The noise model favors the method.</b> Mismatch is simulated as relative error on $\beta$. Physical mismatch sits on $\tau$ (leak currents and capacitors). By Step 7 that inflates errors for $\beta$ near 1 and shrinks them for small $\beta$, which is the direction MARS moves. My rough estimate is that MARS still wins under $\tau$ mismatch, because $\Psi$ falls 51× in layer 1 while the absolute $\beta$ error roughly doubles at MARS's $\beta$. But the 27.3 pp Clean collapse would likely be smaller. No $\tau$-domain result is reported.</li>
+<li><b>The noise model favors the method.</b> Mismatch is simulated as relative error on $\beta$. Physical mismatch sits on $\tau$ (leak currents and capacitors). As Step 7 showed, the relative-error model inflates errors for $\beta$ near 1 and shrinks them for small $\beta$, which is the direction MARS moves. My rough estimate is that MARS still wins under $\tau$ mismatch, because $\Psi$ falls 51× in layer 1 while the absolute $\beta$ error roughly doubles at MARS's $\beta$. But the 27.3 pp Clean collapse would likely be smaller. No $\tau$-domain result is reported.</li>
 <li><b>The clip floor hides perturbations.</b> $\tilde\beta$ is clipped at 0.01. When MARS learns $\beta$ = 0.01, half of all draws hit the floor and leave $\beta$ unchanged. In SHD-RSNN that is layer 1.</li>
 <li><b>A missing baseline.</b> MARS mostly learns small $\beta$. The natural control is a $\beta$ penalty or a fixed small $\beta$ tuned to reach MARS's values, and checked for both accuracy and robustness. The reported $\beta$-L2 barely moved $\beta$, and fixed $\beta$ = 0.5 already gets 2.3 pp.</li>
 <li><b>Gains over Noise Aug are small.</b> Across temporal settings the gap is 0.1 to 1 pp, at 1.35 to 2.06× training cost. On DVS-Gesture with shared drift Noise Aug wins (1.6 and 1.8 pp vs 2.3 and 4.2). Noise Aug uses one training CV of 0.15, and I found no sweep of it in the repo, so tuning it could narrow the gap further.</li>

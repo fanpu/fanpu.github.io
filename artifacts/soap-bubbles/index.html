@@ -142,7 +142,7 @@ ul li,ol li{margin:.35em 0}
 <h2>Weight uncertainty as a Gaussian</h2>
 <p>Start from something you already do. Training minimizes $\ell(\boldsymbol\theta)$ plus weight decay and returns one point $\boldsymbol\theta^\star$. Now suppose that instead of a point we want a cloud of plausible weights. The simplest cloud is a Gaussian $q(\boldsymbol\theta)=\mathcal N(\mathbf m,\boldsymbol\Sigma)$.</p>
 <p>The mean $\mathbf m$ plays the role of the trained weights. The covariance $\boldsymbol\Sigma$ says how far each weight can move, and in which combinations, before the loss gets much worse.</p>
-<p><b>Tiny example.</b> Take one weight with loss $\ell(\theta)=\tfrac12\cdot 4\,(\theta-1)^2$. The curvature is $4$. A Gaussian that respects this loss puts its mean at $1$ and has variance proportional to $1/4$. A flatter loss with curvature $0.25$ would get variance proportional to $4$. Sharp directions get small error bars, flat directions get large ones.</p>
+<p><b>Tiny example.</b> Take one weight with loss $\ell(\theta)=\tfrac12\cdot 4\,(\theta-1)^2$. The curvature is $4$. A Gaussian that respects this loss puts its mean at $1$ and has variance proportional to $1/4$. A flatter loss with curvature $0.25$ would get variance proportional to $4$. Sharp directions get small error bars and flat directions get large ones.</p>
 <p>How do we pick the best $q$? Variational learning minimizes the expected loss under $q$ plus a penalty for straying from a prior $p$. This is the paper's Eq. 1.</p>
 $$\min_{q\in\mathcal Q}\ \ \zeta\,\mathbb E_{q(\boldsymbol\theta)}\big[\ell(\boldsymbol\theta)\big]\;+\;\mathrm{KL}\big(q(\boldsymbol\theta)\,\|\,p(\boldsymbol\theta)\big)$$
 <p>The prior is $p(\boldsymbol\theta)=\mathcal N\big(\mathbf 0,(\zeta\delta)^{-1}\mathbf I\big)$, a Gaussian whose precision $\zeta\delta$ acts exactly like weight decay $\delta$.</p>
@@ -193,7 +193,7 @@ $$=-\int \ell'(\theta)\,q'(\theta)\,d\theta$$
 $$=\Big[-\ell'(\theta)q(\theta)\Big]_{-\infty}^{\infty}+\int \ell''(\theta)\,q(\theta)\,d\theta=\mathbb E_q\big[\ell''(\theta)\big]$$
 <p class="why">Integrate by parts. The boundary term vanishes because $q$ decays fast.</p>
 </div>
-<p>So one gradient at one noisy weight, times the noise, divided by the variance, is an unbiased estimate of the <i>expected</i> curvature. No second backward pass. Adam's $g^2$ is different. It measures gradient size, which is not curvature, and Khan et al. (2018) showed using it gives biased variational solutions.</p>
+<p>So one gradient at one noisy weight, times the noise, divided by the variance, is an unbiased estimate of the <i>expected</i> curvature. It needs no second backward pass. Adam's $g^2$ is different. It measures gradient size, which is not curvature, and Khan et al. (2018) showed using it gives biased variational solutions.</p>
 
 <div class="predict"><b>Pause and predict.</b> For the logistic loss $\ell(\theta)=\log(1+e^{-\theta})$ at mean $m=2$, will the noisy estimate average to the curvature at the mean $\ell''(2)$, or to something larger as $\sigma$ grows?
 <details class="reveal"><summary>Reveal</summary><p>Larger. It targets $\mathbb E_q[\ell'']$, the curvature averaged over the noise cloud. As $\sigma$ grows the cloud reaches the steep region near $0$ where $\ell''$ peaks at $0.25$. Drag $\sigma$ below to see it.</p></details></div>
@@ -202,7 +202,7 @@ $$=\Big[-\ell'(\theta)q(\theta)\Big]_{-\infty}^{\infty}+\int \ell''(\theta)\,q(\
 <div class="ctrl"><button id="go3">Draw 20000 more samples</button><button id="r3">Reset</button></div>
 <div class="readout" id="ro3"></div>
 <p class="try"><b>Try</b> a large $\sigma$ with $m=2$. <b>Look for</b> the black running mean of $\hat h$ settling on the <span class="c-full">blue</span> line $\mathbb E_q[\ell'']$, and away from both $\ell''(m)$ and Adam's $\mathbb E[g^2]$. Real Monte Carlo in your browser.</p>
-<p class="take">Takeaway. IVON is Adam with weight noise and a cheap unbiased Hessian estimate, and its per-weight variance $1/(\zeta(h+\delta))$ is read straight off that estimate. Its weakness is the one from Step 2. It is diagonal.</p>
+<p class="take">Takeaway. IVON is Adam with weight noise and a cheap unbiased Hessian estimate, and its per-weight variance $1/(\zeta(h+\delta))$ is read straight off that estimate. Its weakness is the one from Step 2, that it is diagonal.</p>
 
 <!-- STEP 4 -->
 <span class="step" id="step-4">Step 4</span>
@@ -210,7 +210,7 @@ $$=\Big[-\ell'(\theta)q(\theta)\Big]_{-\infty}^{\infty}+\int \ell''(\theta)\,q(\
 <p>Adam rescales each weight separately, so it implicitly assumes weight space is already aligned with the loss's important directions. Shampoo (Gupta et al., 2018) instead respects the matrix shape of a layer. For an $m\times n$ weight matrix with gradient $\mathbf G$, it keeps two small statistics. This is the paper's Eq. 3.</p>
 $$\mathbf L\leftarrow\beta\mathbf L+(1-\beta)\mathbf G\mathbf G^\top\ \ (m\times m),\qquad \mathbf R\leftarrow\beta\mathbf R+(1-\beta)\mathbf G^\top\mathbf G\ \ (n\times n)$$
 <p>$\mathbf L$ captures how output rows co-vary and $\mathbf R$ how input columns co-vary. Shampoo then steps along $\mathbf L^{-1/p}\mathbf G\mathbf R^{-1/p}$ (the original uses $p=4$, recent work uses $p=2$).</p>
-<p>SOAP (Vyas et al., ICLR 2025) noticed a cleaner way to see this. Take eigenvectors $\mathbf Q_L=\mathrm{Eig}(\mathbf L)$ and $\mathbf Q_R=\mathrm{Eig}(\mathbf R)$. Rotate the gradient into that basis, run plain Adam there, rotate back (Eq. 4).</p>
+<p>SOAP (Vyas et al., ICLR 2025) noticed a cleaner way to see this. Take eigenvectors $\mathbf Q_L=\mathrm{Eig}(\mathbf L)$ and $\mathbf Q_R=\mathrm{Eig}(\mathbf R)$. Rotate the gradient into that basis, run plain Adam there, then rotate back (Eq. 4).</p>
 $$\mathbf G^\circ=\mathbf Q_L^\top\mathbf G\,\mathbf Q_R,\qquad \mathbf U=\text{Adam}(\mathbf G^\circ),\qquad \boldsymbol\Theta\leftarrow\boldsymbol\Theta-\alpha\,\mathbf Q_L\mathbf U\mathbf Q_R^\top$$
 <p><b>Tiny example.</b> Take a single $2\times2$ gradient $\mathbf G=\begin{pmatrix}1&2\\0&1\end{pmatrix}$. Then $\mathbf L=\mathbf G\mathbf G^\top=\begin{pmatrix}5&2\\2&1\end{pmatrix}$ and $\mathbf R=\mathbf G^\top\mathbf G=\begin{pmatrix}1&2\\2&5\end{pmatrix}$, both with eigenvalues $3\pm2\sqrt2\approx 5.83,\,0.17$. Rotating gives $\mathbf G^\circ\approx\begin{pmatrix}-0.41&0\\0&-2.41\end{pmatrix}$. The rotation made the gradient diagonal (this is its SVD). In this basis, treating coordinates independently, which is all Adam can do, loses nothing.</p>
 <p>The eigenvectors are recomputed only every $T$ steps (default 10 in the code), using a cheap QR iteration in practice, so the cost is modest.</p>
@@ -230,7 +230,7 @@ $$\mathcal Q_{\text{bubble}}=\Big\{\ \mathcal N\big(\boldsymbol\theta\ \big|\ \m
 <div class="ctrl"><button id="r5">Reset</button></div>
 <p class="try"><b>Try</b> sweeping $\varphi$. <b>Look for</b> the red ellipse snapping onto the blue one when the purple axes line up with it, and the KL curve on the right touching zero. Exact computation.</p>
 
-<p>Here is why this is still a legitimate variational method and not a hack. <b>Theorem 1</b> says that fitting a SOAP-Bubble to the loss $\ell(\boldsymbol\theta)$ is <i>the same optimization problem</i> as fitting a diagonal Gaussian to the rotated loss $\tilde\ell(\mathbf w)=\ell(\mathbf P\mathbf w)$, with the prior rotated too.</p>
+<p>This is still a proper variational method. <b>Theorem 1</b> says that fitting a SOAP-Bubble to the loss $\ell(\boldsymbol\theta)$ is <i>the same optimization problem</i> as fitting a diagonal Gaussian to the rotated loss $\tilde\ell(\mathbf w)=\ell(\mathbf P\mathbf w)$, with the prior rotated too.</p>
 <div class="deriv">
 $$\text{Let } q_w=\mathcal N(\mathbf m,\mathbf S),\quad \mathbf S=\mathrm{diag}(\boldsymbol\sigma^2),\quad q_\theta=\mathcal N(\mathbf P\mathbf m,\ \mathbf P\mathbf S\mathbf P^\top).$$
 <p class="why">If $\mathbf w\sim q_w$ then $\boldsymbol\theta=\mathbf P\mathbf w\sim q_\theta$. A linear map of a Gaussian is Gaussian.</p>
@@ -243,7 +243,7 @@ $$\log\det(\mathbf P\mathbf S\mathbf P^\top)=\log\det\mathbf S,\qquad (\mathbf P
 $$\Rightarrow\ \min_{q\in\mathcal Q_{\text{bubble}}}\zeta\mathbb E_q[\ell(\boldsymbol\theta)]+\mathrm{KL}(q\|p)=\min_{q\in\mathcal Q_{\text{diag}}}\zeta\mathbb E_q[\ell(\mathbf P\mathbf w)]+\mathrm{KL}\big(q\,\|\,\mathcal N(\mathbf P^\top\mathbf m_0,\mathbf P^\top\boldsymbol\Sigma_0\mathbf P)\big)$$
 <p class="why">This is Theorem 1. The paper states it via the general fact that KL is invariant under invertible reparameterizations. For the isotropic prior used here, the rotated prior is the same isotropic prior.</p>
 </div>
-<p>The practical upshot is that any diagonal method, IVON included, can be run unchanged on the rotated problem. That is exactly what EVON does.</p>
+<p>So any diagonal method, IVON included, can be run unchanged on the rotated problem. That is exactly what EVON does.</p>
 <p class="take">Takeaway. A SOAP-Bubble is a diagonal Gaussian living in SOAP's rotated coordinates, and Theorem 1 says fitting it is just IVON on a rotated loss.</p>
 
 <!-- STEP 6 -->
@@ -302,7 +302,7 @@ $$\mathrm{Cov}\big[\mathrm{vec}(\boldsymbol\Theta)\big]=(\mathbf Q_R\otimes\math
 <li><b>Line 7, Newton not Adam.</b> Divide by $\mathbf H+\delta$, not by $\sqrt{\mathbf H}$, and the prior enters as weight decay rotated into the basis.</li>
 <li><b>Line 8, clipping the step.</b> Elementwise (as in IVON or Sophia) or spectral. Spectral clipping is a five-step Newton–Schulz iteration that roughly orthogonalizes the update, the same trick as the Muon optimizer.</li>
 </ul>
-<p>One subtle detail. When the basis changes (line 11), the momentum $\bar{\mathbf G}$ is rotated into the new basis, but $\mathbf H$ is <i>not</i>. The old curvature estimates are reused as if the axes had not moved. This works when the basis drifts slowly, but it is a heuristic.</p>
+<p>One detail is subtle. When the basis changes (line 11), the momentum $\bar{\mathbf G}$ is rotated into the new basis, but $\mathbf H$ is <i>not</i>. The old curvature estimates are reused as if the axes had not moved. This works when the basis drifts slowly, but it is a heuristic.</p>
 <div class="flag">From the released code, not the paper text I could read. The language-model scripts also turn on "phasing", which alternates noise-free steps (update $\mathbf L,\mathbf R$) with noisy steps (update $\mathbf H$), and they use spectral whitening. The toy script notes that whitening gives a worse variational objective. So the large-scale runs are a somewhat looser approximation of Eq. 1 than the clean algorithm above.</div>
 <p class="take">Takeaway. EVON is SOAP with weight noise, a Hessian estimate in place of squared gradients, and a Newton step, which turns SOAP's rotation into a posterior covariance at almost no extra cost.</p>
 
@@ -348,7 +348,7 @@ $$\mathrm{Cov}\big[\mathrm{vec}(\boldsymbol\Theta)\big]=(\mathbf Q_R\otimes\math
 <tr><td>BMA, 32 samples</td><td class="n">2.80424</td><td class="n">−0.00053</td></tr>
 </table></div>
 <p class="sub">Source: <code>results/posterior_temperature/val_T2.csv</code> in team-approx-bayes/evon-experiments, 2M validation tokens, step 60001.</p>
-<p>Read this carefully. One sample is worse than the mean, as expected. The gain from 32 samples is about $0.0005$ nats per token, roughly $0.05\%$ of perplexity. The temperature was also tuned on a training shard, and temperature 2 means the noise std was scaled by $\sqrt2$, so this is a tempered posterior. On this run at least, the benefit of the uncertainty for LM loss is real but small. The stronger case for the method is the quality of the covariance (Step 8) and having it at all at SOAP cost.</p>
+<p>One sample is worse than the mean, as expected. The gain from 32 samples is about $0.0005$ nats per token, roughly $0.05\%$ of perplexity. The temperature was also tuned on a training shard, and temperature 2 means the noise std was scaled by $\sqrt2$, so this is a tempered posterior. On this run at least, the benefit of the uncertainty for LM loss is real but small. The stronger case for the method is the quality of the covariance (Step 8) and having it at all at SOAP cost.</p>
 <p class="take">Takeaway. The small-model evidence that SOAP-Bubbles are better posteriors is strong. The large-model evidence shows EVON trains well and that its samples help a little, and the gains should be checked against the paper's tables.</p>
 
 <!-- WRAP UP -->

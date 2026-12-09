@@ -129,7 +129,7 @@ ul{padding-left:1.2em}li{margin:6px 0}
 
 <!-- ============ STEP 1 ============ -->
 <h2 id="sec1">1. Logits, sampling and entropy at one token</h2>
-<p>You know this part, so it is short. It is the base everything else stands on. At each position $t$ a language model outputs a <b>logit</b> $z_t(v)$ for every token $v$ in the vocabulary. A softmax turns them into probabilities, and the decoder samples the next token from them.</p>
+<p>You know this part, so this step is short, but everything later builds on it. At each position $t$ a language model outputs a <b>logit</b> $z_t(v)$ for every token $v$ in the vocabulary. A softmax turns them into probabilities, and the decoder samples the next token from them.</p>
 <p>Reasoning models are usually sampled with a <b>temperature</b> $T$ below 1, which sharpens the distribution, plus <b>top-p</b> (keep only the smallest set of tokens covering probability $p$). This paper uses $T=0.6$ and top-p $0.95$.</p>
 <p>Tiny example. Suppose the model has just written a candidate answer, and the two plausible next tokens are "So" (go on and commit) and "<span class="c-hedge">Wait</span>" (start re-checking). If "So" has logit 3.5 and "Wait" has 0, then at $T=1$ the model says "So" with probability $\sigma(3.5) = 0.971$. If the gap were only 0.2, it would be a near coin flip, 0.550 versus 0.450.</p>
 <p>The <b>entropy</b> $H_t$ measures how unsure the model is at that position. It is near 0 when one token has almost all the mass, and large when mass is spread out. In the example, entropy is 0.13 nats for the confident case and 0.69 nats for the coin flip (0.69 is the maximum for two tokens).</p>
@@ -190,12 +190,12 @@ $$p_t(v) = \frac{\exp\big(z_t(v)/T\big)}{\sum_{u} \exp\big(z_t(u)/T\big)}, \qqua
 <li><b>FlatQuant</b> (Sun et al. 2024) learns small linear transforms that "flatten" outlier-heavy weights and activations, so that it can quantize weights, activations and the KV cache, not just weights.</li>
 </ul>
 <p>The notation W3 means 3-bit weights with 16-bit activations. W4A4KV4 means 4-bit weights, 4-bit activations and a 4-bit KV cache. Prior work (Liu et al. 2025) found that W8A8 and W4A16 are close to lossless for reasoning models. The interesting damage happens at 3-bit weights and at 4-bit activations.</p>
-<p>One detail worth remembering for later. The calibration data differ. GPTQ was calibrated on model-generated reasoning traces (NuminaMath), AWQ on 512-token snippets of generic web text (the Pile), and FlatQuant on WikiText2.</p>
+<p>Remember one detail for later. The three methods used different calibration data. GPTQ was calibrated on model-generated reasoning traces (NuminaMath), AWQ on 512-token snippets of generic web text (the Pile), and FlatQuant on WikiText2.</p>
 <p class="take">Takeaway. PTQ adds a fixed rounding error to every weight. At 3 bits that error is large, and nobody retrains the model to absorb it.</p>
 
 <!-- ============ STEP 4 ============ -->
 <h2 id="sec4">4. Finding 1. Quantized models think longer and score lower</h2>
-<p>The first result is a measurement. For each quantized model the authors record accuracy and the average CoT length in tokens. On DeepSeek-R1-Distill-Qwen-1.5B and MATH-500, the more a method hurts accuracy, the longer the traces get.</p>
+<p>For each quantized model the authors record accuracy and the average CoT length in tokens. On DeepSeek-R1-Distill-Qwen-1.5B and MATH-500, the more a method hurts accuracy, the longer the traces get.</p>
 
 <div class="fig" id="f3">
 <p class="try"><span class="real">paper's numbers</span><b>Look for</b> the slope. Points that lose more accuracy sit further right. Tap a point to read its values.</p>
@@ -222,12 +222,12 @@ $$p_t(v) = \frac{\exp\big(z_t(v)/T\big)}{\sum_{u} \exp\big(z_t(u)/T\big)}, \qqua
 </div>
 
 <p>For the full-precision model, 19 of 72 errors (26%) are overthinking. Under 3-bit AWQ that becomes 139 of 265 (52%), a 7.3x increase in count. GPTQ W3 goes from 19 to 39 and FlatQuant W4A4KV4 from 19 to 64. The paper reports a similar pattern on GSM8K.</p>
-<p>So a large share of the accuracy lost to quantization is not "can't solve it". It is "solved it, then didn't commit". This is what the title means.</p>
+<p>So a large share of the accuracy lost to quantization comes from traces that solved the problem and then didn't commit. This is what the title means.</p>
 <p class="take">Takeaway. Under aggressive quantization, up to half of all failures contain the right answer somewhere in the trace.</p>
 
 <!-- ============ STEP 6 ============ -->
 <h2 id="sec6">6. Finding 3. Disagreement lives at uncertain positions</h2>
-<p>Now the "why". Take one prefix of a trace and feed it to both models. Compare the full-precision next-token distribution $\htmlClass{k-fp}{p_t}$ with the quantized one $\htmlClass{k-qz}{q_t}$. If they mostly agree, quantization did little at that position. If they disagree, it changed the model's decision.</p>
+<p>Now for the cause. Take one prefix of a trace and feed it to both models. Compare the full-precision next-token distribution $\htmlClass{k-fp}{p_t}$ with the quantized one $\htmlClass{k-qz}{q_t}$. If they mostly agree, quantization did little at that position. If they disagree, it changed the model's decision.</p>
 <p>The measure of disagreement is the <b>KL divergence</b>. Think of it as "how surprised you would be, on average, using $\htmlClass{k-qz}{q}$ when the truth is $\htmlClass{k-fp}{p}$". It is 0 when the two agree exactly and grows as they diverge.</p>
 $$D_{\mathrm{KL}}\big(\htmlClass{k-fp}{p_t}\,\|\,\htmlClass{k-qz}{q_t}\big) = \sum_{v} \htmlClass{k-fp}{p_t(v)} \log \frac{\htmlClass{k-fp}{p_t(v)}}{\htmlClass{k-qz}{q_t(v)}}$$
 <p>Tiny example with numbers. Suppose quantization lowers the "So" minus "Wait" logit gap by the same 0.8 at two positions ($T=1$).</p>
@@ -236,7 +236,7 @@ $$D_{\mathrm{KL}}\big(\htmlClass{k-fp}{p_t}\,\|\,\htmlClass{k-qz}{q_t}\big) = \s
 <tr><td>confident</td><td class="n">3.5 → 2.7</td><td class="n">0.971</td><td class="n">0.937</td><td class="n">0.13</td><td class="n">0.012</td></tr>
 <tr><td>uncertain</td><td class="n">0.2 → −0.6</td><td class="n">0.550</td><td class="n">0.354</td><td class="n">0.69</td><td class="n">0.079</td></tr>
 </table></div>
-<p>Same push, about 7x more KL at the uncertain position, and only there does the most likely token flip from "So" to "Wait". That is the whole intuition in one table.</p>
+<p>Same push, about 7x more KL at the uncertain position, and only there does the most likely token flip from "So" to "Wait".</p>
 
 <div class="pred" id="p2">
 <div class="q">Pause and predict. Across all positions, which kinds of tokens do you think have the highest average KL between the BF16 and quantized models?</div>
@@ -293,7 +293,7 @@ $$D_{\mathrm{KL}}\big(\htmlClass{k-fp}{p_t}\,\|\,\htmlClass{k-qz}{q_t}\big) = \s
 
 <!-- ============ STEP 8 ============ -->
 <h2 id="sec8">8. The fix, a logit penalty on hedge words</h2>
-<p>The method is one line. Pick a set $\htmlClass{k-hedge}{S}$ of 50 hedge tokens. At every decoding step, subtract a constant $\htmlClass{k-pen}{\lambda}\gt 0$ from their logits, then sample as usual. No training, no extra forward passes, and only one hyperparameter.</p>
+<p>The method is one line. Pick a set $\htmlClass{k-hedge}{S}$ of 50 hedge tokens. At every decoding step, subtract a constant $\htmlClass{k-pen}{\lambda}\gt 0$ from their logits, then sample as usual. It needs no training and no extra forward passes, and it has one hyperparameter.</p>
 $$z'_t(v) = \begin{cases} z_t(v) - \htmlClass{k-pen}{\lambda} & v \in \htmlClass{k-hedge}{S} \\ z_t(v) & \text{otherwise} \end{cases}$$
 <p>The 50 markers were curated by hand from words for hesitation, self-doubt and changing direction. A few of them are <span class="c-hedge">wait, Wait, Hmm, actually, Alternatively, However, But, though, maybe, perhaps, might, could, reconsider, rethink, backtrack, recheck, doubt, wrong, mistake</span>. Each word appears with a leading space, and capitalized variants are listed separately.</p>
 
@@ -323,7 +323,7 @@ $$z'_t(v) = \begin{cases} z_t(v) - \htmlClass{k-pen}{\lambda} & v \in \htmlClass
 
 <!-- ============ STEP 9 ============ -->
 <h2 id="sec9">9. The evidence</h2>
-<p>The penalty is tested on 5 models, 3 quantizers at two settings each plus BF16, and 5 benchmarks. $\lambda$ is swept over {0.5, 0.7, 1.0, 1.5, 2.0, 2.6, 3.0, 4.0}, and the tables report the best $\lambda$ for each configuration. Keep that last detail in mind, it comes back in the critique.</p>
+<p>The penalty is tested on 5 models, 3 quantizers at two settings each plus BF16, and 5 benchmarks. $\lambda$ is swept over {0.5, 0.7, 1.0, 1.5, 2.0, 2.6, 3.0, 4.0}, and the tables report the best $\lambda$ for each configuration. Keep that last detail in mind. It comes back in the critique.</p>
 
 <h3>The smallest model, where the effect is largest</h3>
 <div class="fig" id="f8">
@@ -344,7 +344,7 @@ $$z'_t(v) = \begin{cases} z_t(v) - \htmlClass{k-pen}{\lambda} & v \in \htmlClass
 <div class="read" id="f9o">Tap a point.</div>
 <p class="src">Each point is one model and quantizer, best $\lambda$, averaged over 5 benchmarks. Length change is the mean of per-benchmark percentage changes. Tables 1 and 4 to 7 of the paper.</p>
 </div>
-<p>Every configuration gets shorter. Accuracy changes for the 7B, 8B, 14B and 32B models are mostly between −1.4 and +3.4 points. Notice that BF16 models also improve, by +0.8 to +3.4 points with 5.6 to 10% shorter traces. Full-precision models overthink too. Quantization makes it worse.</p>
+<p>Every configuration gets shorter. Accuracy changes for the 7B, 8B, 14B and 32B models are mostly between −1.4 and +3.4 points. BF16 models also improve, by +0.8 to +3.4 points with 5.6 to 10% shorter traces. Full-precision models overthink too, and quantization makes it worse.</p>
 
 <div class="pred" id="p3">
 <div class="q">Pause and predict. As a control, the authors penalize 50 random tokens instead of the hedge words, with the same λ values. What happens?</div>
@@ -385,7 +385,7 @@ $$z'_t(v) = \begin{cases} z_t(v) - \htmlClass{k-pen}{\lambda} & v \in \htmlClass
 <li><b>The KL to entropy correlation is partly expected for any perturbation.</b> When $p$ puts almost all mass on one token, it is hard for $q$ to be far from it. A noise-matched control (random weight noise of the same size) would show what is special about quantization.</li>
 <li><b>The direction of flips is not explained.</b> The margin argument says where flips happen, not why they favor hedging. That part is an observation.</li>
 <li><b>A calibration-data confound.</b> AWQ, the method with the worst overthinking, was calibrated on short generic web text, while GPTQ used reasoning traces. Some of the AWQ effect might be fixable with better calibration data.</li>
-<li><b>LLM judge.</b> The overthinking labels come from GPT-5 with more than 95% agreement on a human-checked sample. Reasonable, but the category boundary ("reached the correct solution at some point") is fuzzy in long traces.</li>
+<li><b>LLM judge.</b> The overthinking labels come from GPT-5 with more than 95% agreement on a human-checked sample. That is reasonable, but the category boundary ("reached the correct solution at some point") is fuzzy in long traces.</li>
 <li><b>Only a third of the gap closes</b> for the worst case. The title is true for a large slice of failures, not all of them.</li>
 </ul>
 <p>How much should this move your beliefs? I'd update strongly toward "quantized reasoning models fail partly by not stopping" and "hedge tokens control length causally". I'd update more cautiously on the accuracy gains for strong models, which are small and use a tuned $\lambda$.</p>

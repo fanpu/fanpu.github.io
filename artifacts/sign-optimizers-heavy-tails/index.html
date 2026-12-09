@@ -115,7 +115,7 @@ code{font-size:15px;overflow-wrap:anywhere}
 
 <!-- STEP 1 -->
 <h2 id="step-1">1. What a convergence rate to stationarity measures</h2>
-<p>Training a neural net is nonconvex, so nobody can promise you reach the global minimum. What theorists prove instead is that the optimizer finds a point where the gradient is small. Such a point is called <b>$\varepsilon$-stationary</b>.</p>
+<p>Training a neural net is nonconvex, so nobody can promise you reach the global minimum. Theorists instead prove that the optimizer finds a point where the gradient is small. Such a point is called <b>$\varepsilon$-stationary</b>.</p>
 <p>A rate like $T^{-1/4}$ says how small the average gradient norm gets after $T$ steps. Flip it around and you get the <b>iteration complexity</b>, the number of steps needed to reach gradient norm $\varepsilon$.</p>
 <p>A tiny example. If the average gradient norm after $T$ steps is $T^{-1/4}$, then reaching $\varepsilon = 0.1$ needs $T = 0.1^{-4} = 10{,}000$ steps. Reaching $\varepsilon = 0.05$ needs $160{,}000$. Halving $\varepsilon$ costs $2^4 = 16$ times more steps.</p>
 <p>The $T^{-1/4}$ rate (complexity $\varepsilon^{-4}$) is the classic answer for SGD on smooth nonconvex functions when the noise has finite variance. Arjevani et al. (2019) proved that no method using only stochastic gradients can do better in the worst case, so it is a <b>lower bound</b> too. When an upper bound matches a lower bound, people call the rate <b>sharp</b> or optimal.</p>
@@ -154,7 +154,7 @@ $$\mathbb{E}\,\|g_t - \gr{\nabla f(x_t)}\|^{\tp{p}} \le \ns{\sigma}^{\tp{p}}.$$
 <h2 id="step-3">3. The paper's noise and smoothness model</h2>
 <p>The paper makes two refinements to the textbook assumptions. Both are per coordinate, and both let a quantity grow with the gradient.</p>
 <h3>Noise that grows with the gradient</h3>
-<p>The poster's panel 3 plots the measured noise moment against the gradient size along training, for AdamW, Muon, Lion and SignSGD. The relation is roughly linear, so a single constant $\ns{\sigma}$ is too crude. Bigger gradients come with bigger noise.</p>
+<p>The poster's panel 3 plots the measured noise moment against the gradient size along training, for AdamW, Muon, Lion and SignSGD. The relation is roughly linear. Bigger gradients come with bigger noise, so a single constant $\ns{\sigma}$ is too crude.</p>
 <p>So each coordinate $i$ gets its own budget with a constant part and a part proportional to the gradient. A tiny example with $\tp{p} = 1.5$. If $\ns{\sigma_{0,i}} = 0.2$, $\ns{\sigma_{1,i}} = 0.5$ and $|\gr{\nabla_i f}| = 2$, the bound on $\mathbb{E}|\ns{\xi_i}|^{1.5}$ is $0.2^{1.5} + 0.5^{1.5}\cdot 2^{1.5} = 0.089 + 1 = 1.089$. The gradient-dependent part dominates.</p>
 <div class="formal"><div class="lab">FORMAL <span class="tag">Assumption 4a</span></div>
 $$\mathbb{E}\big[\,|g^{b}_{t,i} - \gr{\nabla_i f(x_t)}|^{\tp{p}} \,\big|\, \mathcal{F}_{t-1}\big] \le \ns{\sigma_{0,i}}^{\tp{p}} + \ns{\sigma_{1,i}}^{\tp{p}}\,|\gr{\nabla_i f(x_t)}|^{\tp{p}}$$
@@ -283,7 +283,7 @@ $$\mathbb{E}\Big|\sum_s a_s \ns{\xi_s}\Big|^{\tp{p}} \le 2\sum_s |a_s|^{\tp{p}}\
 
 <!-- STEP 7 -->
 <h2 id="step-7">7. Putting it together. The rate for SignSGD and Lion</h2>
-<p>We now have every piece. The descent lemma with a sign step, the key inequality, and the two parts of the momentum error (noise and bias). Below is the proof sketch for SignSGD with momentum in the simplest case, $\cv{l_1} = \ns{\sigma_1} = 0$ and batch size 1. It is my reconstruction of the standard argument with constants dropped. The parameter choices it produces have the same form as the paper's Theorem 1, but the paper's appendix handles the general case with explicit constants.</p>
+<p>We now have every piece, namely the descent lemma with a sign step, the key inequality, and the two parts of the momentum error (noise and bias). Below is the proof sketch for SignSGD with momentum in the simplest case, $\cv{l_1} = \ns{\sigma_1} = 0$ and batch size 1. It is my reconstruction of the standard argument with constants dropped. The parameter choices it produces have the same form as the paper's Theorem 1, but the paper's appendix handles the general case with explicit constants.</p>
 <details class="deriv" open><summary>Proof sketch, line by line</summary>
 <div class="row"><div>$f(x_{t+1}) \le f(x_t) - \eta\langle\gr{\nabla f_t}, \operatorname{sign}(m_t)\rangle + \tfrac{\eta^2}{2}\|\cv{l_0}\|_1$</div><div class="why">Descent lemma with $u = \operatorname{sign}(m_t)$. The curvature price is a constant because every entry of $u$ is $\pm1$.</div></div>
 <div class="row"><div>$\le f(x_t) - \eta\|\gr{\nabla f_t}\|_1 + 2\eta\|\epsilon_t\|_1 + \tfrac{\eta^2}{2}\|\cv{l_0}\|_1$</div><div class="why">Key inequality from Step 5, with momentum error $\epsilon_t = m_t - \gr{\nabla f_t}$.</div></div>
@@ -319,7 +319,7 @@ $$v_t = \beta_1 m_{t-1} + (1-\beta_1)g_t,\quad m_t = \beta_2 m_{t-1} + (1-\beta_
 <h2 id="step-8">8. Matrices. Muon, Muonlight and Newton-Schulz</h2>
 <p>Most LLM parameters are matrices, $X \in \mathbb{R}^{m\times n}$. Muon (Jordan et al., 2024) treats each weight matrix as a whole instead of as a bag of numbers. The matrix analogue of "sign" comes from the singular value decomposition.</p>
 <h3>Singular values and three matrix norms</h3>
-<p>Every matrix factors as $X = U\Sigma V^\top$ with orthonormal columns in $U$ and $V$ and nonnegative singular values $s_1 \ge s_2 \ge \dots$ on the diagonal of $\Sigma$. Each matrix norm here is a vector norm applied to the singular values. For singular values $(4, 3)$:</p>
+<p>Every matrix factors as $X = U\Sigma V^\top$ with orthonormal columns in $U$ and $V$ and nonnegative singular values $s_1 \ge s_2 \ge \dots$ on the diagonal of $\Sigma$. Each matrix norm here is a vector norm applied to the singular values. Take singular values $(4, 3)$ as an example.</p>
 <ul class="tight">
 <li>The <b>nuclear norm</b> adds them, $\|X\|_\ast = 7$. It plays the role of $\ell_1$.</li>
 <li>The <b>Frobenius norm</b> is their length, $\|X\|_F = 5$. It plays the role of $\ell_2$.</li>
@@ -364,12 +364,12 @@ $$\frac1T\sum_{t=1}^T\mathbb{E}\,\|\gr{\nabla f(X_t)}\|_\ast \le O\!\Big((\Delta
 <p>The matrix constants $\cv{L_0}$ and $\ns{V_0}$ are matrices, and the assumptions use the matrix modulus $|X|_m = (XX^\top)^{1/2}$ to weight directions. You can read $\cv{\|L_0\|_\ast}$ as "total curvature" and $\ns{\|V_0\|_\ast}$ as "total noise", by analogy with $\cv{\|l_0\|_1}$ and $\ns{\|\sigma_0\|_1}$. The exact Assumption 4b is</p>
 $$\mathbb{E}\Big[\ns{\|V_0\|_\ast}^{\tp{p}/2}\,\|G^b_t - \gr{\nabla f(X_t)}\|^{\tp{p}}_{|\ns{V_0}|_m^{-1}}\,\Big|\,\mathcal{F}_{t-1}\Big] \le \ns{\|V_0\|_\ast}^{\tp{p}} + |\langle \ns{V_1}, \gr{\nabla f(X_t)}\rangle|^{\tp{p}} .$$
 <p>With $\tp{p} = 2$ and $\ns{V_1} = 0$ it reduces to the "adaptive variance" condition of Kovalev (2025).</p></div>
-<p>Earlier Muon analyses (the poster cites Shen et al. 2026) used the Frobenius norm and got factors like $\sqrt{r}\,\ns{\|V_0\|_F}$ and $r\,\cv{\|L_0\|_{\mathrm{op}}}$, with $r = \min\{m,n\}$. Since $\ns{\|V_0\|_\ast} \le \sqrt r\,\ns{\|V_0\|_F}$ and $\cv{\|L_0\|_\ast} \le r\,\cv{\|L_0\|_{\mathrm{op}}}$, the poster says the new factors are never larger. Keep in mind the two kinds of bound measure stationarity in different norms (nuclear versus Frobenius), so this is a comparison of constants, not of identical guarantees. They are much smaller when the noise and curvature have low effective rank. The poster says Muonlight's result is the first for $\tp{p} \lt 2$.</p>
+<p>Earlier Muon analyses (the poster cites Shen et al. 2026) used the Frobenius norm and got factors like $\sqrt{r}\,\ns{\|V_0\|_F}$ and $r\,\cv{\|L_0\|_{\mathrm{op}}}$, with $r = \min\{m,n\}$. Since $\ns{\|V_0\|_\ast} \le \sqrt r\,\ns{\|V_0\|_F}$ and $\cv{\|L_0\|_\ast} \le r\,\cv{\|L_0\|_{\mathrm{op}}}$, the poster says the new factors are never larger, and they are much smaller when the noise and curvature have low effective rank. Keep in mind the two kinds of bound measure stationarity in different norms (nuclear versus Frobenius), so this is a comparison of constants, not of identical guarantees. The poster says Muonlight's result is the first for $\tp{p} \lt 2$.</p>
 <p class="take">Muon is sign descent on singular values, and the same proof gives it the same optimal rate in the nuclear norm.</p>
 
 <!-- STEP 9 -->
 <h2 id="step-9">9. When sign beats normalized SGD</h2>
-<p>Here is a subtle point the poster puts front and centre. Normalized SGD (Step 4) is also robust to heavy tails, and Liu and Zhou (2025) showed it has the same optimal $T$ dependence. So heavy tails alone cannot explain why sign should beat NSGD. The difference is in the constants, and they depend on geometry.</p>
+<p>The poster puts a subtle point front and centre. Normalized SGD (Step 4) is also robust to heavy tails, and Liu and Zhou (2025) showed it has the same optimal $T$ dependence. So heavy tails alone cannot explain why sign should beat NSGD. The difference is in the constants, and they depend on geometry.</p>
 <p>NSGD's guarantee uses Euclidean constants and measures the gradient in $\ell_2$. Sign's guarantee uses $\ell_1$ constants and measures in $\ell_1$. To compare them fairly, both must be converted to the same target, $\mathbb{E}\|\gr{\nabla f}\|_2 \le \varepsilon$.</p>
 <p>The conversion uses a <b>density</b> $\phi_q(v) = \|v\|_1/\|v\|_q$, and its matrix version $\psi_q$ applies the same formula to singular values. A vector with $k$ equal nonzero entries has $\phi_2^2 = k$ and $\phi_\infty = k$. Dense vectors have large density, sparse ones small. Write $\phi_2(\gr{\nabla_T})$ for the smallest gradient density along the training run.</p>
 <details class="deriv"><summary>Expand derivation of the ratio $R$</summary>

@@ -89,7 +89,7 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 <h1>Deletion Tuning, or post-training an LLM by only choosing which weights to zero</h1>
 
 <p class="lede">Post-training normally rewrites billions of weights. This paper asks a much stranger question. Can a pretrained LLM learn a new skill if the only thing you may do is set some of its existing weights to zero?</p>
-<p>The answer, on models from 7B up, is yes. Zeroing fewer than 0.05% of the weights, in one matrix per block, matches full fine-tuning on math RL, supervised fine-tuning and self-distillation, and the model forgets less of what it knew. Why anyone should care is twofold. It says something deep about how little post-training needs to change, and it gives a tiny, cheap-to-swap adapter.</p>
+<p>The answer, on models from 7B up, is yes. Zeroing fewer than 0.05% of the weights, in one matrix per block, matches full fine-tuning on math RL, supervised fine-tuning and self-distillation, and the model forgets less of what it knew. The result matters for two reasons. It says something about how little post-training needs to change, and it gives a tiny adapter that is cheap to swap.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -170,7 +170,7 @@ $$s_{ij} = |W_{ij}|\cdot \|X_j\|_2,$$
 <div class="read" id="f2r"></div>
 <div class="ctl"><button id="f2reset">Reset</button></div>
 </div>
-<p>Deletion Tuning uses Wanda only as a starting point. The paper's Section 5.3 shows that Wanda pruning by itself, at the best sparsity, stays within about 2.4 points of the base model on their tasks. Deleting the "least important" weights does not teach anything. Deleting the <i>right</i> weights is the whole game, and that has to be learned.</p>
+<p>Deletion Tuning uses Wanda only as a starting point. The paper's Section 5.3 shows that Wanda pruning by itself, at the best sparsity, stays within about 2.4 points of the base model on their tasks. Deleting the "least important" weights does not teach anything. What matters is deleting the <i>right</i> weights, and that has to be learned.</p>
 <p class="take">Takeaway. Wanda says which weights are safe to delete, which is a good prior for where a mask should start but not a method for learning a task.</p>
 
 <!-- STEP 5 -->
@@ -193,7 +193,7 @@ $$s_{ij} = |W_{ij}|\cdot \|X_j\|_2,$$
 <div class="read" id="f3r"></div>
 <div class="ctl"><button id="f3reset">Reset</button></div>
 </div>
-<p>The formal statement is short. For a loss $L$ and a soft-masked weight $\tilde W_{ij}=W_{ij}\,\sigma(\alpha G_{ij})$, the chain rule gives the logit's gradient. We derive it in Step 6.</p>
+<p>For a loss $L$ and a soft-masked weight $\tilde W_{ij}=W_{ij}\,\sigma(\alpha G_{ij})$, the chain rule gives the logit's gradient, which Step 6 derives.</p>
 <p class="take">Takeaway. A sigmoid with a growing sharpness turns a discrete choice into something gradient descent can train, at the price of gradients that vanish away from the threshold.</p>
 
 <!-- STEP 6 -->
@@ -216,7 +216,7 @@ $$\text{train: }\ \tilde W(t) = W\odot\sigma\big(\alpha(t)\,G\big),\qquad \text{
 
 <h3>Initialization from Wanda</h3>
 <p>Every logit starts at $G\sim\mathcal N(0,\,0.01^2)$ and is then shifted. Weights in the bottom $\eta$ fraction of Wanda scores move down to mean $-0.03$, and all others move up to mean $+0.03$. The default is $\eta=1/2048$. There is no sparsity target, so training alone decides how many weights end up deleted.</p>
-<p>The paper says this deletes about 0.18% of the masked weights at initialization. Here is where that number comes from, which the paper does not spell out. The Wanda group contributes $\eta\approx 0.049\%$. The rest have $G\sim\mathcal N(0.03,0.01^2)$, and a Gaussian falls more than 3 standard deviations below its mean with probability $\Phi(-3)\approx 0.135\%$. Together that is about $0.18\%$.</p>
+<p>The paper says this deletes about 0.18% of the masked weights at initialization. The paper does not spell out where that number comes from. The Wanda group contributes $\eta\approx 0.049\%$. The rest have $G\sim\mathcal N(0.03,0.01^2)$, and a Gaussian falls more than 3 standard deviations below its mean with probability $\Phi(-3)\approx 0.135\%$. Together that is about $0.18\%$.</p>
 <div class="fig" id="f4">
 <p class="try"><b>Try this.</b> Change $\eta$ and the size of the shift. The readout uses the formula $\eta+(1-\eta)\,\Phi(-\text{shift}/0.01)$. Look at how the random tail, not Wanda, dominates the initial deletions at the paper's defaults.</p>
 <div class="ctl"><label>$\eta$ = 1/<input type="range" id="f4e" min="7" max="14" step="1" value="11"><span id="f4ev" class="mono"></span></label>
@@ -281,7 +281,7 @@ $$\text{train: }\ \tilde W(t) = W\odot\sigma\big(\alpha(t)\,G\big),\qquad \text{
 <p class="src">Source. arXiv 2611.10866, Table 1 (GRPO, 0.5B to 8B) and Table 2 (Qwen2.5-14B and Qwen3-30B-A3B, FFT vs Deletion Tuning only).</p>
 </div>
 
-<p>Two patterns stand out. At 7B and above Deletion Tuning ties or slightly beats FFT. Below that it lags, by 6.1 points on Llama 1B and 2.4 on Qwen 3B. Note also that LoRA r=1 is nearly as small (10.0 MB vs 8.4 MB on Llama 8B) and just as accurate in this RL setting, so the storage win over LoRA is modest. The win over FFT is the dramatic one.</p>
+<p>Two patterns stand out. At 7B and above Deletion Tuning ties or slightly beats FFT. Below that it lags, by 6.1 points on Llama 1B and 2.4 on Qwen 3B. LoRA r=1 is also nearly as small (10.0 MB vs 8.4 MB on Llama 8B) and just as accurate in this RL setting, so the storage win over LoRA is modest. The win over FFT is the dramatic one.</p>
 
 <h3>SFT and self-distillation</h3>
 <div class="scroll"><table>
@@ -380,7 +380,7 @@ $$\text{train: }\ \tilde W(t) = W\odot\sigma\big(\alpha(t)\,G\big),\qquad \text{
 <li><b>Task arithmetic and model merging.</b> Fine-tuned "task vectors" $\Delta W$ can be added and subtracted. The paper proposes merging masks by union, which connects to this literature.</li>
 <li><b>Neural thickets</b> (Gan and Isola, ICML 2026). Task-specific experts are dense around pretrained weights, so random nearby perturbations often already solve a task. That makes "a few deletions suffice" less surprising.</li>
 <li><b>RL fine-tunes small subnetworks</b> (Mukherjee et al., NeurIPS 2025). RL updates are naturally sparse even with full fine-tuning, which motivated work like MTH and this paper.</li>
-<li><b>Straight-through estimators.</b> A different way to train binary masks, using the hard mask forward and pretending its derivative is 1 backward. Deletion Tuning uses a sharpening sigmoid instead, so it is a choice, not a necessity.</li>
+<li><b>Straight-through estimators.</b> A different way to train binary masks, using the hard mask forward and pretending its derivative is 1 backward. Deletion Tuning uses a sharpening sigmoid instead, so the sigmoid is a design choice.</li>
 <li><b>Unstructured vs N:M sparsity.</b> GPUs only speed up structured patterns like 2:4. MaskLLM learns 2:4 masks for exactly this reason, and the paper lists N:M masks as future work.</li>
 </ul>
 

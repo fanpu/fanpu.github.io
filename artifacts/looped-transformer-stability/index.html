@@ -94,7 +94,7 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 <dt>Author</dt><dd>Asher Labovich (Brown University, Liquid AI)</dd>
 <dt>Venue</dt><dd>NeurIPS 2026 main conference, Deep Learning Theory poster</dd>
 <dt>Links</dt><dd><a href="https://arxiv.org/abs/2604.15259">arXiv 2604.15259</a> · <a href="https://neurips.cc/virtual/2026/poster/154011">NeurIPS page</a> · <a href="https://github.com/ashlab11/generalization">code</a></dd>
-<dt>Main claim</dt><dd>Loops without recall can only land on a countable set of preset answers and forget their input, recall makes the answer move smoothly with the input, and outer normalization keeps the whole loop locally attractive even when its parts are expansive. Accuracy on harder-than-training chess, sudoku and prefix-sum problems tracks these predictions.</dd>
+<dt>Main claim</dt><dd>Loops without recall can only land on a countable set of preset answers, and they forget their input. Recall makes the answer move smoothly with the input. Outer normalization keeps the whole loop locally attractive even when its parts are expansive. Accuracy on harder-than-training chess, sudoku and prefix-sum problems tracks these predictions.</dd>
 </dl>
 </div>
 
@@ -180,7 +180,7 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 <h2 id="sec3">3. Jacobians, spectral radius, and attraction versus contraction</h2>
 <p>In many dimensions the slope becomes the <b>Jacobian</b> $J = \partial f/\partial x$, the matrix of partial derivatives at <span class="fixc">$x^*$</span>. The same Taylor argument gives $\delta_{t+1} \approx J\,\delta_t$, so after $n$ loops the error is $J^n \delta_0$.</p>
 <p>When does $J^n$ go to zero? Say $J$ has an eigenvector $v$ with eigenvalue $\lambda$. Then $J^n v = \lambda^n v$, which shrinks only if $|\lambda| < 1$. The <b>spectral radius</b> $\rho(J)$ is the largest $|\lambda|$ over all eigenvalues (complex ones included). The multi-dimensional rule is that $\rho(J) < 1$ makes the fixed point locally attractive, and $\rho(J) > 1$ means some direction escapes.</p>
-<p>Here is a subtle point the paper leans on. $\rho(J) < 1$ is a statement about the long run. It does not say the error shrinks at every single step. The stronger property "every step shrinks every distance", $\|f(x) - f(y)\| \le k\|x - y\|$ with $k < 1$ for all $x, y$, is called being a <b>contraction</b>. For a linear map that means the operator norm $\|J\|$ (largest stretch of any vector) is below 1, and $\|J\|$ can be much larger than $\rho(J)$.</p>
+<p>The paper leans on a subtle distinction here. $\rho(J) < 1$ is a statement about the long run. It does not say the error shrinks at every single step. The stronger property "every step shrinks every distance", $\|f(x) - f(y)\| \le k\|x - y\|$ with $k < 1$ for all $x, y$, is called being a <b>contraction</b>. For a linear map that means the operator norm $\|J\|$ (largest stretch of any vector) is below 1, and $\|J\|$ can be much larger than $\rho(J)$.</p>
 
 <div class="pred" id="pred2">
 <div class="q">Pause and predict. Take $J = \begin{pmatrix} 0.9 & 2 \\ 0 & 0.5 \end{pmatrix}$, whose eigenvalues are $0.9$ and $0.5$, so $\rho(J) = 0.9$. Start the error at $\delta_0 = (0, 1)$. What does $\|\delta_t\|$ do?</div>
@@ -204,7 +204,7 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 <p>The paper's first takeaway on the poster is that <b>local attractivity, not global contractivity</b>, is the right requirement. Contraction everywhere would guarantee a unique fixed point, and we will see in step 4 why "unique and input-independent" is useless. Local attraction only asks the loop to be pulled in near the point it lands on.</p>
 <details><summary>Formal statement</summary>
 <p>Let $f$ be continuously differentiable with $f(x^*) = x^*$. If $\rho\big(\partial f/\partial x\,(x^*)\big) < 1$, there is a neighborhood $U$ of $x^*$ such that every iteration started in $U$ converges to $x^*$, and it converges geometrically. If $\rho > 1$, almost every start near $x^*$ leaves. The boundary case $\rho = 1$ is undecided by the linearization.</p>
-<p>This guarantees nothing about where the neighborhood ends. The paper flags this itself, its conditions are local and do not tell you whether $x_0$ or $e$ is close enough to be pulled in.</p>
+<p>This guarantees nothing about where the neighborhood ends. The paper flags this itself. Its conditions are local and do not tell you whether $x_0$ or $e$ is close enough to be pulled in.</p>
 </details>
 <div class="take">Takeaway. Spectral radius below 1 at the fixed point means the loop is pulled in locally, which is weaker than contracting everywhere.</div>
 
@@ -261,7 +261,7 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 <!-- STEP 6 -->
 <h2 id="sec6">6. Recall and the implicit function theorem</h2>
 <p>With recall, the block takes the input at every loop, $x_{t+1} = f(x_t, x_0)$. Now the fixed point is a solution of $x^* = f(x^*, x_0)$ for each input separately. Change <span class="inp">$x_0$</span> and you change the equation, so the fixed point slides along with it.</p>
-<p>Tiny example. Let $f(x, x_0) = 0.5x + 1.5x_0$. Solving $x^* = 0.5x^* + 1.5x_0$ gives $x^* = 3x_0$. The input moves the answer one for three, and any starting state $e$ is forgotten because the error still shrinks by $0.5$ per loop.</p>
+<p>Tiny example. Let $f(x, x_0) = 0.5x + 1.5x_0$. Solving $x^* = 0.5x^* + 1.5x_0$ gives $x^* = 3x_0$. The answer moves three times as far as the input, and the loop forgets any starting state $e$ because the error still shrinks by $0.5$ per loop.</p>
 <p>The paper's Proposition 5 says this is general. Here is the derivation. Write $A = \partial f/\partial x$ and $B = \partial f/\partial x_0$, both evaluated at $(x^*, x_0)$.</p>
 <div class="deriv">
 <div>$$x^* = f(x^*, x_0)$$</div><div class="why">The fixed-point equation, which holds for every input.</div>
@@ -283,7 +283,7 @@ $$\lim_{T\to\infty}\frac{\partial x_T}{\partial x_0} = \Big(I - \frac{\partial f
 <div class="fb"></div>
 <button class="skip">Skip and show me</button>
 </div>
-<p>That is why recall alone is not the whole story. Recall supplies input-dependence, but you still need the loop to be attractive at a unique point for each input. Steps 7 and 8 are about getting that.</p>
+<p>So recall alone is not enough. It supplies input-dependence, but the loop still has to be attractive at a unique point for each input. Steps 7 and 8 are about getting that.</p>
 <div class="take">Takeaway. With recall and $\rho < 1$, the fixed point moves smoothly with the input by $(I-A)^{-1}B$ and forgets the starting state.</div>
 
 <!-- STEP 7 -->
@@ -330,7 +330,7 @@ $$\lim_{T\to\infty}\frac{\partial x_T}{\partial x_0} = \Big(I - \frac{\partial f
 <div>$$= \frac{1}{\|y\|}\big(I - \hat y \hat y^\top\big)$$</div><div class="why">Factor out $1/\|y\|$ and write $\hat y = y/\|y\|$ for the unit direction.</div>
 <div>$$J_\varphi = \frac{\sqrt{n}}{\|y\|}\big(I - \hat y \hat y^\top\big)$$</div><div class="why">Multiply by the constant $\sqrt n$.</div>
 </div>
-<p>Two effects. The matrix $I - \hat y\hat y^\top$ deletes the radial direction, so "getting bigger" is no longer a way to escape. And the factor $\sqrt n/\|y\|$ divides by the size of the pre-norm output. At a fixed point the output of $\varphi$ has length $\sqrt n$, so if the block blows vectors up ($\|y\| > \sqrt n$) the norm scales the Jacobian down by exactly that growth.</p>
+<p>This has two effects. The matrix $I - \hat y\hat y^\top$ deletes the radial direction, so "getting bigger" is no longer a way to escape. And the factor $\sqrt n/\|y\|$ divides by the size of the pre-norm output. At a fixed point the output of $\varphi$ has length $\sqrt n$, so if the block blows vectors up ($\|y\| > \sqrt n$) the norm scales the Jacobian down by exactly that growth.</p>
 <p>Tiny example you may know. Take a linear block $y = Ax + b$ where $A$ has eigenvalues $3$ and $0.5$. Without normalization the state grows like $3^t$. With normalization you are running power iteration, which converges to the top eigenvector direction. The growth factor $3$ is divided out and the remaining multiplier is roughly $0.5/3$.</p>
 
 <div class="pred" id="pred5">
@@ -362,7 +362,7 @@ $$\lim_{T\to\infty}\frac{\partial x_T}{\partial x_0} = \Big(I - \frac{\partial f
 <tr><td><span class="intc">internal</span>, lr $3\cdot10^{-3}$, 2 blocks</td><td class="n">0.97</td><td class="n">0.95</td><td class="n">2,130</td><td class="n">6.4</td></tr>
 </table></div>
 <p class="src">Selected rows of Table 4, five validation inputs per configuration.</p>
-<p>Notice the last column. The norm keeps every one of these runs attractive, but hard accuracy still ranges from 2.4 to 37.1. Attraction is necessary, not sufficient, which the paper says itself.</p>
+<p>Notice the last column. The norm keeps every one of these runs attractive, but hard accuracy still ranges from 2.4 to 37.1. Attraction is necessary but not sufficient, as the paper itself says.</p>
 <div class="take">Takeaway. Outer normalization divides out the block's growth and removes the radial escape direction, keeping the full loop attractive even when its parts are expansive.</div>
 
 <!-- STEP 9 -->

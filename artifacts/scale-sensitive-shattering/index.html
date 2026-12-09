@@ -135,7 +135,7 @@ svg text{font-family:-apple-system,Helvetica,Arial,sans-serif}
 <!-- ============ STEP 2 ============ -->
 <h2 id="sec2"><span class="stepno">2</span>Real-valued predictors and what "scale" means <span class="tag teach">taught here</span></h2>
 <p>Now let every $f\in\mathcal F$ output a number in $[-R,R]$. Think of regression, or of a classifier's confidence score. The paper measures error with the absolute loss, so the risk of a predictor $h$ on a distribution $q$ over pairs $(x,y)$ is $\mathbb E_{(x,y)\sim q}\,|h(x)-y|$.</p>
-<p>Here is the twist. Some classes are hopelessly rich, yet still easy to learn up to some fixed error. The paper's results are about this fixed error, which it calls the <em>scale</em>.</p>
+<p>Some classes are hopelessly rich and still easy to learn up to some fixed error. The paper's results are about this fixed error, which it calls the <em>scale</em>.</p>
 
 <h3>A tiny example, the box class</h3>
 <p>Let $\mathcal B_a$ be <em>every</em> function from $\mathcal X$ to $[-a,a]$, for some small number $a$. With $a=0.1$, this class contains all functions with values between $-0.1$ and $0.1$. It is as rich as a class can be, so you cannot hope to learn it exactly.</p>
@@ -287,12 +287,12 @@ $$\mathbb E_{(x,y)\sim q}\big|\mathcal A_{\smp}(x)-y\big|\ \le\ \inf_{f\in\mathc
 <h3>Formal statement (as used in the paper)</h3>
 <p>If a partial class on $n$ points has VC dimension $d$, there is a disambiguating set $\mathcal D\subset\{\pm1\}^n$ with</p>
 $$|\mathcal D|\ \le\ (n+1)^{(d+1)\log_2 n+2}\ \le\ n^{7d\log n}.$$
-<p>This is Theorem 13 of Alon et al. (2021) as the paper quotes it. It is not $n^d$ as in Sauer–Shelah. The extra $\log n$ in the exponent is real. Alon et al. also built a partial class of VC dimension 1 whose disambiguations need $n^{(\log n)^{1-o(1)}}$ labelings. That lower bound reappears in Step 12.</p>
+<p>This is Theorem 13 of Alon et al. (2021) as the paper quotes it. Unlike Sauer–Shelah, the bound is not $n^d$, and the extra $\log n$ in the exponent is necessary. Alon et al. also built a partial class of VC dimension 1 whose disambiguations need $n^{(\log n)^{1-o(1)}}$ labelings. That lower bound reappears in Step 12.</p>
 <div class="take"><b>Takeaway</b><br>Partial classes with VC dimension $d$ can be "filled in" by about $n^{O(d\log n)}$ ordinary labelings. That is quasi-polynomial in $n$, so its log is $O(d\log^2 n)=o(n)$.</div>
 
 <!-- ============ STEP 9 ============ -->
 <h2 id="sec9"><span class="stepno">9</span>The new trick, one refinement step <span class="tag teach">taught here</span></h2>
-<p>Here is the paper's Lemma 1, the heart of the proof. Suppose all functions take values in an interval of width $r$, say $[-r/2,r/2]$, and $d=\fat_{\gam}(\mathcal F)$ is finite with $\gam\lt r$. We want a cover of radius smaller than the trivial $r/2$.</p>
+<p>The heart of the proof is the paper's Lemma 1. Suppose all functions take values in an interval of width $r$, say $[-r/2,r/2]$, and $d=\fat_{\gam}(\mathcal F)$ is finite with $\gam\lt r$. We want a cover of radius smaller than the trivial $r/2$.</p>
 
 <h3>Intuition</h3>
 <p>Turn each $f$ into a partial concept by thresholding at $0$ with margin $\gam/2$. It says $+1$ where $f\ge\gam/2$, $-1$ where $f\le-\gam/2$, and $\ast$ in between. If this partial class shattered $d+1$ points, then $\mathcal F$ would $\gam$-shatter them with all thresholds $r_i=0$. So its VC dimension is at most $d$, and Step 8 gives a small disambiguation $\mathcal D$.</p>
@@ -302,7 +302,7 @@ $$|\mathcal D|\ \le\ (n+1)^{(d+1)\log_2 n+2}\ \le\ n^{7d\log n}.$$
 <p>Take $f$ and the $h$ that agrees with its partial concept. At a point where $h=+1$, the partial concept was $+1$ or $\ast$, so $f\gt-\gam/2$. Also $f\le r/2$. So $f\in(-\gam/2,\,r/2]$, an interval whose midpoint is exactly $\tfrac{r-\gam}{4}$ and whose half-width is $\tfrac{r+\gam}{4}$. The case $h=-1$ is the mirror image.</p>
 
 <h3>A tiny example with numbers</h3>
-<p>Let $r=2$ (values in $[-1,1]$) and $\gam=0.4$. The two center values are $\pm\tfrac{2-0.4}{4}=\pm0.4$ and the guaranteed radius is $\tfrac{2+0.4}{4}=0.6$. A point with $f=1$ is labeled $+$, sits at distance $0.6$ from $0.4$. A point with $f=-0.15$ is $\ast$. If it is filled in as $+$, its distance to $0.4$ is $0.55$, still within $0.6$.</p>
+<p>Let $r=2$ (values in $[-1,1]$) and $\gam=0.4$. The two center values are $\pm\tfrac{2-0.4}{4}=\pm0.4$ and the guaranteed radius is $\tfrac{2+0.4}{4}=0.6$. A point with $f=1$ is labeled $+$ and sits at distance $0.6$ from $0.4$. A point with $f=-0.15$ is $\ast$. If it is filled in as $+$, its distance to $0.4$ is $0.55$, still within $0.6$.</p>
 
 <div class="fig" id="fig-ref">
 <div class="try"><b>Try this.</b> The gray band is the "undefined" zone $(-\gam/2,\gam/2)$. Switch how the undefined points are filled in and check that the <span class="c-err">largest gap</span> never exceeds the bound $(r+\gam)/4$, whatever the choice. Draw new random functions too. <span class="tag toy">toy</span></div>
@@ -354,7 +354,7 @@ $$N\Big(\mathcal F,\ \tfrac{\gam}{2}+\varepsilon,\ n\Big)\ \le\ n^{14d\log\frac{
 
 <!-- ============ STEP 11 ============ -->
 <h2 id="sec11"><span class="stepno">11</span>Assembling the main theorem <span class="tag sketch">sketch</span></h2>
-<p>All pieces are on the table. Here is the chain.</p>
+<p>All the pieces are now in place, and they combine as follows.</p>
 <ol>
 <li><b>(3) ⇒ (2).</b> Assume $\fat_{\gamma'}\lt\infty$ for every $\gamma'\gt\gam$. Lemma 2 at scale $\gamma'$ gives $H(\mathcal F,\gamma'/2+\varepsilon,n)=o(n)$. Lemma 3 (symmetrization, McDiarmid, Massart) turns a cover of radius $\gamma'/2+\varepsilon/8$ into uniform convergence at $\gamma'+\varepsilon$. Let $\gamma'\downarrow\gam$.</li>
 <li><b>(3) ⇒ (1).</b> Same cover. Lemma 4 runs ERM over the cover centers, built on the training points plus the test point, and gets excess risk $\gamma'/2+O(\varepsilon)$.</li>
@@ -402,7 +402,7 @@ $$H(\mathcal F,\rh,n)=\begin{cases}\Theta(n), & \rh\in(0,\ \gamma^\star/2),\\ O(
 
 <!-- ============ STEP 13 ============ -->
 <h2 id="sec13"><span class="stepno">13</span>Application to evaluating generative models <span class="tag teach">taught here</span></h2>
-<p>The second half of the title is about this question from the paper. How can one test whether a generative model truly generalizes? You have a model $q$ and samples from the true data distribution $q^\star$, and you want to measure or compare distances between them.</p>
+<p>The second half of the title, evaluability, comes from a question the paper asks. How can one test whether a generative model truly generalizes? You have a model $q$ and samples from the true data distribution $q^\star$, and you want to measure or compare distances between them.</p>
 <p>An <em>integral probability metric</em> (IPM) measures distance by the worst test function in a class $\mathcal F$.</p>
 $$d_{\mathcal F}(q,q^\star)=\sup_{f\in\mathcal F}\big|\,\mathbb E_q f-\mathbb E_{q^\star} f\,\big|.$$
 <p>Two standard examples. If $\mathcal F$ is all functions into $[0,1]$, $d_{\mathcal F}$ is total variation distance. If $\mathcal F$ is the 1-Lipschitz functions on $[0,1]$ with $f(0)=0$ (so they are bounded by 1), it is the Wasserstein-1 distance on $[0,1]$. A GAN discriminator class gives a neural IPM.</p>
@@ -443,7 +443,7 @@ $$d_{\mathcal F}(q,q^\star)=\sup_{f\in\mathcal F}\big|\,\mathbb E_q f-\mathbb E_
 <li><b>Worst-case theory.</b> Like all distribution-free bounds, it says nothing direct about why trained deep nets generalize. Its value is conceptual and for downstream theory, such as evaluation of generative models.</li>
 <li><b>Open pieces.</b> The entropy between $\gamma^\star$ and $2\gamma^\star$ is still open, and the boundary $\gamma^\star/2$ is not determined by $\gamma^\star$.</li>
 </ul>
-<p>How much should this change your beliefs? It is a correct-looking and clean closing of a long-standing constant, with a nice new technique. It does not change practice. It does change which tool a theorist should reach for when bounding covering numbers.</p>
+<p>How much should this change your beliefs? It looks correct, and it cleanly closes a long-standing gap in the constant with a nice new technique. It does not change practice. It does change which tool a theorist should reach for when bounding covering numbers.</p>
 
 <h2>Questions to ask the authors</h2>
 <ol>

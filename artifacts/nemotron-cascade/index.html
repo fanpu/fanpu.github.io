@@ -205,7 +205,7 @@ $$P(y_w \succ y_l\mid x)=\sigma\big(R(x,y_w)-R(x,y_l)\big),\qquad \sigma(z)=\fra
 </table></div>
 <p class="src">Values from the paper's Sections 4.3 to 4.7.</p>
 <p>The same recipe produces three models. Nemotron-Cascade-8B is a <b>unified</b> model that answers in a long "thinking" mode when the user's turn ends with <code>/think</code> and in a short "instruct" mode with <code>/no_think</code>. Nemotron-Cascade-8B-Thinking and 14B-Thinking only think.</p>
-<p>The obvious worry is that each stage overwrites the last. That's the subject of the next step.</p>
+<p>The next step takes up the obvious worry, that each stage overwrites the last.</p>
 <p class="take">Takeaway. The cascade trades one tangled RL run for five simple ones, betting that later runs won't erase earlier ones.</p>
 
 <!-- ============ STEP 7 ============ -->
@@ -232,7 +232,7 @@ $$P(y_w \succ y_l\mid x)=\sigma\big(R(x,y_w)-R(x,y_l)\big),\qquad \sigma(z)=\fra
 <div class="ctl"><button id="f4seed">New random tasks</button><button id="f4reset">Reset</button></div>
 </div>
 
-<p>Two lessons from the toy. With the "least liked" teacher, GRPO keeps much more of task A at the same task-B success. With the "most liked" teacher, the gap mostly closes. So what protects old skills is training on data close to what the model already produces, and on-policy RL gets that for free. That is the RL's Razor story, in miniature.</p>
+<p>Two lessons from the toy. With the "least liked" teacher, GRPO keeps much more of task A at the same task-B success. With the "most liked" teacher, the gap mostly closes. So what protects old skills is training on data close to what the model already produces, and on-policy RL gets that for free. This is the RL's Razor story in miniature.</p>
 <p>A third lesson is visible too. GRPO sometimes stalls below full task-B success. A prompt where the model almost never samples a correct answer gives all-zero rewards, so by step 3 it gives no gradient. Real RL stages need a decent SFT start for the same reason.</p>
 <p>Keep in mind this is a 50-parameter toy. It shows the mechanism is plausible, not that it holds for a 14B model. For that we need the paper's per-stage numbers in step 9.</p>
 <p class="take">Takeaway. On-policy RL tends to make the smallest change to the model that earns the reward, which is the main reason to hope a cascade won't forget.</p>
@@ -241,11 +241,11 @@ $$P(y_w \succ y_l\mid x)=\sigma\big(R(x,y_w)-R(x,y_l)\big),\qquad \sigma(z)=\fra
 <h2 id="sec8">8. What each stage does</h2>
 <h3>RLHF first, and it helps reasoning</h3>
 <p>The most surprising finding is about the first RL stage. RLHF uses chat-style prompts with no math or code, yet it raised math and code scores. On LiveCodeBench v6 (a benchmark of recent competitive programming problems), the 14B-Thinking model went from 63.1 after SFT to 72.3 after RLHF alone (their Tables 2 and 4).</p>
-<p>The authors' explanation is that RLHF "tends to reduce repetition and verbosity", so the model spends fewer thinking tokens on simple questions and loops less. This is plausible but it's their interpretation, and the paper does not isolate it with a controlled experiment that I could find. It also says swapping RLHF and IF-RL gave "much worse results".</p>
+<p>The authors' explanation is that RLHF "tends to reduce repetition and verbosity", so the model spends fewer thinking tokens on simple questions and loops less. This is plausible but it's their interpretation, and the paper does not isolate it with a controlled experiment that I could find. The paper also says swapping RLHF and IF-RL gave "much worse results".</p>
 <p>For the unified model, each RLHF batch is half <code>/think</code> and half <code>/no_think</code> prompts.</p>
 
 <h3>Instruction-following RL, without wrecking chat quality</h3>
-<p>Instruction rules like "use exactly three bullet points" are checkable, but optimizing only those makes answers stiff, and the reward model would complain. For the thinking models they combine the two rewards.</p>
+<p>Instruction rules like "use exactly three bullet points" are checkable, but optimizing only those makes answers stiff, and the reward model would score them lower. For the thinking models they combine the two rewards.</p>
 $$\htmlClass{k-rw}{r_i}=\begin{cases}R_{\text{IF}}(o_i)+\sigma\big(\hat R_{\text{RM}}(o_i)\big) & \text{if } R_{\text{IF}}(o_i)=1\\[2pt] 0 & \text{otherwise}\end{cases}$$
 <p>Here $R_{\text{IF}}\in\{0,1\}$ is the rule checker and $\hat R_{\text{RM}}$ is the reward model's score normalized within the group. The sigmoid squashes it into $(0,1)$ so it can never outweigh breaking the rule.</p>
 <div class="fig" id="f3">
@@ -281,11 +281,11 @@ $$\htmlClass{k-rw}{r_i}=\begin{cases}R_{\text{IF}}(o_i)+\sigma\big(\hat R_{\text
 <p class="src">Source. arXiv 2512.13607 Tables 2 (SFT), 4 (RLHF), 5 (IF-RL), 6 (Math RL), 7 (Code RL), 8 (SWE RL). AIME is avg@64, LiveCodeBench avg@8, SWE-bench Verified avg@4.</p>
 </div>
 
-<p>Mostly the claim holds in these tables. Drops after a domain's own stage are usually under one point. The visible exceptions are the dip in AIME for 8B-Thinking after IF-RL (75.1 to 72.3, recovered by math RL) and the ArenaHard drop after IF-RL from step 8. Note that "no forgetting" is checked on benchmarks, not on everything the model could do.</p>
+<p>The claim mostly holds in these tables. Drops after a domain's own stage are usually under one point. The visible exceptions are the dip in AIME for 8B-Thinking after IF-RL (75.1 to 72.3, recovered by math RL) and the ArenaHard drop after IF-RL from step 8. Note that "no forgetting" is checked on benchmarks, not on everything the model could do.</p>
 
 <h3>Final models against baselines</h3>
 <div class="fig" id="f6">
-<p class="try"><b>Try this.</b> Switch benchmarks. Code is where Nemotron-Cascade shines. Knowledge-heavy tests like GPQA show the gap to the 671B teacher that remains.</p>
+<p class="try"><b>Try this.</b> Switch benchmarks. Nemotron-Cascade is strongest on code. Knowledge-heavy tests like GPQA show the gap to the 671B teacher that remains.</p>
 <div class="ctl"><select id="f6b" aria-label="benchmark"></select></div>
 <canvas id="f6c" height="300" aria-label="Final benchmark scores by model"></canvas>
 <p class="src">Source. arXiv 2512.13607 Table 1, pass@1. The dark grey bar is DeepSeek-R1-0528, the main SFT teacher. Gemini's SWE score (48.9) used its own scaffold rather than Agentless, so it is left out.</p>
@@ -342,8 +342,8 @@ $$\htmlClass{k-rw}{r_i}=\begin{cases}R_{\text{IF}}(o_i)+\sigma\big(\hat R_{\text
 
 <h2>Blind spots worth knowing</h2>
 <ul>
-<li><b>RL's Razor</b> (Shenfeld, Pari, Agrawal 2025). Forgetting tracks how far the model's distribution moves on the new task, and on-policy RL picks small moves. The cleanest theory-plus-experiment story behind this paper's intuition.</li>
-<li><b>Continual learning</b>. A decade of work on forgetting, including EWC (penalize moving weights that mattered for old tasks) and replay (mix in old data). Cascade RL uses neither, and it's worth knowing why it gets away with it.</li>
+<li><b>RL's Razor</b> (Shenfeld, Pari, Agrawal 2025). Forgetting tracks how far the model's distribution moves on the new task, and on-policy RL picks small moves. It is the cleanest theory-plus-experiment story behind this paper's intuition.</li>
+<li><b>Continual learning</b>. This is a decade of work on forgetting, including EWC (penalize moving weights that mattered for old tasks) and replay (mix in old data). Cascade RL uses neither, and it's worth knowing why it gets away with it.</li>
 <li><b>Asynchronous and off-policy RL systems</b>. Systems that keep generating while training (for example the asynchronous modes of verl and similar frameworks) attack the same idle-GPU problem from the engineering side, at the cost of slightly stale samples.</li>
 <li><b>On-policy distillation</b>. Instead of copying teacher text (SFT), the student samples and the teacher grades each token. It combines the stability of on-policy data with dense teacher signal, and it is what Nemotron-Cascade 2 adds.</li>
 <li><b>The AceReason line</b>. NVIDIA's earlier AceReason-Nemotron papers did math-then-code RL and supplied this paper's math and code data. They are the direct precursor.</li>
