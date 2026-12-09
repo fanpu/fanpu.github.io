@@ -12,6 +12,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Diffusion for text, from scratch
+  url: /artifacts/discrete-diffusion-from-scratch/
+  thumb: /assets/img/artifacts/discrete-diffusion-from-scratch.webp
+  date: 2026-12-09
+  blurb: How do you add noise to a sentence? Replace tokens with [MASK] or with random words, then train a BERT-style model to undo it. The loss ends up being a reweighted masked-LM loss. Sampling many tokens at once can glue "New" onto "Angeles", and you can watch that happen on a six-sentence toy language. Part 1 of the diffusion LLM tutorial. (NeurIPS 2026)
+
 - title: LoRA as a regularizer for RL critics
   url: /artifacts/lora-critics/
   thumb: /assets/img/artifacts/lora-critics.webp
