@@ -153,7 +153,7 @@ $$L^{\text{Chin}}(\Nm,\Df) = E + \frac{A}{\Nm^{\alpha}} + \frac{B}{\Df^{\beta}}$
 <!-- ========== STEP 2 ========== -->
 <h2 id="sec2">2. Hitting the data wall, and derived tokens</h2>
 
-<p>The Chinchilla recipe quietly assumes that fresh tokens are free and unlimited. For the largest models they are not. High-quality public text is a finite stock, and compute keeps getting cheaper faster than new text appears.</p>
+<p>The Chinchilla recipe assumes that fresh tokens are free and unlimited. For the largest models they are not. High-quality public text is a finite stock, and compute keeps getting cheaper faster than new text appears.</p>
 
 <p>When fresh data runs out but compute does not, you can still train on more tokens by making them from the data you have. The paper calls these <b>derived tokens</b> and writes their count as $\Dp$. It studies two ways to make them.</p>
 
@@ -242,7 +242,7 @@ $$\Rs(\Df,\Nm) = K\left(\frac{\Df}{\Nm}\right)^{\rho}\Nm^{\sigma}$$
 
 <p>Each strategy gets its own $K$, $\rho$ and $\sigma$ (Table 1). For repetition, $\log K = 10.93$, $\rho=-0.42$ and $\sigma=-0.41$. For paraphrasing, $\log K = 30.50$, $\rho = -1.52$ and $\sigma = -1.30$. Both exponents are negative, so the ceiling falls with TPP and with model size, as the intuition said.</p>
 
-<p>The key difference is the size of the exponents. Paraphrasing starts with a far higher ceiling for small, data-poor models, but its ceiling collapses about three times faster. Here is a worked example at TPP $=20$ and $\Nm=100$M, reading $\log$ as the natural log.</p>
+<p>The two strategies differ mainly in the size of their exponents. Paraphrasing starts with a far higher ceiling for small, data-poor models, but its ceiling collapses about three times faster. The worked example below uses TPP $=20$ and $\Nm=100$M, reading $\log$ as the natural log.</p>
 
 <div class="deriv">
 <div>$\Rs_{\text{rep}} = e^{10.93}\cdot 20^{-0.42}\cdot (10^8)^{-0.41}$</div><div class="why">Plug in the repetition constants.</div>
@@ -341,7 +341,7 @@ $$\Rs(\Df,\Nm) = K\left(\frac{\Df}{\Nm}\right)^{\rho}\Nm^{\sigma}$$
 <!-- ========== STEP 8 ========== -->
 <h2 id="sec8">8. The evidence</h2>
 
-<p>What was measured. Models of 14M to 600M parameters, fresh data from 30M to 30B tokens of Dolma-3, derived data from 30M to 120B tokens, and validation loss on 5M held-out Dolma-3 documents. Learning rate and weight decay were swept for each size, other hyperparameters were fixed. The whole study used over 250k H100-hours.</p>
+<p>What was measured. Models of 14M to 600M parameters, fresh data from 30M to 30B tokens of Dolma-3, derived data from 30M to 120B tokens, and validation loss on 5M held-out Dolma-3 documents. Learning rate and weight decay were swept for each size, and other hyperparameters were fixed. The whole study used over 250k H100-hours.</p>
 
 <h3>Is the moving ceiling needed?</h3>
 <p>The authors compared nine candidate forms for $\et$ by leave-one-out error on 108 multi-epoch runs (Table 3). A constant $\et$ does worst. Letting the ceiling depend on both $\Df$ and $\Nm$ gives the biggest drop. Their chosen form ties with a tanh variant, and they keep it because it contains Muennighoff's law and gives $\et(0)=1$ exactly.</p>
