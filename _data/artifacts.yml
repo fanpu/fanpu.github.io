@@ -5,7 +5,13 @@
 #   2. load analytics: <script defer src="/assets/js/standalone-analytics.js"></script> before </head>
 #   3. add an entry below (newest first)
 #
-# - title: One vocabulary for agents talking to agents
+# - title: Generative AI as stochastic thermodynamics
+  url: /artifacts/stochastic-thermodynamics-tutorial/
+  thumb: /assets/img/artifacts/stochastic-thermodynamics-tutorial.webp
+  date: 2026-12-09
+  blurb: The ELBO is a physicist's variational free energy with the sign flipped, Jarzynski's equality is annealed importance sampling, and a diffusion model's loss measures how irreversible its noising process looks. Starting from the Boltzmann distribution, this builds that dictionary one step at a time, with Langevin samplers, entropy production histograms and a toy diffusion model running in the browser. Part 1 of the Holdijk, Lu and Welling tutorial. (NeurIPS 2026 tutorial)
+
+- title: One vocabulary for agents talking to agents
   url: /artifacts/multi-agent-communication/
   thumb: /assets/img/artifacts/multi-agent-communication.webp
   date: 2026-12-09
