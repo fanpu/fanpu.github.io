@@ -12,6 +12,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: "GO-LoRA: rotating weight columns along the sphere"
+  url: /artifacts/go-lora-geometry-aware-low-rank-adaptation/
+  thumb: /assets/img/artifacts/go-lora-geometry-aware-low-rank-adaptation.webp
+  date: 2026-12-09
+  blurb: "DoRA learns each weight column's direction by adding a low-rank update and renormalizing. GO-LoRA removes the part of the update along the old column and rotates along the sphere, reporting about 1.7 points over the best baseline on commonsense reasoning. Since the arc and DoRA's chord differ only at third order in the angle, the gain deserves a closer look. (NeurIPS 2026)"
+
 - title: LLMs build belief-state geometry in context
   url: /artifacts/llm-belief-state-geometry/
   thumb: /assets/img/artifacts/llm-belief-state-geometry.webp
