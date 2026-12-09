@@ -244,7 +244,7 @@ $$V_i=\max\{\,h_{lo}(X_i)-Y_i,\ \ Y_i-h_{hi}(X_i)\,\},\qquad \mathcal C_{\text{C
 <li><b>WR-CP</b> (Wasserstein-regularized, Xu et al., ICLR 2025). Train the predictor with a penalty that pulls the calibration and test score distributions together. The current paper builds on its marginal bound.</li>
 </ul>
 
-<p class="take">Covariate shift hurts only where conditional coverage was already uneven, concept shift can hurt at any input even where the set was conditionally valid, and earlier fixes restore the average without addressing each input.</p>
+<p class="take">Covariate shift hurts only where conditional coverage was already uneven. Concept shift can hurt at any input, even where the set was conditionally valid. Earlier fixes restore the average without addressing each input.</p>
 
 <h2 id="sec5">5. The conditional coverage gap <span class="tag pp">This paper</span></h2>
 
@@ -319,7 +319,7 @@ $$\mathrm{CCG}(P,Q,x)\ \le\ \sqrt{2L\cdot W(P_{V|x},Q_{V|x})}.$$
 <div class="deriv"><div>$$|F(t)-G(t)|\ \le\ \frac{L\varepsilon}{2}+\frac{W}{\varepsilon}$$</div><div class="why">Chain the three lines. A mirrored ramp ending at $t$ gives the same bound in the other direction.</div></div>
 <div class="deriv"><div>$$\varepsilon=\sqrt{2W/L}\ \Rightarrow\ |F(t)-G(t)|\le\sqrt{2LW}$$</div><div class="why">The right side is smallest when its two terms are equal. Each then equals $\sqrt{LW/2}$.</div></div>
 </details>
-<p>Toy numbers. The scores at $x=4$ are absolute values of $\mathcal N(0,0.59^2)$ noise, whose density peaks at 0 with height $2/(0.59\sqrt{2\pi})=1.35$, so $L=1.35$ and the grey area is $W=0.160$, so the bound is $\sqrt{2\times1.35\times0.160}=0.657$. The true gap is 0.119.</p>
+<p>Toy numbers. The scores at $x=4$ are absolute values of $\mathcal N(0,0.59^2)$ noise. Their density peaks at 0 with height $2/(0.59\sqrt{2\pi})=1.35$, so $L=1.35$. The grey area is $W=0.160$, and the bound is $\sqrt{2\times1.35\times0.160}=0.657$. The true gap is 0.119.</p>
 
 <h3>Link 2. From scores to labels (Theorem 3.2)</h3>
 <p>All of step 7 compares calibration and test data as they are, at the same input $x$, with no map involved yet. Step 9 applies the result to transformed test data.</p>
@@ -334,7 +334,7 @@ $$W(P_{V|x},Q_{V|x})\ \le\ \kappa\cdot W(P_{Y|x},Q_{Y|x})$$
 $$\int_{\mathcal X}W(P_{Y|x},Q_{Y|x})\,dQ_X(x)\ \le\ \eta\int W(P_{Y|x},Q_{Y|x})\,d\gamma^*_{XX}(x,x),$$
 <p>then $\int W(P_{Y|x},Q_{Y|x})\,dQ_X(x)\le\eta\,W(P_{XY},Q_{XY})$. Here $\gamma^*$ is the cheapest plan for moving the joint calibration cloud onto the joint test cloud, and $\gamma^*_{XX}(x,x)$ is the part of that plan that leaves the feature where it is and moves only the label.</p>
 
-<p>In plain words, $\gamma^*$ is the cheapest plan for moving the joint calibration cloud onto the joint test cloud, and $\gamma^*_{XX}(x,x)$ is the part of that plan that moves a point's label while leaving its feature where it is. The left side of the condition averages the label distance over all test inputs. The right side averages it only over the mass the plan leaves in place. The condition says the first is at most $\eta$ times the second. The paper's proof then argues that the joint distance is at least the label-moving cost on that in-place part, and multiplying by $\eta$ gives the result.</p>
+<p>In plain words, on its in-place part the plan $\gamma^*$ moves only labels, and $\gamma^*_{XX}(x,x)$ is that part. The left side of the condition averages the label distance over all test inputs. The right side averages it only over the mass the plan leaves in place. The condition says the first is at most $\eta$ times the second. The paper's proof then argues that the joint distance is at least the label-moving cost on that in-place part, and multiplying by $\eta$ gives the result.</p>
 
 <p>The appendix says $\eta$ is introduced "to reverse the inequality." Its own argument only shows the in-place part is at most the full average, which is the wrong direction for the theorem, so $\eta$ carries the whole load. Nothing guarantees that a finite $\eta$ exists. Here is a case where it does not. Keep the features the same, let labels follow $y=g(x)$ under $P$ and $y=g(x+\delta)$ under $Q$, with $g$ oscillating quickly. The joint clouds are at most $\delta$ apart (slide each point sideways), while at each $x$ the label distributions differ by an amount that does not shrink with $\delta$. So $\eta$ must be at least of order $1/\delta$. I also could not confirm the step that bounds the joint distance by the in-place label cost, because the in-place part of the plan does not have $P_{Y|x}$ and $Q_{Y|x}$ as its marginals.</p>
 
@@ -474,7 +474,7 @@ $$\bar y=f^{\text{aug}}_{\theta_Y}(y;\varepsilon),\qquad \mathcal C^{\text{aug}}
 <div class="read" id="r10"></div>
 </div>
 
-<p>The noise carries no information about the test point. During training, the same noise value was paired with points from every source, so for a given $\varepsilon$ the map has to send each source's labels into the same calibration band. Pulled back, the set has to cover the label ranges of all sources at once. Appendix N.1 says this, and that the sets get large, on three of the five settings. The fix it proposes is <b>Augment-Conditioned BNF</b>, which draws the noise from a different Gaussian for each source (the released code feeds a per-sample source tag in that slot), so the noise tells the map which source the point came from. That needs you to know the source of each test point, for example which hospital a patient is in.</p>
+<p>The noise carries no information about the test point. During training, the same noise value was paired with points from every source, so for a given $\varepsilon$ the map has to send each source's labels into the same calibration band. Pulled back, the set has to cover the label ranges of all sources at once. Appendix N.1 says this and notes that the sets get large on three of the five settings. The fix it proposes is <b>Augment-Conditioned BNF</b>, which draws the noise from a different Gaussian for each source (the released code feeds a per-sample source tag in that slot), so the noise tells the map which source the point came from. That needs you to know the source of each test point, for example which hospital a patient is in.</p>
 
 <p class="take">Feeding noise into the label branch makes the map more flexible, at the cost of randomized, grid-searched and sometimes much wider prediction sets.</p>
 
@@ -591,7 +591,7 @@ $$\mathrm{WSCG}=\sup_{\text{slabs } S}\ \Big|\Pr\big(y\in\mathcal C(x)\,\big|\,x
 <li><b>The headline variant pays in set size.</b> On three settings the sets are 2.6 to 4.2 times CQR's at the same marginal coverage. The poster's headline sentence is about WSCG and does not mention this. A comparison at matched average set size would show how much evenness the transport buys per unit of width.</li>
 <li><b>The baselines all target marginal coverage.</b> No baseline was designed for conditional coverage. Conditional calibration (Gibbs, Cherian and Candès 2025) and group-conditional conformal methods would be natural comparisons, with the three sources as groups.</li>
 <li><b>The shift is mild and fully labeled.</b> Test data are mixtures of the same sources the models trained on, and every source has labels. This is not robustness to an unseen distribution.</li>
-<li><b>Details in the released script that differ from the paper's description.</b> The Sinkhorn loss uses squared distances (harmless, see step 8). The standardization and rescaling and min-max scaling statistics are computed over the training and test sets together, including test labels. The pull-back grid defaults to 100 points. I do not know how much any of these matter, and the paper's own split ablation (Appendix P.4) reports that a strict calibration split barely changes WSCG.</li>
+<li><b>Details in the released script that differ from the paper's description.</b> The Sinkhorn loss uses squared distances (harmless, see step 8). The standardization, rescaling and min-max scaling statistics are computed over the training and test sets together, including test labels. The pull-back grid defaults to 100 points. I do not know how much any of these matter, and the paper's own split ablation (Appendix P.4) reports that a strict calibration split barely changes WSCG.</li>
 </ul>
 <p><b>How much should this change your beliefs?</b> The idea of transporting the prediction set, as opposed to reweighting scores or inflating sets, is a clean one that I expect to see reused. The evidence that it improves slice-level coverage in the multi-source setting is consistent across 5 settings with 10 trials each, and the margin is clear in three of them. The theory should not raise your confidence that the method works, and the efficiency cost means the source-conditioned variant is the one to take seriously.</p>
 
@@ -626,7 +626,7 @@ $$\mathrm{WSCG}=\sup_{\text{slabs } S}\ \Big|\Pr\big(y\in\mathcal C(x)\,\big|\,x
 <h2 id="directions">Research directions</h2>
 <ul>
 <li><b>A bound without $\eta$ and without the constant.</b> Either prove when a finite $\eta$ exists or replace Theorem 3.3 with a quantity that is computable from samples.</li>
-<li><b>Branches that can represent $x$-dependent label shifts.</b> A label branch conditioned on a low-dimensional learned summary of $\bar x$ would keep the test-time property (no $y$ needed for $\bar x$) while relaxing the structural assumption. The paper's feature-conditioned attempt failed for sample-size reasons, which leaves room.</li>
+<li><b>Branches that can represent $x$-dependent label shifts.</b> A label branch conditioned on a low-dimensional learned summary of $\bar x$ would keep the test-time property (no $y$ needed for $\bar x$) while relaxing the structural assumption. The paper's feature-conditioned attempt failed for sample-size reasons, so this direction is still open.</li>
 <li><b>Unlabeled test data.</b> With unlabeled target features, the feature branch could be trained on the real target, and only the label branch would rely on sources.</li>
 <li><b>Deterministic sets.</b> Replace the random $\varepsilon$ with a union or intersection over several draws and work out what that does to coverage.</li>
 <li><b>Finite-sample statements.</b> Combine the transport error with a conditional guarantee over a function class (the Gibbs, Cherian and Candès style) to get something provable for the learned map.</li>
