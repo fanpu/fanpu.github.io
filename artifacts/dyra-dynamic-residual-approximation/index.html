@@ -163,7 +163,7 @@ img{max-width:100%;border-radius:8px}
 </div>
 
 <h3>Monarch and BLAST, in one paragraph each</h3>
-<p>A <b>Monarch</b> matrix (Dao et al., 2022) is a product $P L P^\top R$ where $L$ and $R$ are block-diagonal and $P$ is a fixed permutation. (These $L$ and $R$ are Monarch's own names and have nothing to do with DyRA's factors later.) Block-diagonal factors are cheap, and the permutation mixes information across blocks. My <a href="https://claude.ai/artifact/5KhMXYCaMZHCos7uTeECn8">MonarchRT explainer</a> teaches these from scratch.</p>
+<p>A <b>Monarch</b> matrix (Dao et al., 2022) is a product $P L P^\top R$ where $L$ and $R$ are block-diagonal and $P$ is a fixed permutation. (These $L$ and $R$ are Monarch's own names and have nothing to do with DyRA's factors later.) Block-diagonal factors are cheap, and the permutation mixes information across blocks. My <a href="/artifacts/monarchrt/">MonarchRT explainer</a> teaches these from scratch.</p>
 <p>A <b>BLAST</b> matrix (Lee et al., NeurIPS 2024, from the same group) cuts $W$ into a grid of blocks and writes block $(i,j)$ as $U_i\,\mathrm{diag}(s_{i,j})\,V_j^\top$. Every block in row $i$ shares the left factor $U_i$ and every block in column $j$ shares the right factor $V_j$. Only the small vectors $s_{i,j}$ are private to a block. The factors are found by a preconditioned gradient descent on the reconstruction error.</p>
 <p>All three are <b>static</b>. $\Wh$ is fixed once, offline, by looking at $W$ alone, and is then used for every input.</p>
 <div class="take">Takeaway. A structured $\Wh$ trades accuracy for fewer multiplications, and the standard recipes choose it by how well it matches the weights.</div>
@@ -471,7 +471,7 @@ $$\X W \;\approx\; \X\,\big[\,U_{1:k}\Sigma_{1:k}\ \ \big|\ \ A\,\big]\begin{bma
 <li>Paper <a href="https://arxiv.org/abs/2610.02882">arXiv 2610.02882</a>, <a href="https://neurips.cc/virtual/2026/poster/156062">NeurIPS 2026 poster page</a>, <a href="https://github.com/daewon88/DyRA">code repo</a></li>
 <li>BLAST, Lee, Kwon, Qu, Kim, <a href="https://arxiv.org/abs/2410.21262">Block-Level Adaptive Structured Matrices</a> (NeurIPS 2024)</li>
 <li>Monarch, Dao et al., <a href="https://arxiv.org/abs/2204.00595">Monarch: Expressive Structured Matrices for Efficient and Accurate Training</a> (ICML 2022)</li>
-<li>Related NeurIPS 2026 explainer in this series. <a href="https://claude.ai/artifact/5KhMXYCaMZHCos7uTeECn8">MonarchRT</a>, which uses Monarch matrices inside attention</li>
+<li>Related NeurIPS 2026 explainer in this series. <a href="/artifacts/monarchrt/">MonarchRT</a>, which uses Monarch matrices inside attention</li>
 <li>ASVD (Yuan et al.) and SVD-LLM (Wang et al.), the activation-aware SVD baselines the paper combines with</li>
 <li>Halko, Martinsson, Tropp, <a href="https://arxiv.org/abs/0909.4061">Finding Structure with Randomness</a> (SIAM Review 2011)</li>
 </ul>
