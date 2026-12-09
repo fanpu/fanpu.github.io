@@ -99,7 +99,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <p class="kick">NeurIPS 2026 tutorial explainer · Part 1 of a possible series</p>
 <h1>Empirical design in RL for physical AI, explained</h1>
 
-<p class="lede">Put a popular deep RL algorithm in charge of a realistic industrial plant and it can do worse than a controller that never changes its setting. That is how this tutorial opens. The rest of the morning asks why, and the answer is mostly not about algorithms. It is about how we run, tune and report RL experiments in the lab, and how badly those habits transfer to a machine that gets exactly one run.</p>
+<p class="lede">Put a popular deep RL algorithm in charge of a realistic industrial plant and it can do worse than a controller that never changes its setting. That is how this tutorial opens. The rest of the morning asks why. The answer lies mostly outside the algorithms, in how we run, tune and report RL experiments in the lab, and how badly those habits transfer to a machine that gets exactly one run.</p>
 
 <p>If you train or evaluate anything with RL, including LLM post-training, the statistical half of this page applies to you directly. Noisy runs, few seeds and heavy tuning are the same problems at any scale.</p>
 
@@ -190,7 +190,7 @@ $$J_{\text{online}} = \sum_{t=1}^{T} c_t \qquad\text{versus}\qquad J_{\text{fina
 
 <p>In the lab you can reset the simulator, run 30 seeds and sweep 50 learning rates. On a plant you get one deployment, started once, with settings chosen in advance. That single fact changes which lab results are worth anything.</p>
 
-<p>Here are the differences that matter most, each in one line.</p>
+<p>The differences that matter most are these.</p>
 <ul>
 <li><b>One run.</b> The plant is one sample, $n=1$. A good average over seeds does not protect you from a bad draw.</li>
 <li><b>No online tuning.</b> Each trial of a learning rate costs weeks of plant time and real risk, so the hyperparameters must be picked before deployment.</li>
@@ -201,7 +201,7 @@ $$J_{\text{online}} = \sum_{t=1}^{T} c_t \qquad\text{versus}\qquad J_{\text{fina
 <li><b>Strong incumbents.</b> Plants already run tuned rule-based or PID controllers, so "beats random" is not the bar.</li>
 </ul>
 
-<p>The group has lived this. They worked with ISL Adapt on the Drayton Valley water treatment plant in Alberta, and their RLC 2026 paper (Coblin, Wang, White and White) uses real plant logs (a membrane-filtration pilot, 480 sensor channels at 1 Hz, up to a year of data) to pick the learning rate of a prediction agent offline. The trick is a learned dynamics model of the plant, called a calibration model after Wang et al. 2022, used only to rank hyperparameter settings before deployment.</p>
+<p>The group has faced this directly. They worked with ISL Adapt on the Drayton Valley water treatment plant in Alberta, and their RLC 2026 paper (Coblin, Wang, White and White) uses real plant logs (a membrane-filtration pilot, 480 sensor channels at 1 Hz, up to a year of data) to pick the learning rate of a prediction agent offline. The trick is a learned dynamics model of the plant, called a calibration model after Wang et al. 2022, used only to rank hyperparameter settings before deployment.</p>
 
 <div class="fig">
 <p class="try"><span class="toy">toy</span><b>Try</b> this with the plant toy from Step 1, using its best setting (Q-learning, $\alpha=1$, $\varepsilon=0.1$, 60 days). The histogram shows 40 deployments of the same agent, each with a different seed. The <span class="c-bad">red bar</span> is the one your plant happened to get. Redraw it a few times.</p>
@@ -221,7 +221,7 @@ $$J_{\text{online}} = \sum_{t=1}^{T} c_t \qquad\text{versus}\qquad J_{\text{fina
 
 <p>Run the same agent on the same environment with a new random seed and you get a different learning curve. The seed changes the initial weights, the exploration noise and the environment's randomness. So the performance of one run, $X_i$, is a draw from a distribution, and the thing we want to know is that distribution.</p>
 
-<p>The JMLR paper's key empirical observation is that these distributions are often not bell-shaped. In their PuddleWorld experiment with DQN, about 5% of runs performed badly and the rest clustered near a good value. A small sample will usually miss the bad mode entirely.</p>
+<p>The JMLR paper's main empirical observation is that these distributions are often not bell-shaped. In their PuddleWorld experiment with DQN, about 5% of runs performed badly and the rest clustered near a good value. A small sample will usually miss the bad mode entirely.</p>
 
 <p>Tiny example with numbers. Suppose 95% of runs score around $-20$ and 5% fail at around $-80$. The true mean is $0.95 \times (-20) + 0.05 \times (-80) = -23$. With 10 runs, the chance that none fails is $0.95^{10} \approx 0.60$. So 60% of 10-seed studies would report a mean near $-20$ and never see a failure. The paper gives this same 60% figure for its PuddleWorld example.</p>
 
@@ -260,7 +260,7 @@ $$\bar X = \frac{1}{n}\sum_{i=1}^{n} X_i, \qquad \mathbb{E}[\bar X] = \mu$$
 </div>
 <p>The multiplier $t_{n-1,0.975}$ is 4.303 for $n=3$, 2.262 for $n=10$ and 1.962 for $n=1000$. These are the paper's numbers and you can check them with any $t$ table. Small $n$ already pays a big price.</p>
 
-<p>The percentile bootstrap avoids the normal assumption. Resample the $n$ runs with replacement, compute the mean, repeat about 10,000 times, and take the 2.5th and 97.5th percentiles of those means. The paper recommends bootstrap intervals as the default for most comparisons. Its full advice is to default to the bootstrap but check the underlying distributions. Its own caveat is that the percentile bootstrap needs enough runs and fails with too few, since it can only resample failures it has seen.</p>
+<p>The percentile bootstrap avoids the normal assumption. Resample the $n$ runs with replacement, compute the mean, repeat about 10,000 times, and take the 2.5th and 97.5th percentiles of those means. The paper recommends the bootstrap as the default for most comparisons, together with a check of the underlying distributions. Its own caveat is that the percentile bootstrap needs enough runs and fails with too few, since it can only resample failures it has seen.</p>
 
 <div class="fig">
 <p class="try"><span class="toy">toy</span><b>Try</b> moving $n$ from 3 to 50. Each point is 400 repeated studies. A 95% interval should contain the <span class="c-true">true mean</span> 95% of the time. Then switch the failure rate to 0% and see the problem vanish.</p>
@@ -289,7 +289,7 @@ $$\bar X = \frac{1}{n}\sum_{i=1}^{n} X_i, \qquad \mathbb{E}[\bar X] = \mu$$
 <div class="read" id="sdRead"></div>
 </div>
 
-<p>A Welch $t$-test on 5 versus 5 rarely calls the difference "significant" here, because one failed run inflates the variance too. The danger is the plot. A reader sees two clean curves 3 to 5 units apart and believes a ranking that is pure noise. In 1,000 reshuffles of this toy, a gap of 3 or more between two groups of the same algorithm shows up in about 43% of splits, while Welch's test flags only about 3%. The eye is far more easily fooled than the test.</p>
+<p>A Welch $t$-test on 5 versus 5 rarely calls the difference "significant" here, because one failed run inflates the variance too. The danger is the plot. A reader sees two clean curves 3 to 5 units apart and believes a ranking that is pure noise. In 1,000 reshuffles of this toy, a gap of 3 or more between two groups of the same algorithm shows up in about 43% of splits, while Welch's test flags only about 3%.</p>
 
 <p>The paper's constructive fix is to control randomness. Give the agent and the environment separate seeds, and run every algorithm on the same environment seeds. Then compare algorithms run by run, with an interval on the paired difference $D_i = X^A_i - X^B_i$. When the two algorithms do well and badly on the same environment seeds, that shared variation cancels in $D_i$, because $\mathrm{Var}(D) = \mathrm{Var}(X^A) + \mathrm{Var}(X^B) - 2\,\mathrm{Cov}(X^A, X^B)$. The interval is then tighter and you need fewer runs. If the outcomes are barely correlated, pairing gains little.</p>
 
@@ -330,7 +330,7 @@ $$\bar X = \frac{1}{n}\sum_{i=1}^{n} X_i, \qquad \mathbb{E}[\bar X] = \mu$$
 
 <p>A sensitivity curve plots performance against one hyperparameter, for example the step size on a log scale. The paper treats it as a scientific object in its own right. A wide, flat curve means the algorithm is easy to deploy. A sharp peak means you must already know where the peak is. Their practical advice is to sweep wide enough to see a U shape, and to widen the range if the best value sits at an edge.</p>
 
-<p>Now the most common way a new method wins. The authors tune their own method carefully on the target environment, and run the baseline with default settings from someone else's code, tuned for some other environment. The paper calls the general effect the designer's curse. Its example is a new method called "DeepQ" that looks far better than DQN on Lunar Lander until DQN is retuned for Lunar Lander, after which the gap closes.</p>
+<p>A new method most often wins like this. The authors tune their own method carefully on the target environment, and run the baseline with default settings from someone else's code, tuned for some other environment. The paper calls the general effect the designer's curse. Its example is a new method called "DeepQ" that looks far better than DQN on Lunar Lander until DQN is retuned for Lunar Lander, after which the gap closes.</p>
 
 <div class="fig">
 <p class="try"><span class="toy">toy</span><b>Try</b> the three protocols. The curves are true sensitivity curves, and the bars use real noisy runs (10 per setting). Watch the ranking of the <span class="c-agent">new method A</span> and the <span class="c-basel">baseline B</span> change.</p>
@@ -373,7 +373,7 @@ $$\hat J^{\star} = \max_{\lambda\in\Lambda}\ \hat J(\lambda)$$
 
 <p>Formally, with environments $e = 1,\dots,E$ and score $S_e(\lambda)$, the two protocols compute different things.</p>
 $$\text{per-environment} = \frac{1}{E}\sum_{e} \max_{\lambda} S_e(\lambda) \qquad \text{cross-environment} = \max_{\lambda}\ \frac{1}{E}\sum_{e} S_e(\lambda)$$
-<p>The only change is whether the max sits inside or outside the average. Moving it outside is the whole idea. The real CHS also normalizes scores within each environment before averaging, using a CDF normalization from Jordan et al. 2020. Each run's score becomes the fraction of all pooled runs on that environment (every algorithm and setting) that it beats. That puts environments on one scale, but it also means scores depend on which algorithms are in the pool. The toy here skips this and uses scores already on a 0 to 1 scale.</p>
+<p>The only change is whether the max sits inside or outside the average. The real CHS also normalizes scores within each environment before averaging, using a CDF normalization from Jordan et al. 2020. Each run's score becomes the fraction of all pooled runs on that environment (every algorithm and setting) that it beats. That puts environments on one scale, but it also means scores depend on which algorithms are in the pool. The toy here skips this and uses scores already on a 0 to 1 scale.</p>
 
 <p class="take">Takeaway. If deployment uses one setting picked in advance, then the lab protocol should too, and that can reverse rankings built on per-task tuning.</p>
 
