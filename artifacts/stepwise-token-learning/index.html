@@ -124,7 +124,7 @@ Then a summary, a critical read, questions, misconceptions, blind spots, researc
 
 <p>A tiny example. Take $E=2$, $k=1$ and $\al=1$. At $a=10$ the loss is $2.1$. At $a=100$ it is $2.01$. Each tenfold increase in $a$ cuts the excess loss by a factor of ten. With $\al=0.5$ the same tenfold increase only cuts it by about $3.16$, since $10^{0.5}\approx 3.16$.</p>
 
-<p>The trick for spotting a power law is the log-log plot. Taking logs of $\LL-E = k\,a^{-\al}$ gives $\log(\LL-E) = \log k - \al \log a$, which is a straight line with slope $-\al$.</p>
+<p>To spot a power law, use a log-log plot. Taking logs of $\LL-E = k\,a^{-\al}$ gives $\log(\LL-E) = \log k - \al \log a$, which is a straight line with slope $-\al$.</p>
 
 <div class="fig" id="fig1">
 <p class="try"><b>Try it.</b> Move $\al$ and switch between linear and log-log axes. On log-log axes the excess loss is a straight line whose slope is $-\al$.</p>
@@ -271,7 +271,7 @@ $$\ell_i(a) \approx \ell_i^{\text{post}} + \Dl_i\left[1-\sigma\big(\lm_i\,(a-\tT
 
 <p>A <b>heavy-tailed</b> distribution is one whose probability of very large values falls off slowly, like a power $\tau^{-\bt}$ and not exponentially like $e^{-\tau}$. The standard example is the Pareto distribution, with density $\pS(\tau)\propto \tau^{-\bt}$ for $\tau\ge\tau_0$. For $\bt=2$ and $\tau_0=1$, the density is exactly $\tau^{-2}$, and the chance that $\tT > t$ is $\int_t^\infty \tau^{-2}\,d\tau = 1/t$. So 10% of tokens are still unlearned at $t=10$ and 1% at $t=100$.</p>
 
-<p>That last fact is the whole argument. If each token sheds $\bar\Dl$ when it is learned, the loss still left above the floor at time $T$ is $\bar\Dl$ times the fraction of tokens not learned yet. With $\bt=2$ that fraction is $1/T$, so $\LL(T)-E\propto T^{-1}$, a power law with $\al=1$.</p>
+<p>The argument rests on that fact. If each token sheds $\bar\Dl$ when it is learned, the loss still left above the floor at time $T$ is $\bar\Dl$ times the fraction of tokens not learned yet. With $\bt=2$ that fraction is $1/T$, so $\LL(T)-E\propto T^{-1}$, a power law with $\al=1$.</p>
 
 <p>In general, here is the derivation under the narrow-pulse approximation of Step 5.</p>
 <div class="deriv">
@@ -280,7 +280,7 @@ $$\ell_i(a) \approx \ell_i^{\text{post}} + \Dl_i\left[1-\sigma\big(\lm_i\,(a-\tT
 <div>$= \bar\Dl\, C\displaystyle\int_T^\infty s^{-\bt}\,ds$</div><div class="why">Plug in $\pS(s)=C s^{-\bt}$.</div>
 <div>$= \dfrac{\bar\Dl\,C}{\bt-1}\,T^{-(\bt-1)}$</div><div class="why">Valid for $\bt>1$, so the integral converges.</div>
 </div>
-<p>So $\al = \bt - 1$. A heavy tail in learning times is the same thing as a power law in loss. This is a two-line rule that follows from the paper's framework. I derived it here to make the link concrete. The paper itself states the convolution, not this exact exponent relation, so treat the formula as this page's sketch.</p>
+<p>So $\al = \bt - 1$. A heavy tail in learning times is the same thing as a power law in loss. This two-line rule follows from the paper's framework, and I derived it here to make the link concrete. The paper itself states the convolution, not this exact exponent relation, so treat the formula as this page's sketch.</p>
 
 <div class="fig" id="fig6">
 <div class="pred" id="pred6">
@@ -321,7 +321,7 @@ $$\ell_i(a) \approx \ell_i^{\text{post}} + \Dl_i\left[1-\sigma\big(\lm_i\,(a-\tT
 <div class="read"><div>loss lost in first half of training<b id="r7a"></b></div><div>loss lost in second half<b id="r7b"></b></div></div>
 </div>
 
-<p>Here the toy is honest about one thing the real task also shows. The learning order is fixed by difficulty. What the data distribution changes is how much validation weight each step carries, and that weighting sets the curve. That is the sense in which the paper says scaling laws have a data basis.</p>
+<p>The toy shares one property with the real task. The learning order is fixed by difficulty. What the data distribution changes is how much validation weight each step carries, and that weighting sets the curve. That is the sense in which the paper says scaling laws have a data basis.</p>
 
 <p>The appendix (A.1) also sketches why natural language may be heavy-tailed. Suppose patterns come in compositional levels $\ell = 1,2,\dots$. The number of patterns grows like $N_\ell\propto a^\ell$ and each one's frequency falls like $f_\ell\propto q^{-\ell}$, with $a,q>1$. Solving the second for $\ell = -\log f/\log q$ and substituting gives $N \propto a^{-\log f/\log q} = f^{-\log a/\log q}$. So the number of patterns at frequency $f$ is a power law in $f$ with exponent $\log a/\log q$. Rare patterns are learned late, so a power law in frequency becomes a heavy tail in learning time. The appendix only gives the symbolic form, and the step from frequency to learning time is an assumption.</p>
 
