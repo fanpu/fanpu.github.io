@@ -5,7 +5,13 @@
 #   2. load analytics: <script defer src="/assets/js/standalone-analytics.js"></script> before </head>
 #   3. add an entry below (newest first)
 #
-# - title: Delta rule vs additive memory
+# - title: One vocabulary for agents talking to agents
+  url: /artifacts/multi-agent-communication/
+  thumb: /assets/img/artifacts/multi-agent-communication.webp
+  date: 2026-12-09
+  blurb: RL agents pass vectors, emergent-language agents invent symbols, and LLM agents send English, KV caches, or LoRA weights. This tutorial sorts every message by where it enters the receiver and what it does, then asks what that predicts. You can train a two-agent language in the browser and watch a latent message break when the embeddings don't line up. (NeurIPS 2026 tutorial)
+
+- title: Delta rule vs additive memory
 #   url: /artifacts/delta-rule/
 #   date: 2026-09-18
 #   blurb: Add more keys and watch the additive version's recall fall apart while the delta rule holds up.
