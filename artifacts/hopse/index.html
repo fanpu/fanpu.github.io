@@ -72,7 +72,7 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <h1>Can you get higher-order message passing without the message passing?</h1>
 
 <p>Graphs only store pairs. Many real objects have structure among groups, like the rings of a molecule or the triangles of a mesh. Topological deep learning models these groups directly, but its networks pass learned messages along many kinds of relations at once, which gets slow and fiddly.</p>
-<p>HOPSE asks whether you can throw the learned message passing away. Its answer is to turn the higher-order structure into precomputed per-cell features, once, and then train only small MLPs. The paper argues this loses no expressive power, and reports accuracy on par with message-passing models at a fraction of the training time.</p>
+<p>HOPSE asks whether you can throw the learned message passing away. It turns the higher-order structure into per-cell features, computed once before training, and then trains only small MLPs. The paper argues this loses no expressive power. It reports accuracy on par with message-passing models at about 2.5× lower training time, not counting the one-time preprocessing.</p>
 
 <div class="box">
 <dl>
@@ -131,7 +131,7 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 </div>
 </div>
 
-<p>Decalin and bicyclopentyl are two real molecules (two fused hexagons, and two pentagons joined by a bond). WL cannot separate them, and neither can any standard message-passing GNN. This is the classic result of Xu et al. and Morris et al. (2019). A message-passing GNN is at most as powerful as WL, and a GIN with injective aggregators reaches it.</p>
+<p>Decalin and bicyclopentyl are two real molecules (two fused hexagons, and two pentagons joined by a bond). WL cannot separate them, and neither can any standard message-passing GNN. The classic result of Xu et al. and Morris et al. (2019) is that a message-passing GNN is at most as powerful as WL, and a GIN with injective aggregators reaches that bound.</p>
 <h3>Formal statement</h3>
 <p>With initial colours $c^{(0)}(v)$ (the node features, or a constant), one round is</p>
 $$c^{(t+1)}(v)=\mathrm{HASH}\Big(c^{(t)}(v),\ \{\!\{\,c^{(t)}(u)\ :\ u\in\mathcal N(v)\,\}\!\}\Big),$$
@@ -142,7 +142,7 @@ $$c^{(t+1)}(v)=\mathrm{HASH}\Big(c^{(t)}(v),\ \{\!\{\,c^{(t)}(u)\ :\ u\in\mathca
 <h2 id="s2">2. Beyond pairs, combinatorial complexes</h2>
 <p>A graph has nodes and edges. Topological deep learning (TDL) adds <b>cells</b> that stand for groups of nodes. A triangle of three mutually bonded atoms, or a whole benzene ring, becomes one object that can carry its own feature vector.</p>
 <p>Each cell has a <b>rank</b>, a whole number that says how "high" it is. Nodes have rank 0, edges rank 1, and faces (rings, triangles) rank 2. The only rule is that a cell inside another cell must have lower or equal rank. The general object is a <b>combinatorial complex</b> (Hajij et al., 2022). Graphs, simplicial complexes (where every subset of a cell must also be a cell) and cell complexes (built by gluing discs onto cycles) are all special cases.</p>
-<p>Here is the complex this page keeps returning to. It has 5 <span class="r0">nodes</span> A to E, 6 <span class="r1">edges</span>, and 2 triangular <span class="r2">faces</span>, ABC and BCD. That makes 13 cells. It is the same shape as the toy complex on the poster.</p>
+<p>The running example on this page is a complex with 5 <span class="r0">nodes</span> A to E, 6 <span class="r1">edges</span>, and 2 triangular <span class="r2">faces</span>, ABC and BCD. That makes 13 cells. It is the same shape as the toy complex on the poster.</p>
 
 <div class="fig" id="figCx">
 <p class="try"><b>Try this.</b> Tap any node, edge or face. The readout shows which nodes it contains and its rank. Notice that each cell is just a set of nodes plus a rank.</p>
@@ -206,12 +206,12 @@ $$\Lrn{h}^{(\ell+1)}_\sigma=\phi\Big(\Lrn{h}^{(\ell)}_\sigma,\ \bigotimes_{\math
 <h3>The matching WL test</h3>
 <p>The WL test generalizes in the obvious way. <b>CCWL</b> (combinatorial complex WL) refines the colour of each cell using the multiset of colours of its neighbors under a neighborhood $\mathcal N$.</p>
 $$c^{(t+1)}(\sigma)=\mathrm{HASH}\Big(c^{(t)}(\sigma),\ \{\!\{c^{(t)}(\tau):\tau\in\mathcal N(\sigma)\}\!\}\Big).$$
-<p>One detail matters later. In the arXiv appendix the paper defines CCWL for a <b>single</b> neighborhood $\mathcal N$ (Definition C.3). Cellular WL from the CWN paper instead mixes several neighborhoods (boundaries and upper adjacencies) inside each round.</p>
+<p>One detail matters in step 8. In the arXiv appendix the paper defines CCWL for a <b>single</b> neighborhood $\mathcal N$ (Definition C.3). Cellular WL from the CWN paper instead mixes several neighborhoods (boundaries and upper adjacencies) inside each round.</p>
 <p class="take">Takeaway. HOMP is message passing over a factorially growing menu of neighborhoods, with cost that grows with how dense those neighborhoods are.</p>
 
 <!-- ================= STEP 5 ================= -->
 <h2 id="s5">5. Hasse graphs, one graph per neighborhood</h2>
-<p>Here is the key observation. Any single neighborhood function is just a graph in disguise. Make one graph node per cell, and draw an edge from $\tau$ to $\sigma$ whenever $\tau\in\mathcal N(\sigma)$. That graph is the <b>Hasse graph</b> of $\mathcal N$.</p>
+<p>The key observation is that any single neighborhood function is a graph in disguise. Make one graph node per cell, and draw an edge from $\tau$ to $\sigma$ whenever $\tau\in\mathcal N(\sigma)$. That graph is the <b>Hasse graph</b> of $\mathcal N$.</p>
 <p>The paper uses a "strictly augmented" version, which drops cells that have no neighbors in $\mathcal N$. On our complex, the Hasse graph of $A_{2,1}$ has just 2 nodes (the faces ABC and BCD) joined by one edge, since they share edge BC. The Hasse graph of $I_{0\to1}$ is bipartite with 11 nodes, the 5 nodes and 6 edges, and 12 links, two per edge.</p>
 
 <div class="fig" id="figH">
@@ -353,7 +353,7 @@ $$c^{(t+1)}(\sigma)=\mathrm{HASH}\Big(c^{(t)}(\sigma),\ \{\!\{c^{(t)}(\tau):\tau
 
 <!-- ================= STEP 9 ================= -->
 <h2 id="s9">9. Cost</h2>
-<p>Here is why this should be faster. A message-passing layer does work for every neighbor pair, so its cost grows with the number of relations. HOPSE's learned part does work only per cell.</p>
+<p>A message-passing layer does work for every neighbor pair, so its cost grows with the number of relations. HOPSE's learned part does work only per cell, which is why it should be faster.</p>
 <div class="deriv">
 <div>$\text{MPNN} \approx L_{\text{MP}}\,\big(|E|\,D+|V|\,D^2\big)$</div><div class="why">per layer, one message of width $D$ per edge, plus a $D\times D$ update per node</div>
 <div>$\text{HOPSE}\approx\sum_{r=0}^{R}N_r\,D_r^2\,(TK+1)\,L$</div><div class="why">paper's Eq. 7. Each of the $N_r$ cells runs $TK+1$ MLPs (one per neighborhood and encoder, plus features) of depth $L$ and width $D_r$</div>
@@ -373,7 +373,7 @@ $$c^{(t+1)}(\sigma)=\mathrm{HASH}\Big(c^{(t)}(\sigma),\ \{\!\{c^{(t)}(\tau):\tau
 </div>
 <div class="read"><div>HOPSE / MP cost<b id="rC-ratio"></b></div><div>crossover at d ≈<b id="rC-x"></b></div></div>
 </div>
-<p>The hidden cost is preprocessing. Exact spectral encodings need an eigendecomposition, which is cubic in the number of cells of a Hasse graph, and personalized PageRank needs a linear solve. Each complex is processed once, so for many small molecules this is cheap. On MANTRA it took between 203 and 1690 seconds depending on the variant and neighborhood set, which is not small next to training runs that the arXiv version reports in the thousands of seconds.</p>
+<p>The hidden cost is preprocessing. Exact spectral encodings need an eigendecomposition, which is cubic in the number of cells of a Hasse graph, and personalized PageRank needs a linear solve. Each complex is processed once, so for many small molecules this is cheap. On MANTRA (the triangulated-surface benchmark of step 10) it took between 203 and 1690 seconds depending on the variant and neighborhood set, which is not small next to training runs that the arXiv version reports in the thousands of seconds.</p>
 <p class="take">Takeaway. HOPSE trades a per-epoch cost that scales with relations for a one-time preprocessing cost, which pays off when neighborhoods are dense and training runs many epochs.</p>
 
 <!-- ================= STEP 10 ================= -->
@@ -408,7 +408,7 @@ $$c^{(t+1)}(\sigma)=\mathrm{HASH}\Big(c^{(t)}(\sigma),\ \{\!\{c^{(t)}(\tau):\tau
 <li><b>Is it the encodings or the architecture?</b> The authors added their encodings to the node features of five HOMP baselines. That helped in 13 of 40 cases, and no augmented baseline overtook the best method in any column. They read this as the gain coming from the HOPSE architecture, not just from having PSEs.</li>
 <li><b>Baseline protocol check.</b> CWN's original paper reports 83.6 on NCI1 under 10-fold cross-validation with tuned hyperparameters. Under TopoBench's protocol it gets 74.51, and switching only the split to 10-fold gives 79.08. Baseline numbers depend heavily on protocol, which cuts both ways.</li>
 </ul>
-<p>Two costs are stated openly. HOPSE models often have <i>more</i> parameters (median about 904k for simplicial HOPSE-M-C versus 774k for SCCNN), because they use separate MLPs per rank and encoding. And the speedups exclude preprocessing.</p>
+<p>The paper states two costs openly. HOPSE models often have <i>more</i> parameters (median about 904k for simplicial HOPSE-M-C versus 774k for SCCNN), because they use separate MLPs per rank and encoding. And the speedups exclude preprocessing.</p>
 <p class="take">Takeaway. HOPSE matches HOMP accuracy within noise on most tasks, clearly wins on Betti numbers, trails clearly on NAME, and trains about 2.5× faster once preprocessing is done.</p>
 
 <!-- ================= CLOSING ================= -->
