@@ -342,7 +342,7 @@ $$\htmlClass{k-rw}{r_i}=\begin{cases}R_{\text{IF}}(o_i)+\sigma\big(\hat R_{\text
 
 <h2>Blind spots worth knowing</h2>
 <ul>
-<li><b>RL's Razor</b> (Shenfeld, Pari, Agrawal 2025). Forgetting tracks how far the model's distribution moves on the new task, and on-policy RL picks small moves. It is the cleanest theory-plus-experiment story behind this paper's intuition.</li>
+<li><b>RL's Razor</b> (Shenfeld, Pari, Agrawal, ICLR 2026). Forgetting tracks how far the model's distribution moves on the new task, and on-policy RL picks small moves. It is the cleanest theory-plus-experiment story behind this paper's intuition.</li>
 <li><b>Continual learning</b>. This is a decade of work on forgetting, including EWC (penalize moving weights that mattered for old tasks) and replay (mix in old data). Cascade RL uses neither, and it's worth knowing why it gets away with it.</li>
 <li><b>Asynchronous and off-policy RL systems</b>. Systems that keep generating while training (for example the asynchronous modes of verl and similar frameworks) attack the same idle-GPU problem from the engineering side, at the cost of slightly stale samples.</li>
 <li><b>On-policy distillation</b>. Instead of copying teacher text (SFT), the student samples and the teacher grades each token. It combines the stability of on-policy data with dense teacher signal, and it is what Nemotron-Cascade 2 adds.</li>
