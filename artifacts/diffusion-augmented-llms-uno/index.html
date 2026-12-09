@@ -196,7 +196,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 
 <p>Speculative decoding (<a href="https://arxiv.org/abs/2211.17192">Leviathan, Kalman and Matias, 2023</a>, and concurrently <a href="https://arxiv.org/abs/2302.01318">Chen et al., 2023</a>) is the standard way to get several tokens per pass without changing the output. A cheap drafter proposes a few tokens. The big model scores all of them in one forward pass, because scoring a given sequence is parallel even for an AR model. Then a rejection rule keeps a prefix of the draft.</p>
 
-<p>The rule for one token is the heart of it. Draw $v\sim\qD$. Accept it with probability $\min\big(1,\pT(v)/\qD(v)\big)$. If rejected, draw a replacement from the residual distribution $\propto\max(0,\pT-\qD)$. The output is then distributed exactly as $\pT$.</p>
+<p>Everything rests on the acceptance rule for one token. Draw $v\sim\qD$. Accept it with probability $\min\big(1,\pT(v)/\qD(v)\big)$. If rejected, draw a replacement from the residual distribution $\propto\max(0,\pT-\qD)$. The output is then distributed exactly as $\pT$.</p>
 
 <p>Tiny example. Suppose the target says "the" with $\pT=0.42$ and the draft says it with $\qD=0.60$. The draft over-proposes "the", so it is accepted only $0.42/0.60=70\%$ of the time. Tokens the draft under-proposes are always accepted when drafted, and they also get topped up by the residual after rejections.</p>
 
@@ -234,7 +234,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 <li><b>DFlash</b> (<a href="https://arxiv.org/abs/2602.06036">Chen, Liang and Liu, 2026</a>) uses a small <i>block diffusion</i> drafter conditioned on the target's features, which writes a whole block of draft tokens in one forward pass.</li>
 </ul>
 
-<p>Both are extra networks with their own parameters (0.40B and 1.05B in the Uno paper's Qwen3-8B setup). DFlash already brings diffusion into speculative decoding. Uno's twist is where the diffusion lives.</p>
+<p>Both are extra networks with their own parameters (0.40B and 1.05B in the Uno paper's Qwen3-8B setup). DFlash already brings diffusion into speculative decoding. Uno differs in where the diffusion lives.</p>
 
 <p class="take">Takeaway. Modern drafters are small heads fed by the target's features. DFlash already drafts a block at once with diffusion.</p>
 
@@ -320,7 +320,7 @@ $$1\ \le\ \text{TPF}\ \le\ \frac{B+1}{2}$$
 </table></div>
 <p class="small">Source. Uno paper, Table 2, averaged over 12 benchmarks (GSM8K, MATH500, AIME, HumanEval, MBPP, GPQA, MMLU-Pro, IFEval and others). τ counts tokens per draft-plus-verify step. The paper states 1.6× (system) and 2.5× (per-request) over the base AR model. The base AR throughput is not in this table, so I could not recompute those ratios.</p>
 
-<p>Read this carefully. Uno accepts nearly twice as many tokens per step as EAGLE-3 and DFlash, but its system throughput is only 7% above DFlash's (5733 vs 5351). That is step 2 in action. At large batch the extra accepted tokens cost compute to draft and verify. The per-request win is larger, 20% over DFlash, because batch 1 is memory-bound.</p>
+<p>Uno accepts nearly twice as many tokens per step as EAGLE-3 and DFlash, but its system throughput is only 7% above DFlash's (5733 vs 5351). That is step 2 in action. At large batch the extra accepted tokens cost compute to draft and verify. The per-request win is larger, 20% over DFlash, because batch 1 is memory-bound.</p>
 
 <h3>Against diffusion LLMs</h3>
 <p>Uno 8B is a separate model trained from scratch by the authors on about 23T tokens, then given diffusion weights. Table 1 compares it with DiffusionGemma (26B total, 4B active), Nemotron-Labs-Diffusion (14B) and the commercial Mercury 2. Cells I could read reliably include SWE-bench Verified 68.4 for Uno vs 18.7 for DiffusionGemma, and MATH500 95.4 vs 92.4 vs 89.2 (Nemotron). Uno's system throughput is 5,255 tok/s against 1,136 for DiffusionGemma and 2,794 for Nemotron. But per request, DiffusionGemma is faster, 836 vs 405 tok/s, and the paper says so. DiffusionGemma averages 17.6 tokens per pass against Uno's 1.9 to 2.7.</p>
