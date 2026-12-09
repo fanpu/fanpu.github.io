@@ -167,7 +167,7 @@ $$\cm{m_t}=\beta\,\cm{m_{t-1}}+(1-\beta)\,\cg{g_t}=(1-\beta)\sum_{i=0}^{t-1}\bet
 <!-- ================= STEP 2 ================= -->
 <h2 id="step-2">2. Adam and AdamW, the shared baseline</h2>
 <p>Adam (Kingma and Ba, 2015) keeps two EMAs per parameter. One is momentum $\cm{m}$, an average of gradients. The other is $\cv{v}$, an average of squared gradients. It then steps each coordinate by $\cm{m}/\sqrt{\cv{v}}$.</p>
-<p>The division is the key idea. A coordinate with huge gradients and one with tiny gradients both get steps of about the same size, so you do not need a different learning rate per layer. If the gradient in a coordinate is consistent, $\cm{m}\approx\cg{g}$ and $\sqrt{\cv{v}}\approx|\cg{g}|$, so the step is about $\pm1$ times $\eta$.</p>
+<p>The division does the main work. A coordinate with huge gradients and one with tiny gradients both get steps of about the same size, so you do not need a different learning rate per layer. If the gradient in a coordinate is consistent, $\cm{m}\approx\cg{g}$ and $\sqrt{\cv{v}}\approx|\cg{g}|$, so the step is about $\pm1$ times $\eta$.</p>
 <p><b>Tiny example.</b> Two coordinates have steady gradients $100$ and $0.01$. Plain SGD would step $100\eta$ and $0.01\eta$, a ratio of ten thousand. Adam steps $\eta$ and $\eta$.</p>
 <p>Two more details matter for everything below. First, both EMAs start at zero, so early on they are too small. Adam divides by $1-\beta^t$ to undo this, which is called bias correction. Second, AdamW (Loshchilov and Hutter, 2019) applies weight decay outside the normalization. Each step shrinks every weight by a factor $1-\eta\lambda$, no matter what the gradient says. This is called decoupled weight decay.</p>
 
@@ -195,7 +195,7 @@ $$\begin{aligned}
 
 <!-- ================= STEP 3 ================= -->
 <h2 id="step-3"><span class="o-lion">3. Lion. Keep only the sign</span></h2>
-<p><b>Where it came from.</b> Chen et al. ran an evolutionary search over small programs built from math primitives, scored each program by how well it trained small proxy models, then simplified the winner by hand. The result is Lion, short for EvoLved Sign Momentum. The search found it. Nobody derived it from a theory first.</p>
+<p><b>Where it came from.</b> Chen et al. ran an evolutionary search over small programs built from math primitives, scored each program by how well it trained small proxy models, then simplified the winner by hand. The result is Lion, short for EvoLved Sign Momentum. It came out of the search, and nobody derived it from a theory first.</p>
 <p><b>What it changes.</b> Lion throws away $\cv{v}$ entirely. It blends the stored momentum with the fresh gradient and takes the elementwise sign. Every coordinate moves by exactly $\pm\eta$. That removes one of AdamW's two buffers.</p>
 <p>Lion also uses two different $\beta$s for two different jobs. The update direction uses a fast blend with $\beta_1=0.9$. The stored momentum is updated afterwards with a slower $\beta_2=0.99$, so it remembers further back.</p>
 <p><b>Tiny example.</b> Gradients $\cg{g}=(5.0,\;0.02,\;-0.3)$ with stored $\cm{m}=(4.0,\;-0.01,\;0.1)$. The blend is $c=0.9\cm{m}+0.1\cg{g}=(4.1,\;-0.007,\;0.06)$. The update is $\operatorname{sign}(c)=(+1,\;-1,\;+1)$. The tiny second coordinate moves just as far as the big first one. Its sign is set by the old momentum, not the current gradient.</p>
@@ -436,7 +436,7 @@ u_t&=\hat m_t/(\sqrt{\hat v_t}+\epsilon) &&\text{AdamW's proposed step}\\
 
 <!-- ================= STEP 9 ================= -->
 <h2 id="step-9">9. What independent benchmarks found</h2>
-<p>Three recent studies tuned many optimizers with the same budget and protocol. They disagree in places, and the disagreements are informative.</p>
+<p>Three recent studies tuned many optimizers with the same budget and protocol. They disagree in places, mostly because of differences in batch size, scale, tuning protocol and workload mix.</p>
 <div class="scroll"><table>
 <tr><th>Method</th><th>Extra state (buffers)</th><th>Own paper</th><th>Semenov et al.</th><th>Wen et al.</th><th>AlgoPerf 2026</th></tr>
 <tr><td class="o-adamw">AdamW</td><td>2</td><td>baseline</td><td>baseline</td><td>baseline</td><td>baseline family (NAdamW)</td></tr>
@@ -453,7 +453,7 @@ u_t&=\hat m_t/(\sqrt{\hat v_t}+\epsilon) &&\text{AdamW's proposed step}\\
 <p><b>Scale.</b> Wen et al. find speedups over AdamW shrink with model size, from about 1.4x at 0.1B to about 1.1x at 1.2B for the best matrix-based methods, and below 1.2x on average for scalar methods like these five. "No method achieves 2x step-wise acceleration claimed in previous literature."</p>
 <p><b>Tuning protocol.</b> Every optimizer's best weight decay, warmup and schedule differ. Semenov et al. found that weight decay of 0.5 or more can matter a lot for short runs, that warmup length is optimizer-dependent, and that codebase details such as the final learning rate and z-loss can reorder rankings (Takeaway 9).</p>
 <p><b>Workload mix.</b> AlgoPerf scores a single hyperparameter-free recipe across vision, speech, translation, graph and recommendation workloads. Methods that need workload-specific tuning, like Lion or canonical AdEMAMix, lose there even if they win a tuned LLM benchmark.</p>
-<p class="take">Takeaway. The honest summary of these five is "real but small gains over a carefully tuned AdamW in specific regimes", with AdEMAMix and MARS the strongest in LLM pretraining at small-to-medium scale.</p>
+<p class="take">Takeaway. A fair summary of these five is "real but small gains over a carefully tuned AdamW in specific regimes", with AdEMAMix and MARS the strongest in LLM pretraining at small-to-medium scale.</p>
 
 <!-- ================= CLOSING ================= -->
 <h2 id="summary">Summary of the chain</h2>
@@ -473,7 +473,7 @@ u_t&=\hat m_t/(\sqrt{\hat v_t}+\epsilon) &&\text{AdamW's proposed step}\\
 <li><b>Weak baselines inflate headline claims.</b> Each paper tunes its own method more carefully than AdamW. The 2x-style claims (AdEMAMix's 95% token efficiency, MARS's 28B versus 50B) did not reappear under independent tuning. Wen et al. say so directly.</li>
 <li><b>Small scale.</b> Independent LLM evidence stops around 1.2B parameters and short horizons by industry standards. Whether any gain survives at 10B to 100B plus is an open question, and the trend in Wen et al. points toward shrinking gains.</li>
 <li><b>Benchmark authorship.</b> One of the AdEMAMix authors also co-authored the Semenov benchmark where AdEMAMix wins. The protocol looks careful, but it is not fully independent.</li>
-<li><b>Hyperparameter cost is rarely counted.</b> AdEMAMix adds up to four knobs, Lion needs retuned learning rate and weight decay, ADOPT needs a smaller $\epsilon$. Benchmarks that tune everything hide the cost of finding those values, which is exactly what AlgoPerf's self-tuning track measures, and there these methods do poorly.</li>
+<li><b>Hyperparameter cost is rarely counted.</b> AdEMAMix adds up to four knobs, Lion needs retuned learning rate and weight decay, ADOPT needs a smaller $\epsilon$. Benchmarks that tune everything hide the cost of finding those values, which is what AlgoPerf's self-tuning track measures, and there these methods do poorly.</li>
 <li><b>Theory versus practice gaps.</b> MARS-approx, the version used in experiments, does not have the exact noise cancellation that motivates it. ADOPT's experiments use the unclipped version while the theory uses the clipped one. Cautious proves single-step guarantees only.</li>
 <li><b>How much to update your beliefs.</b> If you train LLMs with AdamW, these are worth a tuned A/B test in your own regime (MARS or AdEMAMix at large batch and long runs, Cautious as a near-free add-on). They are not a reason to expect large speedups.</li>
 </ul>
