@@ -161,7 +161,7 @@ select{font:inherit;padding:4px}
 
 <!-- STEP 2 -->
 <h2 id="step-2"><span class="stepno">2</span>Search over a distribution instead</h2>
-<p>Here is the trick that avoids differentiating the network at all. Instead of optimizing one network, optimize the parameters of a probability distribution over networks. The expected return of a random network drawn from that distribution is a smooth function of the distribution's parameters, even when each individual network is a jagged black box.</p>
+<p>To avoid differentiating the network at all, optimize the parameters of a probability distribution over networks instead of one network. The expected return of a random network drawn from that distribution is a smooth function of the distribution's parameters, even when each individual network is a jagged black box.</p>
 <p>This family of methods is called evolution strategies (ES). You sample a population of <span class="math">$N$</span> networks, run each one for an episode, and nudge the distribution toward the ones that did well. The only thing you ever need from the environment is a score per network.</p>
 
 <h3>A tiny example</h3>
@@ -181,11 +181,11 @@ select{font:inherit;padding:4px}
 
 <!-- STEP 3 -->
 <h2 id="step-3"><span class="stepno">3</span>Evolving Connectivity, the method SATR builds on</h2>
-<p>Evolving Connectivity (EC) is a NeurIPS 2023 paper from the same group (Wang, Sun, Cheng and Song). It applies the distribution trick to spiking networks with a twist. Synapse weights are fixed and every synapse is either present or absent. What gets learned is the probability <span class="math">$\rh_i$</span> that synapse <span class="math">$i$</span> exists.</p>
+<p>Evolving Connectivity (EC) is a NeurIPS 2023 paper from the same group (Wang, Sun, Cheng and Song). It applies the distribution trick to spiking networks. Synapse weights are fixed and every synapse is either present or absent. What gets learned is the probability <span class="math">$\rh_i$</span> that synapse <span class="math">$i$</span> exists.</p>
 <p>So the distribution is a product of independent coin flips, <span class="math">$p_{\rh}(\theta) = \prod_i \mathrm{Bern}(\theta_i;\rh_i)$</span>. The network in both papers has 256 neurons, half excitatory and half inhibitory, and about 193 thousand binary connections.</p>
 
 <h3>Two ingredients</h3>
-<p><b>Centered ranks.</b> Raw returns can be huge and heavy tailed. So the population's returns are replaced by their ranks, rescaled to run evenly from <span class="math">$-\tfrac12$</span> (worst) to <span class="math">$+\tfrac12$</span> (best). This trick comes from OpenAI-ES (Salimans et al., 2017). With returns 30, 900, 410, 50, 120 the ranks are 0, 4, 3, 1, 2, and the centered ranks are <span class="math">$-0.5,\ 0.5,\ 0.25,\ -0.25,\ 0$</span>.</p>
+<p><b>Centered ranks.</b> Raw returns can be huge and heavy tailed, so the population's returns are replaced by their ranks, rescaled to run evenly from <span class="math">$-\tfrac12$</span> (worst) to <span class="math">$+\tfrac12$</span> (best). This trick comes from OpenAI-ES (Salimans et al., 2017). With returns 30, 900, 410, 50, 120 the ranks are 0, 4, 3, 1, 2, and the centered ranks are <span class="math">$-0.5,\ 0.5,\ 0.25,\ -0.25,\ 0$</span>.</p>
 <p><b>A clean direction.</b> For one Bernoulli coordinate, the score simplifies a lot.</p>
 <div class="deriv">
 <div>$$\log p = \theta_i\log\rh_i + (1-\theta_i)\log(1-\rh_i)$$</div><div class="why">Log probability of one coin flip.</div>
@@ -197,7 +197,7 @@ select{font:inherit;padding:4px}
 <p>In words, each probability moves toward the on/off values used by high-ranked networks and away from those used by low-ranked ones. The EC code uses <span class="math">$\eta = 0.15$</span> and <span class="math">$\varepsilon = 10^{-3}$</span>, and SATR keeps both. Step 4 explains why that multiplication by <span class="math">$\rh(1-\rh)$</span> is the "natural" thing to do.</p>
 
 <h3>A worked generation</h3>
-<p>One synapse with <span class="math">$\rh = 0.5$</span> and four networks. The synapse values are 1, 0, 1, 0 and the centered ranks are <span class="math">$0.5, -0.5, 1/6, -1/6$</span>. Then <span class="math">$\uu = \frac14(0.5\cdot0.5 + (-0.5)(-0.5) + \tfrac16\cdot0.5 + (-\tfrac16)(-0.5)) = \frac14(0.25+0.25+0.083+0.083) = 0.167$</span>. With <span class="math">$\eta = 0.15$</span> the probability moves from 0.5 to 0.525.</p>
+<p>Take one synapse with <span class="math">$\rh = 0.5$</span> and four networks. The synapse values are 1, 0, 1, 0 and the centered ranks are <span class="math">$0.5, -0.5, 1/6, -1/6$</span>. Then <span class="math">$\uu = \frac14(0.5\cdot0.5 + (-0.5)(-0.5) + \tfrac16\cdot0.5 + (-\tfrac16)(-0.5)) = \frac14(0.25+0.25+0.083+0.083) = 0.167$</span>. With <span class="math">$\eta = 0.15$</span> the probability moves from 0.5 to 0.525.</p>
 <div class="take"><b>Takeaway</b><br>EC learns one on-probability per synapse and moves it along <span class="math">$\uu = \frac1N\sum_n\tilde R^{(n)}(\theta^{(n)}-\rh)$</span>, a rank-weighted average of how each network's wiring differs from the mean.</div>
 
 <!-- STEP 4 -->
@@ -344,7 +344,7 @@ select{font:inherit;padding:4px}
 </div>
 <div class="readout" id="ra-readout"></div>
 </div>
-<p>What the toy shows, honestly. At small <span class="math">$N$</span> and large <span class="math">$\eta$</span>, SATR beats EC, as the paper reports. But in this toy, EC with half the step size usually does about as well as SATR. And the fixed trust region with a well-chosen <span class="math">$\delta$</span> is competitive too, because nothing in this easy landscape punishes big steps. Under pure noise, the fixed trust region keeps spending its full budget <span class="math">$\delta$</span> every step, while EC and SATR spend amounts that fall like <span class="math">$1/N$</span>.</p>
+<p>At small <span class="math">$N$</span> and large <span class="math">$\eta$</span>, SATR beats EC in the toy, as the paper reports. But EC with half the step size usually does about as well as SATR here. And the fixed trust region with a well-chosen <span class="math">$\delta$</span> is competitive too, because nothing in this easy landscape punishes big steps. Under pure noise, the fixed trust region keeps spending its full budget <span class="math">$\delta$</span> every step, while EC and SATR spend amounts that fall like <span class="math">$1/N$</span>.</p>
 <p><span class="tag mine">my derivation</span> Under pure noise, EC's expected KL per step is about <span class="math">$\frac{\eta^2}{2}\sum_i\FF_i\cdot\frac{\rh_i(1-\rh_i)}{12N} = \frac{\eta^2 d}{24N}$</span>. The <span class="math">$\FF_i$</span> cancels against the shrinking noise in <span class="math">$\uu_i$</span>, so on average EC does not blow up near the boundary under noise. SATR's is <span class="math">$\frac{\eta^2}{24N}\sum_i\rh_i(1-\rh_i)$</span>, a quarter of EC's at <span class="math">$\rh=0.5$</span> and less as coordinates commit.</p>
 <div class="take"><b>Takeaway</b><br>In a toy, SATR's noise-proportional steps clearly beat the signal-blind fixed budget under pure noise, but much of its edge over EC looks like a smaller effective step size, which the paper does not control for.</div>
 
@@ -434,7 +434,7 @@ select{font:inherit;padding:4px}
 <li><b>Benchmarks.</b> Only Brax v1 locomotion. Long-horizon partial-observability tasks, where recurrence really matters, would test the RSNN pitch more directly.</li>
 <li><b>Energy.</b> The on-chip energy is an analytical estimate with assumed per-operation costs, not a hardware measurement, as the authors acknowledge.</li>
 </ul>
-<p>How much should this move you? It is good evidence that EC's update was too aggressive at small populations and that <span class="math">$\FF^{-1/2}$</span> scaling fixes it cheaply. It is weaker evidence that "signal-adaptive trust regions" as a general principle beat a well-tuned step size.</p>
+<p>Overall, this is good evidence that EC's update was too aggressive at small populations and that <span class="math">$\FF^{-1/2}$</span> scaling fixes it cheaply. It is weaker evidence that "signal-adaptive trust regions" as a general principle beat a well-tuned step size.</p>
 
 <h2>Questions to ask the authors</h2>
 <ol>
