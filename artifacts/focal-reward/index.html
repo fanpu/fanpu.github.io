@@ -190,7 +190,7 @@ $$\Phi_\tau(\Delta) = \begin{cases} 2\,\operatorname{sgn}(\Delta) & |\Delta| \ge
 <div class="pred" id="p1"><div class="q">Pause and predict. At the default 10% persona weight, where does answer F (first person, slightly less detail) rank among the 8 answers?</div>
 <div class="opts"><button data-a="0">First</button><button data-a="1">Middle</button><button data-a="2">Near the bottom</button></div><div class="fb"></div></div>
 
-<p>Two things go wrong here, and they are different. First, the easy criteria still have small differences (a 9 versus a 10). These differences are mostly judge noise, but there are three such criteria carrying 90% of the weight, so together they decide most matches. Second, the persona criterion has the most spread across answers and therefore the most real information, yet it can barely move the margin.</p>
+<p>Two different things go wrong here. First, the easy criteria still have small differences (a 9 versus a 10). These differences are mostly judge noise, but there are three such criteria carrying 90% of the weight, so together they decide most matches. Second, the persona criterion has the most spread across answers and therefore the most real information, yet it can barely move the margin.</p>
 <p>Raising the persona weight fixes this particular prompt. But the right weight depends on how saturated each criterion is for this prompt, at this point in training, for this policy. No fixed number can track that.</p>
 <p class="take">Takeaway. A fixed weighting keeps paying for criteria the policy has already mastered, and that drowns out the criteria that still separate good answers from bad ones.</p>
 
@@ -256,8 +256,8 @@ $$\tilde{\mathbf w} = (\mathbf 1 - \htmlClass{k-sat}{\mathbf P} + \epsilon)^{\ga
 
 <!-- ================= STEP 7 ================= -->
 <h2 id="sec7">7. What it does over training (toy)</h2>
-<p>Steps 3 and 6 looked at one group. The real question is what happens to learning. Here is a toy policy-gradient run you can watch. It is our toy, not the paper's experiment.</p>
-<p>The setup is simple. The "policy" meets each criterion $k$ independently with probability $p_k$, which is a sigmoid of a learnable logit. The judge gives 10 if the criterion is met and 0 if not, plus Gaussian judge noise with standard deviation $\sigma$, clipped to $[0,10]$. Each step samples 16 groups of 8 rollouts, computes the pairwise reward with either static uniform or focal weights, normalizes within each group, and takes a REINFORCE step. Several easy criteria start at 80 to 85% and one hard criterion starts at 10%.</p>
+<p>Steps 3 and 6 looked at one group. To see what happens to learning, here is a toy policy-gradient run you can watch. It is our toy, not the paper's experiment.</p>
+<p>The "policy" meets each criterion $k$ independently with probability $p_k$, which is a sigmoid of a learnable logit. The judge gives 10 if the criterion is met and 0 if not, plus Gaussian judge noise with standard deviation $\sigma$, clipped to $[0,10]$. Each step samples 16 groups of 8 rollouts, computes the pairwise reward with either static uniform or focal weights, normalizes within each group, and takes a REINFORCE step. Several easy criteria start at 80 to 85% and one hard criterion starts at 10%.</p>
 
 <div class="fig">
 <p class="try"><span class="toy">Toy</span><b>Try.</b> Compare how fast the <span class="c-hard">hard criterion</span> climbs under <span class="c-base">static</span> and <span class="c-foc">focal</span> weights. Add more easy criteria, and raise the judge noise. Also check what focal costs on the easy criteria.</p>
@@ -290,7 +290,7 @@ $$\Pr\big(L\,\mathbf a^\top \mathbf D \le 0\big) \le \exp\!\Big(-\tfrac12\,\Xi(\
 
 <h3>Theorem 2. The best weights are headroom-weighted</h3>
 <p>Which $\mathbf a$ maximizes $\Xi$? With isotropic noise, $\Sigma = \sigma^2 I$ (same noise on every criterion, no correlations), we get $\Xi(\mathbf a) = (\mathbf a^\top\boldsymbol\eta)^2 / (\sigma^2\|\mathbf a\|^2)$. By Cauchy-Schwarz, $(\mathbf a^\top\boldsymbol\eta)^2 \le \|\mathbf a\|^2\|\boldsymbol\eta\|^2$, with equality when $\mathbf a \propto \boldsymbol\eta$. So the best weights point along the signal itself.</p>
-<p>The key modeling assumption (A2 in the paper) is what $\boldsymbol\eta$ looks like. The paper assumes a criterion's useful edge is its base weight times a power of its headroom,</p>
+<p>The central modeling assumption (A2 in the paper) is what $\boldsymbol\eta$ looks like. The paper assumes a criterion's useful edge is its base weight times a power of its headroom,</p>
 $$\eta^{(k)} = c\; w^{(k)}_{\text{base}}\,\big(H^{(k)}\big)^{\gamma_0}, \qquad H^{(k)} = 1 - q^{(k)},$$
 <p>where $q^{(k)}$ is the true (unobserved) frontier saturation and $c$ is just a scale. Plugging in gives the optimal direction $a^{\star(k)} \propto w^{(k)}_{\text{base}}(H^{(k)})^{\gamma_0}$, which is Focal Reward's formula with $P$ standing in for $q$. The paper also computes how much SNR the static weights lose,</p>
 $$\Xi(\mathbf a^\star) - \Xi(\mathbf w_{\text{base}}) = \frac{c^2\|\mathbf w_{\text{base}}\|_2^2}{\sigma^2}\,\operatorname{Var}_\mu\!\big(H^{\gamma_0}\big), \qquad \mu^{(k)} = \frac{(w^{(k)}_{\text{base}})^2}{\|\mathbf w_{\text{base}}\|_2^2}.$$
@@ -304,7 +304,7 @@ $$\Xi(\mathbf a^\star) - \Xi(\mathbf w_{\text{base}}) = \frac{c^2\|\mathbf w_{\t
 <div class="read" id="f8read"></div>
 </div>
 
-<p>Two honest caveats. First, assumption A2 bakes headroom into the signal, so "headroom weighting is optimal" follows almost directly from what was assumed. The real content is the SNR framing and the gap formula, not proof that headroom is the right thing to track. Second, Proposition 2 in the paper shows that pairwise score differences alone cannot identify the absolute saturation. Adding a constant to every answer's score on a criterion changes $P$ without changing any margin. The authors say this openly and treat $P$ as an operational proxy.</p>
+<p>Two caveats. First, assumption A2 bakes headroom into the signal, so "headroom weighting is optimal" follows almost directly from what was assumed. The real content is the SNR framing and the gap formula, not proof that headroom is the right thing to track. Second, Proposition 2 in the paper shows that pairwise score differences alone cannot identify the absolute saturation. Adding a constant to every answer's score on a criterion changes $P$ without changing any margin. The authors say this openly and treat $P$ as an operational proxy.</p>
 <p class="takeaway take">Takeaway. Under a Gaussian-style noise model, the best weights maximize signal-to-noise, and if a criterion's signal scales with its headroom, the best weights are headroom-weighted, which is what Focal Reward approximates.</p>
 
 <!-- ================= STEP 9 ================= -->
