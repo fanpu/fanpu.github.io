@@ -166,7 +166,7 @@ $$\pc(x)=\frac{e^{-\Ec(x)/T}}{Z},\qquad Z=\int e^{-\Ec(x)/T}\,dx .$$
 
 <!-- ===================== STEP 2 ===================== -->
 <h2 id="sec2">2. The partition function and free energy</h2>
-<p>The normalizer $Z$ is called the <b>partition function</b>. It is the hard part. For a model with $N$ binary units, $Z$ is a sum over $2^N$ states. For images it is an integral over a space with a million dimensions. Almost every hard problem in probabilistic ML is secretly a problem about $Z$.</p>
+<p>The normalizer $Z$ is called the <b>partition function</b>. It is the hard part. For a model with $N$ binary units, $Z$ is a sum over $2^N$ states. For images it is an integral over a space with a million dimensions. Almost every hard problem in probabilistic ML comes down to a problem about $Z$.</p>
 <p>The <span class="cF">free energy</span> is the log of $Z$, rescaled. It is defined as $\Fc=-T\log Z$. If you know $\Fc$, you know the normalizer.</p>
 <p>The name comes from an identity that is worth deriving, because everything later reuses it. It says the free energy is an average energy minus temperature times entropy. Write $U=\mathbb{E}_{\pc}[\Ec]$ for the average energy and $\Hc(\pc)=-\mathbb{E}_{\pc}[\log \pc]$ for the entropy.</p>
 
@@ -186,7 +186,7 @@ $$\pc(x)=\frac{e^{-\Ec(x)/T}}{Z},\qquad Z=\int e^{-\Ec(x)/T}\,dx .$$
 <h2 id="sec3">3. Variational free energy</h2>
 <p>We cannot compute $\Fc$. But the identity $\Fc=U-T\Hc$ suggests a trick. Pick any simple distribution $\qc$ you can work with, such as a Gaussian, and evaluate the same formula with $\qc$ in place of $\pc$. That gives the <b>variational free energy</b>,</p>
 $$\Fc[\qc]=\mathbb{E}_{\qc}[\Ec]-T\,\Hc(\qc).$$
-<p>Both terms are easy, because you can sample from $\qc$ and you know its entropy. The key fact is that $\Fc[\qc]$ is never below the true $\Fc$, and the gap is a KL divergence.</p>
+<p>Both terms are easy, because you can sample from $\qc$ and you know its entropy. The useful fact is that $\Fc[\qc]$ is never below the true $\Fc$, and the gap is a KL divergence.</p>
 
 <div class="deriv">
 <div>$\Fc[\qc]-\Fc=\mathbb{E}_{\qc}[\Ec]+T\,\mathbb{E}_{\qc}[\log \qc]+T\log Z$</div><div class="why">write out both free energies and use $\Fc=-T\log Z$</div>
@@ -211,7 +211,7 @@ $$\Fc[\qc]=\mathbb{E}_{\qc}[\Ec]-T\,\Hc(\qc).$$
 <b>Pause and predict.</b> The default $\qc$ starts on the right well. Press Minimize. Where does it end up?
 <div class="opts"><button data-a="a">It slides over to the deeper left well</button><button data-a="b">It stays on the right well</button><button data-a="c">It widens to cover both wells</button></div>
 <div class="fb"></div><button class="skip">Just show me</button></div>
-<div class="reveal hidden"><p>It stays on the right well, at a gap of about $1.18$. Starting from the left (mean $-1$) it settles at a gap of about $0.45$, the better optimum. Covering both wells is worse than either, because a wide Gaussian puts a lot of mass on the high-energy barrier at $x=0$. This is the famous <b>mode-seeking</b> behavior of $\mathrm{KL}(\qc\|\pc)$, and the local optima are why variational inference is sensitive to initialization.</p></div></div>
+<div class="reveal hidden"><p>It stays on the right well, at a gap of about $1.18$. Starting from the left (mean $-1$) it settles at a gap of about $0.45$, the better optimum. Covering both wells is worse than either, because a wide Gaussian puts a lot of mass on the high-energy barrier at $x=0$. This is the well-known <b>mode-seeking</b> behavior of $\mathrm{KL}(\qc\|\pc)$, and the local optima are why variational inference is sensitive to initialization.</p></div></div>
 
 <p class="take">Takeaway. Plugging a simple $\qc$ into "energy minus temperature times entropy" gives an upper bound on the free energy whose gap is $T\,\mathrm{KL}(\qc\|\pc)$.</p>
 
@@ -300,7 +300,7 @@ $$\mathbb{E}\big[e^{-\Wc/T}\big]=e^{-\Delta\Fc/T}\qquad\text{equivalently}\qquad
 <div>$\phantom{\mathbb{E}_{\pc_0}\big[e^{-\Wc}\big]}=\frac{1}{Z_0}\int e^{-\Ec_1(x)}\,dx$</div><div class="why">the $e^{\pm\Ec_0}$ factors cancel</div>
 <div>$\phantom{\mathbb{E}_{\pc_0}\big[e^{-\Wc}\big]}=Z_1/Z_0=e^{-\Delta\Fc}$</div><div class="why">definition of $Z_1$ and of free energy</div>
 </div>
-<p>This is just importance sampling with proposal $\pc_0$ and weight $e^{-\Wc}$. The multi-stage proof is an induction, which I only sketch. Claim: after $k$ stages, if you weight each trajectory by $e^{-\Wc_{\le k}}$ (its work so far), the weighted ensemble equals $Z_{\lambda_k}/Z_0$ times the equilibrium $\pc_{\lambda_k}$. A knob turn multiplies the weight by $e^{-\Ec_{\lambda_k}}/e^{-\Ec_{\lambda_{k-1}}}$, which turns $e^{-\Ec_{\lambda_{k-1}}}$ into $e^{-\Ec_{\lambda_k}}$. The MCMC step leaves $\pc_{\lambda_k}$ unchanged. Note that the unweighted states are <i>not</i> at equilibrium after a fast protocol, only the weighted ones are. Neal (2001) writes the proof out as importance sampling on the space of whole paths.</p>
+<p>This is just importance sampling with proposal $\pc_0$ and weight $e^{-\Wc}$. The multi-stage proof is an induction, which I only sketch. The claim is that after $k$ stages, if you weight each trajectory by $e^{-\Wc_{\le k}}$ (its work so far), the weighted ensemble equals $Z_{\lambda_k}/Z_0$ times the equilibrium $\pc_{\lambda_k}$. A knob turn multiplies the weight by $e^{-\Ec_{\lambda_k}}/e^{-\Ec_{\lambda_{k-1}}}$, which turns $e^{-\Ec_{\lambda_{k-1}}}$ into $e^{-\Ec_{\lambda_k}}$. The MCMC step leaves $\pc_{\lambda_k}$ unchanged. The unweighted states are <i>not</i> at equilibrium after a fast protocol, only the weighted ones are. Neal (2001) writes the proof out as importance sampling on the space of whole paths.</p>
 <p>Neal's <b>annealed importance sampling</b> (AIS) is this exact algorithm, derived independently in statistics. Sohl-Dickstein et al. (2015), the paper that introduced diffusion models, says it directly. They call it the "Jarzynski equality (Jarzynski, 1997), known in machine learning as Annealed Importance Sampling (AIS) (Neal, 2001)", and their derivation of the model probability (their section 2.3) is described as "taking a cue from annealed importance sampling and the Jarzynski equality".</p>
 
 <div class="fig" id="f6">
@@ -324,7 +324,7 @@ $$\frac{P_F(\Wc)}{P_R(-\Wc)}=e^{(\Wc-\Delta\Fc)/T}.$$
 
 <!-- ===================== STEP 8 ===================== -->
 <h2 id="sec8">8. Diffusion models as a thermodynamic process</h2>
-<p>Now everything comes together. A diffusion model has a <b>forward process</b> $\qc$ that takes a data point $x_0$ and adds a little Gaussian noise at each of $K$ steps until $x_K$ is pure noise. Each step is</p>
+<p>This step uses everything above. A diffusion model has a <b>forward process</b> $\qc$ that takes a data point $x_0$ and adds a little Gaussian noise at each of $K$ steps until $x_K$ is pure noise. Each step is</p>
 $$x_k=\sqrt{1-\beta_k}\,x_{k-1}+\sqrt{\beta_k}\,\varepsilon_k,\qquad \varepsilon_k\sim\mathcal N(0,1),$$
 <p>where $\beta_k$ is a small noise level. In thermodynamic terms this is a system relaxing toward equilibrium. The equilibrium is $\mathcal N(0,1)$, a Boltzmann distribution with energy $x^2/2$, and the data distribution is the far-from-equilibrium starting point.</p>
 <p>The <b>generative model</b> $\pc$ runs a learned reverse chain. It starts from $x_K\sim\mathcal N(0,1)$ and steps backward with Gaussian kernels whose mean uses a learned <b>score</b> $s_\theta(x,k)\approx\nabla_x\log \qc_k(x)$, the gradient of the log density of the noisy data at step $k$.</p>
@@ -339,7 +339,7 @@ $$x_{k-1}=\frac{x_k+\beta_k\,s_\theta(x_k,k)}{\sqrt{1-\beta_k}}+\sqrt{\beta_k}\,
 </div>
 <p>The data entropy is a constant. So training a diffusion model by its ELBO is exactly minimizing $\mathbb{E}[\Sig]$ with $\Sig=\log\frac{\qc(x_{0:K})}{\pc(x_{0:K})}$, which is step 6's log-ratio with the learned chain playing the backward process. A perfect model is indistinguishable from the forward film played backwards.</p>
 <p>One honest caveat. In physics the backward process is the <i>same</i> dynamics with the protocol reversed. Here it is a different, trained dynamics started from the prior. So this $\mathbb{E}[\Sig]$ measures how far the model is from the exact time reversal of the noising process (plus a boundary term $\mathrm{KL}(\qc_K\|\mathcal N(0,1))$). It is not the heat dissipated by the noising process itself. The analogy is exact as math and loose as physics.</p>
-<p>And the generated samples can only be as bad as the paths. KL can only shrink when you throw information away (the data processing inequality), so keeping only $x_0$ gives</p>
+<p>The generated samples are also never worse than the paths. KL can only shrink when you throw information away (the data processing inequality), so keeping only $x_0$ gives</p>
 $$\mathrm{KL}\big(\qc(x_0)\,\|\,\pc(x_0)\big)\ \le\ \mathrm{KL}\big(\qc(x_{0:K})\,\|\,\pc(x_{0:K})\big)=\mathbb{E}[\Sig].$$
 
 <h3>Where the dissipation comes from</h3>
@@ -438,7 +438,7 @@ $$\frac{\beta_k^2\,\Delta s^2/(1-\beta_k)}{2\beta_k}=\frac{\beta_k}{2(1-\beta_k)
 <li><b>Statistical physics of diffusion models.</b> A separate line studies phase transitions during generation, such as when a sample "commits" to a class and when models memorize versus generalize (for example Biroli, Bonnaire, de Bortoli and Mézard 2024, and Ambrogioni 2023). It uses equilibrium statistical mechanics rather than stochastic thermodynamics.</li>
 <li><b>Entropy production of language models.</b> Sagawa (PRX Intelligence 2026) defines entropy production for autoregressive models such as transformers and measures it on GPT-2. It is a direct extension of step 6 beyond Markov chains.</li>
 <li><b>Sequential Monte Carlo.</b> SMC adds resampling to AIS, killing low-weight trajectories. It is now used for guided generation with diffusion models and LLMs (twisted SMC). It is the practical cure for the variance problem in step 7.</li>
-<li><b>Landauer's principle and thermodynamic computing.</b> Erasing a bit releases at least $k_B T\ln 2$ of heat in physical units. This is where information and physical energy really meet, and it motivates hardware that samples using physical noise.</li>
+<li><b>Landauer's principle and thermodynamic computing.</b> Erasing a bit releases at least $k_B T\ln 2$ of heat in physical units. This is where information and physical energy meet directly, and it motivates hardware that samples using physical noise.</li>
 </ul>
 
 <h2 id="dir">Research directions</h2>
