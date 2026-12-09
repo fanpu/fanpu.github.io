@@ -84,9 +84,9 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 <p class="small">NeurIPS 2026 tutorial explainer · Part 2 of 3 · <a href="/artifacts/neuroevolution-1/">Part 1</a> · <a href="/artifacts/neuroevolution-3/">Part 3</a></p>
 <h1>Neuroevolution, part 2. What happens when you evolve behavior, decisions and architectures?</h1>
 
-<p>Part 1 built the toolkit. Population search, ES, NEAT, indirect encodings, novelty and quality diversity. This part follows the middle hour of the tutorial, where the toolkit is pointed at real problems.</p>
+<p>Part 1 built the toolkit (population search, ES, NEAT, indirect encodings, novelty and quality diversity). This part follows the middle hour of the tutorial, where the toolkit is pointed at real problems.</p>
 
-<p>The puzzle running through it is this. If evolution only needs a score, what should produce that score when the real world is slow, dangerous or unavailable, and what should you do when the "world" is another evolving population? The tutorial's answers are explicit context, learned surrogate models, coevolution, and evolving the design of deep networks themselves.</p>
+<p>One question runs through this part. If evolution only needs a score, what should produce that score when the real world is slow, dangerous or unavailable, and what should you do when the "world" is another evolving population? The tutorial's answers are explicit context, learned surrogate models, coevolution, and evolving the design of deep networks themselves.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -144,14 +144,14 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 </table></div>
 <p>That table is a single illustrative setting (flap −7, gravity 0.58, forward 8.75, drag 0.58). The paper's broader evidence is histograms over about 30,000 test episodes, where CS generalizes much better than C or S, plus the same pattern on LunarLander and the CARLA driving simulator. It also shows that inside CS, the module outputs shift very little in new contexts, which the slides read as "CS makes new tasks look familiar".</p>
 
-<div class="box"><b>Related idea on the outline, multimodal behavior.</b> Some tasks need different behaviors at different times, like Ms. Pac-Man fleeing ghosts and then hunting them after a power pill. Schrum and Miikkulainen evolved networks with several output modules plus "preference neurons" that pick which module acts, and evolution discovered when to switch. It is the same theme. Give the network structure that separates "what situation" from "what to do".</div>
+<div class="box"><b>Related idea on the outline, multimodal behavior.</b> Some tasks need different behaviors at different times, like Ms. Pac-Man fleeing ghosts and then hunting them after a power pill. Schrum and Miikkulainen evolved networks with several output modules plus "preference neurons" that pick which module acts, and evolution discovered when to switch. The theme is the same, giving the network structure that separates "what situation" from "what to do".</div>
 
 <p class="take">Takeaway. Separating a learned summary of the situation from the reactive skill helped evolved controllers keep working far outside their training range.</p>
 
 <!-- ============ STEP 2 ============ -->
 <h2 id="sec2">2. Two objectives at once. Pareto fronts <span class="tag t-bg">background</span></h2>
 
-<p>Almost every application in this part has two goals that pull against each other. Fewer COVID cases versus fewer restrictions, less carbon versus less land changed, safety versus speed. Adding them with a fixed weight hides the trade-off, so these systems keep the objectives separate.</p>
+<p>Almost every application in this part has two goals that pull against each other, such as fewer COVID cases versus fewer restrictions, less carbon versus less land changed, or safety versus speed. Adding them with a fixed weight hides the trade-off, so these systems keep the objectives separate.</p>
 
 <p>Solution $A$ <b>dominates</b> solution $B$ if $A$ is at least as good on every objective and strictly better on one. The <b>Pareto front</b> is the set of solutions nobody dominates. Each point on it is a different reasonable compromise, and a human picks one.</p>
 
@@ -202,7 +202,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 <p>The authors are clear that this is a proof of concept. Stringency is only a stand-in for economic cost, deaths are not modeled, data reporting differs across countries, and uncertainty is poor for low-NPI scenarios where data is sparse. Every evaluation is against the predictor, never a real counterfactual.</p>
 
 <h3>Starting from human expertise</h3>
-<p>The XPRIZE Foundation ran a public Pandemic Response Challenge, and teams submitted their own prescriptors. Meyerson et al. (NeurIPS 2024, "RHEA") took 169 of them from 102 teams in 23 countries, distilled each into a neural network by behavioral cloning (supervised training to imitate its input-output pairs), and used them to seed ESP's initial population (169 of 200 slots). Evolution improved the distilled starting points, which led to better Pareto fronts than evolution from random networks or the human models alone. The usual caveat applies. All of this is scored by the same surrogate predictor.</p>
+<p>The XPRIZE Foundation ran a public Pandemic Response Challenge, and teams submitted their own prescriptors. Meyerson et al. (NeurIPS 2024, "RHEA") took 169 of them from 102 teams in 23 countries, distilled each into a neural network by behavioral cloning (supervised training to imitate its input-output pairs), and used them to seed ESP's initial population (169 of 200 slots). Evolution improved the distilled starting points, which led to better Pareto fronts than evolution from random networks or the human models alone. As with the COVID work, all of this is scored by the same surrogate predictor.</p>
 
 <h3>Land use and climate</h3>
 <p>Young et al. (Environmental Data Science, 2025) used the same recipe to decide which land-use changes, such as converting cropland to forest, to make in each grid cell. A neural predictor stands in for BLUE, a slow bookkeeping model that estimates carbon emissions from land-use change, and the prescriptor trades off carbon emissions against how much land changes. On their global test set, evolved prescriptors reached a hypervolume (the area of objective space the front dominates, higher is better) of 0.616 versus 0.566 and 0.512 for two hand-designed heuristics.</p>
@@ -231,7 +231,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 
 <p>Whether coevolution produces a real arms race depends on the game. Predator-prey has many ways to get better that build on each other. Rock-paper-scissors has none. The same issue shows up in self-play RL, which is why systems like AlphaStar trained against a league of past and diverse opponents.</p>
 
-<p class="take">Takeaway. Coevolution can build an open-ended curriculum through arms races, but only when the game rewards cumulative improvement, otherwise it cycles.</p>
+<p class="take">Takeaway. Coevolution can build an open-ended curriculum through arms races, but only when the game rewards cumulative improvement. Otherwise it cycles.</p>
 
 <!-- ============ STEP 6 ============ -->
 <h2 id="sec6">6. Evolving deep network architectures <span class="tag t-tut">tutorial</span></h2>
@@ -300,7 +300,7 @@ $$\mathcal L_{\text{Baikal}}=-\frac1n\sum_{i}\Big(\log y_i-\frac{x_i}{y_i}\Big),
 
 <h2 id="crit">A critical read</h2>
 <ul>
-<li><b>Surrogate evaluation.</b> The decision-making results are all measured with the same kind of model the policies were optimized against. That is unavoidable for pandemics, but it means the reported fronts are upper bounds on real performance. Independent validation (other predictors, held-out regions, real outcomes where possible) is the key missing piece.</li>
+<li><b>Surrogate evaluation.</b> The decision-making results are all measured with the same kind of model the policies were optimized against. That is unavoidable for pandemics, but it means the reported fronts are upper bounds on real performance. Independent validation (other predictors, held-out regions, real outcomes where possible) is the main missing piece.</li>
 <li><b>Baselines in NAS.</b> The CoDeepNEAT and AmoebaNet numbers are from 2017 to 2019. Later work showed that well-tuned random search and simple local search are strong NAS baselines, and much of the gain came from the search space design rather than the search algorithm.</li>
 <li><b>Single examples.</b> The FlappyBall table is one hand-picked setting. The paper's histograms are the real evidence, and they are qualitative.</li>
 <li><b>Human comparison for age estimation.</b> The 2.19 years versus 3 to 4 years comparison is not on the same images. It is suggestive, not a head-to-head result.</li>
