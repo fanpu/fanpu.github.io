@@ -184,7 +184,7 @@ $$x_U(x_t,\sigma)=c\,UU^\top x_t,\qquad c=\tfrac{1}{1+\sigma^2},\qquad U^\top U=
 <div class="ctl"><label>subspace dim $r$ <input type="range" id="rPca" min="1" max="8" value="4"><b id="rPcaV"></b></label><label>noise <select id="zPca"><option value="0">0</option><option value="0.01" selected>0.01</option><option value="0.05">0.05</option><option value="0.2">0.2</option></select></label><button id="xPca">Reset</button></div>
 </div>
 
-<p class="take">Takeaway. For a single low-rank Gaussian, training the matched diffusion model is literally PCA, so it needs samples on the order of the subspace dimension.</p>
+<p class="take">Takeaway. For a single low-rank Gaussian, training the matched diffusion model is exactly PCA, so it needs samples on the order of the subspace dimension.</p>
 
 <!-- ============ STEP 5 ============ -->
 <h2 id="sec5">5. Many subspaces. Training is subspace clustering <span class="tag">paper</span> <span class="tag">tutorial</span></h2>
@@ -193,7 +193,7 @@ $$x_U(x_t,\sigma)=c\,UU^\top x_t,\qquad c=\tfrac{1}{1+\sigma^2},\qquad U^\top U=
 
 <p><b>Theorem 3 of the same paper.</b> With hard-max weights, training is equivalent to</p>
 $$\max_{U_1,\dots,U_K}\ \frac1N\sum_{k=1}^K\sum_{i\in C_k}\|U_k^\top x^{(i)}\|^2,$$
-<p>where $C_k$ is the set of training points whose projection onto $U_k$ is largest. That is <b>subspace clustering</b>, the $K$-subspaces version of $K$-means. Theorem 4 shows the subspaces are recovered when each cluster has enough samples. The stated condition grows linearly in $r$, times a polynomial in $K$ (a $K^6$ factor) and $\log N$. So the cost is linear in the subspace dimension and polynomial, not exponential, overall. That is the theoretical counterpart of the empirical collapse in Step 3, with one big gap. The theory predicts recovery with tens of samples per subspace for these IDs, while real image models need about $10^4$. The constant is unexplained, probably because images are curved and real networks are not the matched architecture.</p>
+<p>where $C_k$ is the set of training points whose projection onto $U_k$ is largest. That is <b>subspace clustering</b>, the $K$-subspaces version of $K$-means. Theorem 4 shows the subspaces are recovered when each cluster has enough samples. The stated condition grows linearly in $r$, times a polynomial in $K$ (a $K^6$ factor) and $\log N$. So the cost is linear in the subspace dimension and polynomial, not exponential, overall. This is the theoretical counterpart of the empirical collapse in Step 3, with one big gap. The theory predicts recovery with tens of samples per subspace for these IDs, while real image models need about $10^4$. The constant is unexplained, probably because images are curved and real networks are not the matched architecture.</p>
 
 <p><b>Does this toy model say anything about real networks?</b> The slides show three pieces of evidence, all as figures.</p>
 <ul>
@@ -209,7 +209,7 @@ $$\max_{U_1,\dots,U_K}\ \frac1N\sum_{k=1}^K\sum_{i\in C_k}\|U_k^\top x^{(i)}\|^2
 
 <p>Steps 4 and 5 hand the network the right form. A general network could instead represent the empirical denoiser of Step 2 and memorize. So what stops it? Lecture III's answer is <b>capacity</b>.</p>
 
-<p>Zhang, Li, Li, Shi, Wu, Tao and Qu (arXiv 2512.20963, listed on the slides as ICLR 2026) study a two-layer ReLU denoiser $x_\theta(x_t)=W_2\,\mathrm{ReLU}(W_1^\top x_t)$, trained at a single noise level. As summarized on the slides, when training samples are well separated:</p>
+<p>Zhang, Li, Li, Shi, Wu, Tao and Qu (arXiv 2512.20963, listed on the slides as ICLR 2026) study a two-layer ReLU denoiser $x_\theta(x_t)=W_2\,\mathrm{ReLU}(W_1^\top x_t)$, trained at a single noise level. The slides summarize the result for well-separated training samples.</p>
 <ul>
 <li>With <b>more hidden units than samples</b>, the optimal weights store the training samples themselves as columns (scaled). That network is the empirical denoiser and memorizes.</li>
 <li>With <b>fewer hidden units than samples</b>, the optimal weights capture statistics of groups of samples (local means and covariances), not individual samples. That network generalizes.</li>
