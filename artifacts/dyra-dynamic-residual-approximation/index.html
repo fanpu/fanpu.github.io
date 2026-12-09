@@ -104,7 +104,7 @@ img{max-width:100%;border-radius:8px}
 <dt>Authors</dt><dd>Daewon Chae, Hyunwon Chung, Changwoo Lee, Hun-Seok Kim (University of Michigan, Qualcomm AI Research)</dd>
 <dt>Venue</dt><dd>NeurIPS 2026, poster S1303</dd>
 <dt>Links</dt><dd><a href="https://arxiv.org/abs/2610.02882">arXiv 2610.02882</a> · <a href="https://neurips.cc/virtual/2026/poster/156062">NeurIPS page</a> · <a href="https://github.com/daewon88/DyRA">code repo</a> (only a README when I checked on 9 Dec 2026)</dd>
-<dt>Main claim</dt><dd>Add a rank-$r$ correction to a structured layer, fitted to the output residual of the current input with one round of alternating least squares, and you get a better accuracy for the same compute than spending that compute on a bigger structured matrix.</dd>
+<dt>Main claim</dt><dd>Add a rank-$r$ correction to a structured layer, fitted to the output residual of the current input with one round of alternating least squares, and you get better accuracy for the same compute than spending that compute on a bigger structured matrix.</dd>
 </dl></div>
 
 <h3>Roadmap</h3>
@@ -389,7 +389,7 @@ $$\X W \;\approx\; \X\,\big[\,U_{1:k}\Sigma_{1:k}\ \ \big|\ \ A\,\big]\begin{bma
 <!-- ============ 9 ============ -->
 <h2 id="sec9">9. FLOPs are not seconds</h2>
 <p>Counting multiplications assumes every multiplication costs the same time. On a GPU that is false. One big dense product runs as a single highly tuned routine. DyRA replaces it with several smaller products, an $r\times r$ linear solve per sample, and an addition. Each extra step reads and writes memory, and small sequential steps use the GPU poorly. A method can win on FLOPs and lose on the clock.</p>
-<p>The authors therefore write their own GPU code in <b>Triton</b>, OpenAI's Python-embedded language for writing GPU kernels (not NVIDIA's Triton inference server) (a kernel is one compiled GPU routine). The paper describes two choices.</p>
+<p>The authors therefore write their own GPU kernels (a kernel is one compiled GPU routine) in <b>Triton</b>, OpenAI's Python-embedded language for writing them. This is not NVIDIA's Triton inference server. The paper describes two choices.</p>
 <ul>
 <li><b>Fusion.</b> The correction $\Lf\Rf$ is not written out to GPU memory as its own matrix. It is computed and added to the base output inside one kernel. For linear layers the base projection, bias and correction are fused.</li>
 <li><b>The $r\times r$ solve.</b> For small $r$ they use a Cholesky solver written in Triton. For larger $r$ they say Cholesky becomes too sequential and they switch to a Newton-Schulz iterative solver, a method that approximates a matrix inverse using only matrix products.</li>
@@ -450,10 +450,10 @@ $$\X W \;\approx\; \X\,\big[\,U_{1:k}\Sigma_{1:k}\ \ \big|\ \ A\,\big]\begin{bma
 <ul>
 <li><b>Randomized SVD</b> (Halko, Martinsson, Tropp, 2011). To approximate a matrix $E$, multiply it by a thin test matrix $\Omega$, take the span of $E\Omega$, and project $E$ onto that span. DyRA has this shape (for $\lambda = 0$), with $E = \X\Wr$ and a fixed $\Omega = \Rf^{(0)\top}$ built from the weights in place of a random one. Because $\Omega$ is not random and there is no oversampling, the probabilistic guarantees do not carry over directly, but the deterministic error bound and the oversampling and power-iteration refinements are natural things to try. The paper does not cite it in the text I read.</li>
 <li><b>Activation-aware compression.</b> These methods target $\lVert \X W - \X\Wh\rVert$ averaged over calibration data. ASVD (2023) rescales input channels, SVD-LLM (ICLR 2025) whitens with the input covariance, and DRONE (NeurIPS 2021) solves the data-aware low-rank problem in closed form. This fixes the average input. DyRA fixes each specific input. They are two answers to the same observation from step 3.</li>
-<li><b>Approximate matrix multiplication by sampling</b> (Drineas, Kannan, Mahoney, 2006). Estimate a product $AB$ by sampling a few columns of $A$ and matching rows of $B$. An older, randomized route to cheaper products with guarantees.</li>
+<li><b>Approximate matrix multiplication by sampling</b> (Drineas, Kannan, Mahoney, 2006). Estimate a product $AB$ by sampling a few columns of $A$ and matching rows of $B$. It is an older, randomized route to cheaper products with guarantees.</li>
 <li><b>Input-adaptive inference.</b> Early exiting, token pruning and token merging (ToMe) also spend compute depending on the input, but they shrink $n$ instead of changing the weight. They would combine with DyRA in a non-obvious way, since fewer tokens raises the $r/n$ overhead.</li>
 <li><b>Why FLOPs mislead on GPUs.</b> Runtime depends on memory traffic and how well work fills the hardware, not only on arithmetic. This is why structured matrices with good FLOP counts have a mixed record in practice, and why the BLAST points in the latency plot sit near 1x.</li>
-<li><b>Subspace iteration and the power method.</b> The classical numerical linear algebra view of why ALS converges, sketched in step 5. Convergence per round scales like $(\sigma_{r+1}/\sigma_r)^2$.</li>
+<li><b>Subspace iteration and the power method.</b> This is the classical numerical linear algebra view of why ALS converges, sketched in step 5. Convergence per round scales like $(\sigma_{r+1}/\sigma_r)^2$.</li>
 </ul>
 
 <h2 id="dir">Research directions</h2>
