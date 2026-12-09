@@ -171,9 +171,9 @@ button.right{background:#e7f4ea;border-color:var(--ok)}button.wrong{background:#
 </details>
 
 <h2 id="sec1">1. Why the final score hides the cooperation</h2>
-<p>Start from something you know. A single LLM agent runs a loop. It reads an observation, thinks, calls a tool, and reads the result. An LLM multi-agent system runs several such loops in one shared world, and usually lets the agents send each other text.</p>
+<p>A single LLM agent runs a loop. It reads an observation, thinks, calls a tool, and reads the result. An LLM multi-agent system runs several such loops in one shared world, and usually lets the agents send each other text.</p>
 <p>The standard way to evaluate such a team is to check the outcome. Did the code pass the unit tests, was the block delivered, how many points were scored. Frameworks such as AutoGen and MetaGPT (libraries that script which agent speaks when and in what role) are judged this way.</p>
-<p>Here is the problem in a tiny example. A task needs two agents next to a coal deposit, both holding a pickaxe, both swinging in the same step. Consider three failed episodes.</p>
+<p>A tiny example shows the problem. Suppose a task needs two agents next to a coal deposit, both holding a pickaxe, both swinging in the same step. Consider three failed episodes.</p>
 <div class="scroll"><table>
 <tr><th>Episode</th><th>What happened</th><th class="n">Score</th></tr>
 <tr><td>A</td><td>Both agents arrived and swung together, but neither had a pickaxe.</td><td class="n">0</td></tr>
@@ -181,17 +181,17 @@ button.right{background:#e7f4ea;border-color:var(--ok)}button.wrong{background:#
 <tr><td>C</td><td>Both had pickaxes and a good plan, but they exchanged messages until the time budget ran out.</td><td class="n">0</td></tr>
 </table></div>
 <p>All three score zero, yet each needs a different fix. Episode A is a missing prerequisite. Episode B is bad timing. Episode C is too much overhead. An evaluation that separates them needs two things. It needs a record of what each agent was doing at each moment, and a statement of what the task required.</p>
-<p>Those are the three verbs in the paper's title. <b>Defining</b> gives the vocabulary for both. <b>Observing</b> turns the vocabulary into logged metrics. <b>Repairing</b> uses the vocabulary to intervene before a failure.</p>
+<p>The three verbs in the paper's title cover these needs. <b>Defining</b> gives the vocabulary for both the record and the requirements. <b>Observing</b> turns the vocabulary into logged metrics. <b>Repairing</b> uses the vocabulary to intervene before a failure.</p>
 <p class="take">Takeaway. Outcome metrics collapse different cooperation failures into one number, so COOP² logs the process and the task's requirements instead.</p>
 
 <h2 id="sec2">2. Two layers and two clocks</h2>
-<p>An LLM agent does two very different kinds of things. It thinks and talks, which costs seconds of model inference and changes nothing in the world. And it acts, which changes the world. The paper calls these the <span class="c-cog">cognitive layer</span> and the <span class="c-env">primitive layer</span>.</p>
+<p>An LLM agent does two different kinds of things. It thinks and talks, which costs seconds of model inference and changes nothing in the world. And it acts, which changes the world. The paper calls these the <span class="c-cog">cognitive layer</span> and the <span class="c-env">primitive layer</span>.</p>
 <p>Each layer gets its own clock. The <span class="c-env">environment clock</span> $t$ is an integer. It ticks once every time the world advances by one step, with all agents acting together. The <span class="c-cog">cognitive clock</span> $\hat t$ is ordinary elapsed time, and it runs while agents reason and send messages. Between two environment ticks, any amount of cognitive time can pass.</p>
 <p>A small example. Suppose environment step 0 starts at cognitive time 0 s, step 1 at 4.1 s, step 2 at 4.2 s, and step 3 at 9.0 s. The agents thought for about four seconds before the first step, almost not at all before the second, and nearly five seconds before the third. A message sent at $\hat t = 6.5$ s belongs to environment step 2, because step 2 started at 4.2 s and step 3 has not started yet.</p>
 <p>The paper writes this lookup as a function $\kappa$ that maps a cognitive time to an environment step.</p>
 $$\kappa(\hat t)=\max\{\,t\in\mathbb T \;:\; \hat t_t\le \hat t\,\},\qquad \mathcal I_t=[\hat t_t,\ \hat t_{t+1})$$
 <p>Here $\hat t_t$ is the cognitive time at which environment step $t$ begins. $\mathcal I_t$ is the cognitive interval that belongs to step $t$. In the example $\mathcal I_2=[4.2,\,9.0)$ and $\kappa(6.5)=2$. (The paper's Eq. 2 writes the condition as $t\le\hat t$. I have spelled out the comparison of times that it stands for.)</p>
-<p>Why bother? Because every later metric is a count of cognitive events (plans, messages, interruptions) attached to the environment step they happened in. Without $\kappa$ you could not say "the message that caused the replan arrived during step 14".</p>
+<p>The lookup matters because every later metric is a count of cognitive events (plans, messages, interruptions) attached to the environment step they happened in. Without $\kappa$ you could not say "the message that caused the replan arrived during step 14".</p>
 <p>The clocks also explain the budget. An episode ends when the environment clock reaches a step limit $T$ or the cognitive clock reaches a time limit $\hat T$, whichever comes first. The arXiv text does not state the values. The released code defaults to 200 steps and 120 seconds.</p>
 <p class="take">Takeaway. Thinking and acting run on separate clocks, and $\kappa$ pins every cognitive event to the environment step it belongs to.</p>
 
@@ -199,7 +199,7 @@ $$\kappa(\hat t)=\max\{\,t\in\mathbb T \;:\; \hat t_t\le \hat t\,\},\qquad \math
 <p>Agents do not emit primitive actions one by one. They emit <b>tool calls</b>, which are higher-level commands. A tool call such as <code>move(right, 3)</code> unfolds into three primitive actions over three environment steps. A call such as <code>navigate(iron, 2)</code> (walk to iron deposit number 2) unfolds into however many steps the path takes, and the agent does not know that number in advance.</p>
 <p>The paper calls this unfolding <b>grounding</b>. A tool call $\hat a_i(\theta_i)$ issued at step $t$ becomes a sequence of primitive actions that ends at some later step $t'$.</p>
 $$\hat a_i(\theta_i)\ \longmapsto\ \{a_{i,\tau}\}_{\tau=t}^{t'},\qquad t'\ge t$$
-<p>The end point $t'$ is random from the agent's point of view. Another agent may block the path, or the resource may be gone on arrival. This is exactly why timing is hard. Two agents that both say "go to the iron and collect" will not arrive in the same step unless their paths happen to be equally long or the early one deliberately waits.</p>
+<p>The end point $t'$ is random from the agent's point of view. Another agent may block the path, or the resource may be gone on arrival. This is why timing is hard. Two agents that both say "go to the iron and collect" will not arrive in the same step unless their paths happen to be equally long or the early one deliberately waits.</p>
 <p>A <b>plan</b> $\hat\pi_i$ is a short task description followed by an ordered list of tool calls. The poster's example is</p>
 <div class="plan">Spec: "get wood"<br>1. move(right, 3)<br>2. collect(tree#3)</div>
 <p>As steps pass, finished tool calls are popped off the front. A plan stays active until its list is empty, it fails, or a message makes the agent revise it.</p>
@@ -213,7 +213,7 @@ $$\hat a_i(\theta_i)\ \longmapsto\ \{a_{i,\tau}\}_{\tau=t}^{t'},\qquad t'\ge t$$
 <li><span class="stg W">W</span> <b>Waiting.</b> The agent has committed a plan and is waiting for the others to commit theirs.</li>
 <li><span class="stg I">I</span> <b>Interrupted.</b> A message arrived while the agent was waiting or executing, and it must deal with it.</li>
 </ul>
-<p>The rule that couples the clocks is simple. <b>The environment takes a step only when every agent has an active plan.</b> As soon as any agent's plan runs out, or any agent receives a message, control returns to the cognitive layer and the environment clock stops.</p>
+<p>One rule couples the two clocks. <b>The environment takes a step only when every agent has an active plan.</b> As soon as any agent's plan runs out, or any agent receives a message, control returns to the cognitive layer and the environment clock stops.</p>
 <p>The stages are introduced through three cases of growing complexity.</p>
 <ul>
 <li><b>One agent.</b> It alternates R and X. Think, act, think, act.</li>
@@ -221,7 +221,7 @@ $$\hat a_i(\theta_i)\ \longmapsto\ \{a_{i,\tau}\}_{\tau=t}^{t'},\qquad t'\ge t$$
 <li><b>Several agents with messages.</b> Now I appears. A message pulls its receiver out of W or X into I. While in I, the receiver makes an LLM call to decide whether to resume its plan or make a new one. Then it returns to W.</li>
 </ul>
 <p>The paper's name for this whole loop is the multi-agent environment interaction loop. A <b>COOP² trace</b> is the log of every agent's stage over cognitive time, plus plans and messages, aligned to environment steps by $\kappa$.</p>
-<p>Notice what W and I measure. W is time an agent is ready and blocked by a teammate. I is the cost a message imposes on its receiver. Neither exists for a single agent. They are the visible price of being in a team.</p>
+<p>Notice what W and I measure. W is time an agent is ready and blocked by a teammate. I is the cost a message imposes on its receiver. Neither exists for a single agent, so together they show the price of being in a team.</p>
 <p class="take">Takeaway. R, X, W and I turn "the agents coordinated" into a timeline, where waiting and interruptions show up as measurable costs.</p>
 
 <h2 id="sec5">5. Three ways to wire the talking, and what talking costs</h2>
@@ -231,7 +231,7 @@ $$\hat a_i(\theta_i)\ \longmapsto\ \{a_{i,\tau}\}_{\tau=t}^{t'},\qquad t'\ge t$$
 <li><b>Centralized.</b> One agent is the leader. The leader sends a planning request to all followers, waits for their replies, and then plans. Followers reply and form their own plans.</li>
 <li><b>Broadcast Chain.</b> Agents speak in a fixed order. Each one reads everything earlier speakers said, then broadcasts to all later speakers before committing its plan. The arXiv text calls this "Chain".</li>
 </ul>
-<p>Section 4 gives a way to predict the cost of each before running any LLM. Every message costs LLM time to write and puts its receivers into I. And the episode has a fixed cognitive time budget. So more talking should mean fewer environment steps.</p>
+<p>The stages from section 4 let you predict the cost of each structure before running any LLM. Every message costs LLM time to write and puts its receivers into I, and the episode has a fixed cognitive time budget. So more talking should mean fewer environment steps.</p>
 
 <div><div class="pred" id="p1"><div class="q">Pause and predict. Three agents, 120 seconds of thinking budget. Which structure completes the fewest environment steps?</div>
 <div class="opts"><button>Individual</button><button>Centralized</button><button>Broadcast Chain</button></div><div class="fb"></div></div></div>
@@ -253,7 +253,7 @@ $$\hat a_i(\theta_i)\ \longmapsto\ \{a_{i,\tau}\}_{\tau=t}^{t'},\qquad t'\ge t$$
 <p class="src">My toy model of the loop, not the paper's experiment. Every LLM call takes a random time around the slider value. Plans last a random number of steps around the slider value. Agents think in parallel except where the structure forces an order. An environment step costs 0.1 s. Budget is 120 s or 200 steps. The timeline shows the first 40 s of one run. The readout averages 30 runs. The two presets are back-of-envelope values I derived from Table 2 for 3-agent Individual runs (GPT-5.4 at about 3.2 s per plan and 5.6 steps per plan, GPT-5.4-mini at about 1.5 s and 2.7 steps).</p>
 </div>
 
-<p>Under my assumptions, the toy reproduces the ordering of the paper's Steps column (Individual most, Chain fewest) from the loop rules alone. It says nothing about score, because it has no notion of whether a plan is any good. That gap is the whole question. Talking is only worth it if the plans it produces are enough better to pay for the steps it burns.</p>
+<p>Under my assumptions, the toy reproduces the ordering of the paper's Steps column (Individual most, Chain fewest) from the loop rules alone. It says nothing about score, because it has no notion of whether a plan is any good. Talking is only worth it if the plans it produces are enough better to pay for the steps it burns, and the toy cannot measure that.</p>
 
 <h3>The overhead metrics</h3>
 <p>The paper logs four process costs per episode. Each is a count over the trace.</p>
@@ -268,7 +268,7 @@ $$\hat a_i(\theta_i)\ \longmapsto\ \{a_{i,\tau}\}_{\tau=t}^{t'},\qquad t'\ge t$$
 <p class="take">Takeaway. Under a shared time budget every message is paid for in environment steps, and the trace metrics make that price explicit.</p>
 
 <h2 id="sec6">6. Cooperative requirements</h2>
-<p>So far we can see what agents do. To judge whether it was cooperation, we need to know what the task demanded. The paper's move is to make tasks carry explicit, checkable <b>cooperative requirements</b>. A task makes progress only when its requirements hold.</p>
+<p>So far we can see what agents do. To judge whether it was cooperation, we need to know what the task demanded. The paper makes tasks carry explicit, checkable <b>cooperative requirements</b>. A task makes progress only when its requirements hold.</p>
 <p>There are four types. Each task uses the ones that apply.</p>
 <div class="scroll"><table>
 <tr><th>Type</th><th>Symbol</th><th>Question it asks</th><th>Example</th></tr>
@@ -280,7 +280,7 @@ $$\hat a_i(\theta_i)\ \longmapsto\ \{a_{i,\tau}\}_{\tau=t}^{t'},\qquad t'\ge t$$
 <p>Formally, each task $g$ has a requirement set $C_g\subseteq\{\Delta t,\Delta\ell,n,d\}$. For each requirement $c$ in it, the paper defines the probability that the requirement holds at step $t$, given the task's state $x_{g,t}$ and the capabilities $Z_{g,t}$ of the agents working on it. $C^{c}_{g,t}$ below denotes the event that requirement $c$ holds.</p>
 $$p^{c}_{g,t}=\Pr\!\big(C^{c}_{g,t}\ \big|\ x_{g,t},\,Z_{g,t}\big),\qquad x_{g,t+1}\sim\Pr\!\big(\cdot\ \big|\ x_{g,t},\{p^{c}_{g,t}\}_{c}\big)$$
 <p>Read the second expression as "the task advances with a chance that depends on how well its requirements are met". In both testbeds the requirements are hard gates. If all hold, the task completes. If any fails, nothing happens. So in practice these probabilities are 0 or 1 once the agents' positions, tools and actions are known.</p>
-<p>One thing to keep straight. The poster lists four types, but the results tables report three violation columns (spatial, temporal, dependency). Participation does not get its own column. It enters as the required headcount, which the paper writes $p(g)$ for a specific task. That number is the denominator of the other three, as the next section shows.</p>
+<p>The poster lists four types, but the results tables report three violation columns (spatial, temporal, dependency). Participation does not get its own column. It enters as the required headcount, which the paper writes $p(g)$ for a specific task. That number is the denominator of the other three, as the next section shows.</p>
 <p class="take">Takeaway. A task is cooperative when its progress is gated by explicit who, with-what, where and when conditions that a logger can check.</p>
 
 <h2 id="sec7">7. Scoring an attempt</h2>
