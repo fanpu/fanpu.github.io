@@ -12,6 +12,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Why flow matching stays stable near a data manifold
+  url: /artifacts/flow-matching-velocity-regularity/
+  thumb: /assets/img/artifacts/flow-matching-velocity-regularity.webp
+  date: 2026-12-09
+  blurb: Error bounds for flow matching blow up when data hug a low-dimensional surface, because the velocity field looks extremely steep there. This poster shows the steepness is only of order 1/σ near the data, and that the steep part squeezes points onto the surface instead of pushing them apart. Every plot is an exact computation on a noisy circle. (NeurIPS 2026)
+
 - title: Reusing stale rollouts with self-normalized importance sampling
   url: /artifacts/snib-self-normalized-importance-sampling/
   thumb: /assets/img/artifacts/snib-self-normalized-importance-sampling.webp
