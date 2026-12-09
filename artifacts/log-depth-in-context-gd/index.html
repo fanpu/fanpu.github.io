@@ -85,9 +85,9 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <p class="small">NeurIPS 2026 poster explainer</p>
 <h1>How many layers does it take to run <i>k</i> steps of gradient descent in context?</h1>
 
-<p>A popular story about in-context learning says a transformer can do gradient descent inside its forward pass, one layer per step. If that were the whole story, running 1000 steps would need 1000 layers. This poster proves that unnormalized linear attention needs only about $\log k$ layers to output the exact result of $k$ steps, and that it can't do with fewer.</p>
+<p>A popular story about in-context learning says a transformer can do gradient descent inside its forward pass, one layer per step. If that were the whole story, running 1000 steps would need 1000 layers. This poster proves that unnormalized linear attention needs only about $\log k$ layers to output the exact result of $k$ steps, and that fewer layers cannot do it.</p>
 
-<p>The proof is a clean piece of reasoning you can carry to other problems. The lower bound counts polynomial degree, and the upper bound uses repeated squaring, the same trick behind fast exponentiation.</p>
+<p>Both halves of the proof carry over to other problems. The lower bound counts polynomial degree, and the upper bound uses repeated squaring, the same trick behind fast exponentiation.</p>
 
 <div class="box">
 <dl>
@@ -218,7 +218,7 @@ $$x_q^\top w_1=\frac{\eta}{N}\sum_{j}\big(x_q^\top x_j\big)\,y_j .$$
 <div>$(W_Qz_i)^\top(W_Kz_j)\,W_Vz_j$ has degree $\le 3\cD$</div><div class="why">times one more</div>
 <div>sum over $j$, over heads, plus residual $\Rightarrow \le 3\cD$</div><div class="why">adding never raises degree</div>
 </div>
-<p>Apply this $L$ times starting from degree 1 and the output has degree at most $3^L$ in the inputs. To get a statement about curvature, restrict to the scalar family of Step 3, where every input is an affine function of one number $\cs$. Substituting can only lower the degree, so the output is a polynomial of degree at most $3^L$ in $\cs$. Width, the number of heads and the context length never show up. That's why the bound holds for any of them.</p>
+<p>Apply this $L$ times starting from degree 1 and the output has degree at most $3^L$ in the inputs. To get a statement about curvature, restrict to the scalar family of Step 3, where every input is an affine function of one number $\cs$. Substituting can only lower the degree, so the output is a polynomial of degree at most $3^L$ in $\cs$. Width, the number of heads and the context length never show up, so the bound holds for any of them.</p>
 
 <div class="pred" id="p1">
 <b>Pause and predict.</b> A 3-layer network starts from inputs of degree 1. What's the highest degree it can reach?
@@ -356,7 +356,7 @@ $$3^L\ \ge\ k\quad\Longrightarrow\quad L\ \ge\ \lceil \log_3 k\rceil .$$
 <!-- ================= STEP 10 ================= -->
 <h2 id="s10">10. The evidence</h2>
 
-<p>The experiments train networks rather than plugging in the construction. That tests whether gradient training finds shallow solutions. All numbers below are from the poster photo.</p>
+<p>The experiments train networks instead of plugging in the construction, so they test whether gradient training finds shallow solutions. All numbers below are from the poster photo.</p>
 
 <h3>Table 2. Minimum depth vs. number of steps</h3>
 <p>The task is to predict the $k$-step endpoint at curvatures not seen in training. "Minimum depth" is the fewest layers that get median test NMSE (squared error divided by the target's variance) below $10^{-5}$ over 5 seeds. The poster heading mentions 8 layers for the 128-step endpoint.</p>
@@ -384,13 +384,13 @@ $$3^L\ \ge\ k\quad\Longrightarrow\quad L\ \ge\ \lceil \log_3 k\rceil .$$
 <p>Three things stand out. Trained linear attention grows roughly like $\log k$, in line with the theory, though at $k=64$ and $k=128$ it uses more layers than the exact lower bound (6 vs. 4, and 8 vs. 5). That's still no more than my doubling construction needs (7 and 8). At $k=32$ it uses 3 layers, below the exact bound of 4, which only works because $10^{-5}$ is an approximation target (Step 5). And the unnormalized exponential and ReLU kernels sit outside the theorem, since they aren't polynomial, and they need only 2 or 3 layers.</p>
 
 <h3>Figure 3. Input covariance and depth</h3>
-<p>The task is 16-dimensional regression with 64 demonstrations, and the target is NMSE below 0.01. The covariance families are diagonal, a randomly rotated diagonal, low-rank plus diagonal ($D+uu^\top$), dense Wishart (a random sample covariance), and a power-law spectrum. Reading the plots off the photo (approximate values):</p>
+<p>The task is 16-dimensional regression with 64 demonstrations, and the target is NMSE below 0.01. The covariance families are diagonal, a randomly rotated diagonal, low-rank plus diagonal ($D+uu^\top$), dense Wishart (a random sample covariance), and a power-law spectrum. I read the values below off the plots in the photo, so they are approximate.</p>
 <ul>
 <li>At $\kappa=100$, NMSE drops with depth for every family, bottoming out near 8 layers and getting slightly worse at 12.</li>
 <li>The critical depth for low-rank plus diagonal rises from about 4 to 8 layers as $\kappa$ grows. The poster says this family needs twice the diagonal family's depth at $\kappa=100$.</li>
 <li>Diagonal and rotated-diagonal need the same depth at each $\kappa$. That makes sense, because GD's behaviour depends only on the eigenvalues, and a rotation doesn't change those.</li>
 </ul>
-<p>Step 5 suggests why low-rank plus diagonal is hardest. With one large spike $uu^\top$, the step size $\eta=1/\lambda_{\max}$ is set by the spike, so every other direction sits at $\cs\approx1/\kappa$, deep in the slow, not-yet-converged region. A power-law spectrum spreads its eigenvalues out, so fewer directions are that slow. Same $\kappa$, different spectrum, different depth. The poster itself doesn't give this explanation.</p>
+<p>Step 5 suggests why low-rank plus diagonal is hardest. With one large spike $uu^\top$, the step size $\eta=1/\lambda_{\max}$ is set by the spike, so every other direction sits at $\cs\approx1/\kappa$, deep in the slow, not-yet-converged region. A power-law spectrum spreads its eigenvalues out, so fewer directions are that slow. Two families with the same $\kappa$ can therefore need different depths. The poster itself doesn't give this explanation.</p>
 <p class="take">Takeaway. Trained depth grows slowly with $k$ and with $\kappa$, as the theory predicts, but trained networks are not the exact construction, and non-polynomial attention escapes the bound.</p>
 
 <!-- ================= CLOSING ================= -->

@@ -129,11 +129,11 @@ $$\mathbb{E}_{\gr{g},\,x_{1:k+1}}\Big[\frac{1}{k+1}\sum_{i=0}^{k}\big(M_\theta(P
 <!-- STEP 2 -->
 <h2 id="step-2">2. Least squares, the yardstick that never breaks</h2>
 <p>A polynomial of degree $n$ has $n+1$ coefficients. Give it $n+1$ points with distinct $x$ values and exactly one polynomial of degree at most $n$ passes through them. So the prompt <b>identifies</b> $\gr{g}$, and least squares recovers it exactly with zero error.</p>
-<p>A tiny example. For a line through $(0.1, 0.2)$ and $(0.3, 0.6)$, the slope is $(0.6-0.2)/(0.3-0.1) = 2$ and the intercept is $0$. Multiply every label by $100$ and the slope becomes $200$. The fit does not care how big the numbers are or where the points came from.</p>
+<p>As an example, for a line through $(0.1, 0.2)$ and $(0.3, 0.6)$, the slope is $(0.6-0.2)/(0.3-0.1) = 2$ and the intercept is $0$. Multiply every label by $100$ and the slope becomes $200$. The fit does not care how big the numbers are or where the points came from.</p>
 <p>That property is what "running a learning algorithm" should buy you. The procedure is the same for every prompt, so its accuracy does not depend on the training distribution.</p>
 
 <div class="fig" id="fig-ls">
-<div class="try">Try this. Raise the number of points to $n+1$ (2 for a line, 3 for a quadratic) and the teal fit snaps onto the blue curve. Then crank the coefficient scale $\sigma$ to 20. The fit stays exact, only the axis numbers change.</div>
+<div class="try">Try this. Raise the number of points to $n+1$ (2 for a line, 3 for a quadratic) and the teal fit snaps onto the blue curve. Then crank the coefficient scale $\sigma$ to 20. The fit stays exact and only the axis numbers change.</div>
 <canvas id="cv-ls" aria-label="Least squares fit to an in-context prompt"></canvas>
 <div class="legend"><span class="gr">true $g$</span><span class="ls">least squares on the prompt</span></div>
 <div class="ctl">
@@ -165,7 +165,7 @@ $$\mathbb{E}_{\gr{g},\,x_{1:k+1}}\Big[\frac{1}{k+1}\sum_{i=0}^{k}\big(M_\theta(P
 <p>Several papers (for example Han et al. 2025) argue that trained transformers behave like kernel methods. So the authors also compare against two of them. Both predict at a query by weighting the context labels by how close each context input is.</p>
 <p><b>Nadaraya–Watson</b> is a weighted average. With an RBF (Gaussian) kernel $K(x, x_i) = \exp(-(x-x_i)^2 / 2h^2)$ and bandwidth $h$, it predicts $\sum_i w_i y_i$ with $w_i = K(x,x_i)/\sum_j K(x,x_j)$. A tiny example. Context $(0, 1)$ and $(1, 3)$, query $x = 0.25$, $h = 0.5$. The raw weights are $e^{-0.125} = 0.88$ and $e^{-1.125} = 0.32$, normalized to $0.73$ and $0.27$. The prediction is $0.73 \cdot 1 + 0.27 \cdot 3 = 1.54$, while the true line $2x + 1$ gives $1.5$.</p>
 <p><b>Kernel ridge regression</b> solves a regularized least squares problem in the feature space of a kernel. With a polynomial kernel $(1 + x x')^2$ it can represent any quadratic, so on lines it is essentially exact. With an RBF kernel it fits smooth bumps.</p>
-<p>Here is the property that matters later. Both methods are <b>linear in the labels</b>. Double every $y_i$ and the prediction doubles. So if you draw coefficients from $\mathcal{U}(-\sigma, \sigma)$ instead of $\mathcal{U}(-1,1)$, every label, every prediction and every error scales by $\sigma$. The squared error scales by exactly $\sigma^2$, and error divided by label size stays constant.</p>
+<p>Both methods have a property that matters later. They are <b>linear in the labels</b>. Double every $y_i$ and the prediction doubles. So if you draw coefficients from $\mathcal{U}(-\sigma, \sigma)$ instead of $\mathcal{U}(-1,1)$, every label, every prediction and every error scales by $\sigma$. The squared error scales by exactly $\sigma^2$, and error divided by label size stays constant.</p>
 <div class="formal"><div class="lab">FORMAL</div>
 <p>A linear smoother predicts $\hat{y}(x) = \sum_i w_i(x; x_{1:p})\, y_i$ with weights that depend only on inputs. Write $\mathrm{MSE}(\sigma)$ for the expected squared error when coefficients are $\sigma$ times a $\mathcal{U}(-1,1)$ draw. Then</p>
 $$\begin{aligned}
@@ -432,7 +432,7 @@ $$a_p = \sum_{\alpha_h \gt 0}\zeta_h + \sum_{\alpha_h = 0}\frac{\zeta_h}{p+1}, \
 <li><b>Scale of the evidence.</b> Small models (about 9.5M parameters), scalar or 10-dimensional synthetic inputs. In LLMs inputs are tokens with bounded embeddings, so "numbers growing" does not directly correspond to anything. The transfer to real ICL is an argument, not a measurement.</li>
 <li><b>Known in part.</b> Garg et al. (2022) already reported that their model was "not as robust when scaling the prompt inputs", and Zhang, Frei and Bartlett (2024) proved trained linear attention breaks under covariate shift. The contribution here is the systematic polynomial study, the clean $\mathrm{ICL}_1$ versus $\mathrm{ICL}_2$ framing, and the two architectural diagnoses.</li>
 </ul>
-<p>How much should this move you? Strongly against reading in-distribution ICL accuracy as evidence of an algorithm. Moderately toward "standard transformers lack label-scale equivariance, and training does not supply it." Weakly on the specific claim that normalization and attention concentration are the causes, because ablating each one alone did not help.</p>
+<p>This paper should move you strongly against reading in-distribution ICL accuracy as evidence of an algorithm. It should move you moderately toward "standard transformers lack label-scale equivariance, and training does not supply it." It should move you only weakly on the specific claim that normalization and attention concentration are the causes, because ablating each one alone did not help.</p>
 
 <h2 id="questions">Questions to ask the authors</h2>
 <ol class="road">
@@ -446,7 +446,7 @@ $$a_p = \sum_{\alpha_h \gt 0}\zeta_h + \sum_{\alpha_h = 0}\frac{\zeta_h}{p+1}, \
 <h2 id="misconceptions">Common misconceptions</h2>
 <ul class="tight">
 <li><b>"Matching least squares in distribution means the model implements least squares."</b> A predictor can agree with an algorithm on the training distribution and be a different function everywhere else. Bayes-optimal prediction under the training prior looks exactly like this.</li>
-<li><b>"The constructions that show attention can do gradient descent mean trained models do it."</b> Existence of weights is not what training finds. This paper's Appendix I rebuilds a one-step gradient-descent construction for linear attention, and trained linear attention still fails at $\sigma = 10$.</li>
+<li><b>"The constructions that show attention can do gradient descent mean trained models do it."</b> That suitable weights exist does not mean training finds them. This paper's Appendix I rebuilds a one-step gradient-descent construction for linear attention, and trained linear attention still fails at $\sigma = 10$.</li>
 <li><b>"Every LayerNorm bounds the output."</b> Only the final one does. Norms inside blocks are bypassed by the residual stream.</li>
 <li><b>"Kernel methods generalize out of distribution."</b> They do not extrapolate either. RBF kernel ridge decays to 0 far from data. They only look good under coefficient shift because they are linear in the labels.</li>
 </ul>

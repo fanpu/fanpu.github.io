@@ -89,8 +89,8 @@ ul.tight li{margin:.35em 0}
 <p class="sub">An explainer for a NeurIPS 2026 poster</p>
 <h1>ToPA, or how to get a full-rank weight update out of a few thousand numbers</h1>
 
-<p>Fine-tuning a whole LLM changes every weight. LoRA saves memory by only allowing low-rank changes, and that is a real restriction. The authors measure that full fine-tuning of LLaMA-2-7B produces updates of rank about 3758, while LoRA's updates have rank 16 to 64.</p>
-<p>This paper asks whether some other cheap structure can give dense, high-rank updates at LoRA's parameter budget. Their answer is a short chain of structured matrices called block-wise Toeplitz matrices. To judge it you need four ideas you may not have yet. They are matrix rank as a budget, multiplicative adapters, Toeplitz matrices, and the surprising fact that every matrix is a product of Toeplitz matrices.</p>
+<p>Fine-tuning a whole LLM changes every weight. LoRA saves memory by allowing only low-rank changes, which is a real restriction. The authors measure that full fine-tuning of LLaMA-2-7B produces updates of rank about 3758, while LoRA's updates have rank 16 to 64.</p>
+<p>This paper asks whether some other cheap structure can give dense, high-rank updates at LoRA's parameter budget. The authors' answer is a short chain of structured matrices called block-wise Toeplitz matrices. To judge it you need four ideas you may not have yet. They are matrix rank as a budget, multiplicative adapters, Toeplitz matrices, and the surprising fact that every matrix is a product of Toeplitz matrices.</p>
 
 <div class="box glance">
 <p><b>Paper at a glance</b></p>
@@ -130,7 +130,7 @@ ul.tight li{margin:.35em 0}
 <!-- STEP 2 -->
 <h2 id="step-2-lora">2. LoRA and its rank ceiling</h2>
 <p>LoRA (Hu et al., 2021) freezes $W_0$ and learns $\textcolor{c2410c}{\Delta W = BA}$ with $B \in \mathbb{R}^{m\times r}$ and $A \in \mathbb{R}^{r \times n}$. It starts with $B=0$ so the model is unchanged at step zero. It trains $r(m+n)$ numbers per matrix, and the update can never have rank above $r$.</p>
-<p>For LLaMA-2-7B with adapters on the query and value projections of all 32 layers and $r=32$, that is $32 \cdot (4096+4096) \cdot 2 \cdot 32 \approx 16.8$M parameters. This matches the paper's LoRA row exactly, which is how I infer their adapters sit on the query and value projections.</p>
+<p>If LLaMA-2-7B gets adapters on the query and value projections of all 32 layers with $r=32$, the count is $32 \cdot (4096+4096) \cdot 2 \cdot 32 \approx 16.8$M parameters. That matches the paper's LoRA row exactly, which is why I infer this placement.</p>
 
 <div class="predict" id="pp1">
 <p class="q">Pause and predict. The authors fine-tune all weights of LLaMA-2-7B on math and measure the rank of the update to a $4096 \times 4096$ query or value matrix. Roughly what rank do they find?</p>
@@ -139,7 +139,7 @@ ul.tight li{margin:.35em 0}
 <div class="fb hidden"></div>
 </div>
 
-<p>Many full-rank directions may carry little energy, so a high rank on its own does not prove that low-rank LoRA is missing anything important. Biderman et al. (2024) reached a similar conclusion that full fine-tuning updates have 10 to 100 times the rank of typical LoRA configurations, and that LoRA's restriction also limits forgetting.</p>
+<p>Many full-rank directions may carry little energy, so a high rank on its own does not prove that low-rank LoRA is missing anything important. Biderman et al. (2024) found the same pattern, with full fine-tuning updates at 10 to 100 times the rank of typical LoRA configurations. They also found that LoRA's restriction limits forgetting.</p>
 <p class="sub"><span class="tag">Empirical</span>Rank figures from the paper, Sec. 2.2 and Fig. 2(a). The rank threshold used is not stated in the main text.</p>
 <div class="take"><b>Takeaway</b><br>LoRA buys cheapness by capping the rank of the update at $r$, while full fine-tuning updates are close to full rank.</div>
 
@@ -185,7 +185,7 @@ $$T = \begin{bmatrix} t_0 & t_{-1} & t_{-2} \\ t_1 & t_0 & t_{-1} \\ t_2 & t_1 &
 <!-- STEP 5 -->
 <h2 id="step-5-products">5. Every matrix is a product of Toeplitz matrices</h2>
 <p>One Toeplitz matrix is far too rigid to represent an arbitrary weight update. Products of several are much richer. Ye and Lim (2016) proved that almost every $n\times n$ matrix is a product of $\lfloor n/2\rfloor + 1$ Toeplitz matrices, and every $n\times n$ matrix is a product of at most $2n+5$ of them.</p>
-<p>The generic number makes sense from counting. A product of $t$ Toeplitz matrices has $t(2n-1)$ free numbers, and to reach all of $\mathbb{R}^{n\times n}$ you need at least $n^2$. That forces $t \ge n^2/(2n-1)$, which is a bit more than $n/2$. The hard part of the theorem is that this count is enough.</p>
+<p>Counting parameters explains the generic number. A product of $t$ Toeplitz matrices has $t(2n-1)$ free numbers, and to reach all of $\mathbb{R}^{n\times n}$ you need at least $n^2$. That forces $t \ge n^2/(2n-1)$, which is a bit more than $n/2$. The hard part of the theorem is that this count is enough.</p>
 
 <div class="predict" id="pp2">
 <p class="q">Pause and predict. Below we try to fit a random $4\times4$ matrix (16 numbers) with a product of 2 plain Toeplitz matrices (14 numbers). What happens?</p>
@@ -207,7 +207,7 @@ $$T = \begin{bmatrix} t_0 & t_{-1} & t_{-2} \\ t_1 & t_0 & t_{-1} \\ t_2 & t_1 &
 <p class="cap">Real computation. Adam on $\|\prod_i T_i - A\|_F / \|A\|_F$ for a random Gaussian $A$, 3000 steps, factors initialised at $I$ plus noise. Toy scale, not the paper's experiment.</p>
 </div>
 <p>Formally (Ye and Lim, 2016, cited as Theorem 3.1 in the paper), for $A \in \mathbb{C}^{n\times n}$ there are Toeplitz $T_1,\dots,T_{2n+5}$ with $A = T_1 \cdots T_{2n+5}$, and for $A$ outside a measure-zero set, $\lfloor n/2\rfloor+1$ factors suffice.</p>
-<p><b>Where this breaks.</b> Existence of a factorization is not the same as gradient descent finding it. In this toy with $n=6$, plain chains of length 4 often stall well above zero error even though 44 parameters exceed 36. Representability is the easy half.</p>
+<p><b>Where this breaks.</b> A factorization can exist without gradient descent finding it. In this toy with $n=6$, plain chains of length 4 often stall well above zero error even though 44 parameters exceed 36. Representability is the easy half.</p>
 <div class="take"><b>Takeaway</b><br>Products of about $n/2$ Toeplitz matrices can represent any matrix, so a Toeplitz chain is a fully expressive adapter in principle.</div>
 
 <!-- STEP 6 -->
@@ -301,7 +301,7 @@ $$W = W_0\Big(\prod_{i=1}^{t} T^i_{\text{blk}} + I\Big), \qquad \textcolor{0f766
 <!-- STEP 9 -->
 <h2 id="step-9-theory">9. The expressiveness theorems, read carefully</h2>
 <p>Theorem 4.3 claims a separation. There exist adapted weights that ToPA realizes with $O(n)$ parameters, while LoRA needs $O(n^2)$ and OFT/BOFT need at least $O(n\log n)$.</p>
-<p>Here is the logic. Take $W_0$ of full column rank and let the target be $W = W_0 R$ where $R$ is itself a ToPA adapter with constant $t$ and $p$. ToPA hits it exactly with $t\,p(2n-p) = O(n)$ numbers. The update $W_0(R - I)$ is full rank, so LoRA needs $r = n$, which costs $r(m+n) = O(n^2)$ numbers.</p>
+<p>The argument takes $W_0$ of full column rank and sets the target to $W = W_0 R$ where $R$ is itself a ToPA adapter with constant $t$ and $p$. ToPA hits it exactly with $t\,p(2n-p) = O(n)$ numbers. The update $W_0(R - I)$ is full rank, so LoRA needs $r = n$, which costs $r(m+n) = O(n^2)$ numbers.</p>
 <p>The class of hard targets is defined as "things ToPA can express". Any adapter family wins on its own outputs. The theorem is a valid statement, but it says little about whether real fine-tuning targets resemble ToPA outputs. In the appendix, the OFT argument gives $O(n^2)$ while the theorem statement says $O(n \log n)$, and the density step is stated loosely ("one can verify").</p>
 
 <div class="fig" id="f-budget">
@@ -315,7 +315,7 @@ $$W = W_0\Big(\prod_{i=1}^{t} T^i_{\text{blk}} + I\Big), \qquad \textcolor{0f766
 <div class="scroll"><table id="bg-tab"></table></div>
 <p class="cap">Exact formulas for one $n\times n$ matrix with $n = 4096$. The defaults reproduce the paper's LLaMA-2-7B settings ($r=32$ versus $p=16$, $t=2$).</p>
 </div>
-<p>The right mental model is that the family of reachable ToPA updates is a smooth surface of dimension $t\,p(2n-p)$ inside the $n^2$-dimensional space of all updates. LoRA's surface has dimension about $r(m+n)$. The two have similar size, and they are shaped differently. LoRA's surface contains every low-rank update. ToPA's contains a thin slice of full-rank ones. Neither contains most updates.</p>
+<p>Picture the family of reachable ToPA updates as a smooth surface of dimension $t\,p(2n-p)$ inside the $n^2$-dimensional space of all updates. LoRA's surface has dimension about $r(m+n)$. The two surfaces have similar dimension but different shapes. LoRA's surface contains every low-rank update. ToPA's contains a thin slice of full-rank ones. Neither contains most updates.</p>
 <div class="take"><b>Takeaway</b><br>ToPA and LoRA reach different thin slices of update space at the same budget, and only experiments can tell which slice fits real fine-tuning better.</div>
 
 <!-- STEP 10 -->
@@ -330,7 +330,7 @@ $$W = W_0\Big(\prod_{i=1}^{t} T^i_{\text{blk}} + I\Big), \qquad \textcolor{0f766
 <p class="cap" id="ev-cap"></p>
 </div>
 
-<p>The cost per step is higher than LoRA's but lower than OFT and BOFT. On Qwen3-4B (Table 6), a step takes 1.8 s for ToPA against 1.1 s for LoRA, 2.8 s for OFT and 3.5 s for BOFT. Peak memory is 15.9 GB against 13.2, 16.4 and 19.8 GB. On LLaMA-2-7B (Table 7) BOFT runs out of memory without gradient checkpointing.</p>
+<p>The cost per step is higher than LoRA's but lower than OFT's and BOFT's. On Qwen3-4B (Table 6), a step takes 1.8 s for ToPA against 1.1 s for LoRA, 2.8 s for OFT and 3.5 s for BOFT. Peak memory is 15.9 GB against 13.2, 16.4 and 19.8 GB. On LLaMA-2-7B (Table 7) BOFT runs out of memory without gradient checkpointing.</p>
 <p>The ablation on the identity residual (F.1) shows a small effect. On LLaMA-3-8B, removing it gives GSM8K 74.3 against 74.7, and HumanEval 51.0 against 51.8.</p>
 <p class="sub"><span class="tag">Empirical</span>All numbers from the paper's Tables 1, 2, 5, 6, 7 and Appendix F.1 and F.3. Only the F.3 math and code results report three seeds with standard deviations.</p>
 <div class="take"><b>Takeaway</b><br>ToPA wins consistently at matched budgets, usually by 1 to 4 points over LoRA and often by under a point over the strongest baseline.</div>
@@ -383,7 +383,7 @@ $$W = W_0\Big(\prod_{i=1}^{t} T^i_{\text{blk}} + I\Big), \qquad \textcolor{0f766
 <li><b>LoRA Learns Less and Forgets Less</b> (Biderman et al., 2024). Full fine-tuning updates have 10 to 100 times the rank of typical LoRA, and LoRA forgets less of the base model. High rank may cost you forgetting.</li>
 <li><b>Structured matrices in deep learning.</b> Circulant, Toeplitz, butterfly and Monarch matrices (Dao et al., 2022) are all cheap dense matrices with fast multiplication. Circulant is Toeplitz that wraps around, and its eigenvectors are the Fourier basis. C³A (2024) uses circular convolution for PEFT and FourierFT (Gao et al., 2024) learns a few Fourier coefficients of $\Delta W$.</li>
 <li><b>Other high-rank PEFT.</b> MoRA uses a square matrix with compression and decompression maps. HiRA uses a Hadamard product $W_0 \odot (BA)$, which can be high rank because the rank of a Hadamard product can reach the product of ranks. KronA uses Kronecker products.</li>
-<li><b>Deep linear network dynamics.</b> Products of matrices trained by gradient descent have implicit biases toward low rank (Arora et al., 2019). A trained ToPA chain is a short deep linear network, so its learned update may be lower effective rank than the random-parameter theory suggests.</li>
+<li><b>Deep linear network dynamics.</b> Products of matrices trained by gradient descent have implicit biases toward low rank (Arora et al., 2019). A trained ToPA chain is a short deep linear network, so its learned update may have lower effective rank than the random-parameter theory suggests.</li>
 </ul>
 
 <h2 id="directions">Research directions</h2>

@@ -223,7 +223,7 @@ nav.toc{font-size:15px;display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0}
 $$\prog = \mathrm{Compiler}(\spec), \qquad \hat y = \mathrm{Interpreter}(\prog, x) \approx f(x).$$
 <p>The program has two parts (Eq. 2). One is discrete text, the other is continuous weights.</p>
 $$\prog = \left(\prog_{\text{discrete}},\ \prog_{\text{continuous}}\right)$$
-<p>The discrete part is a <b>pseudo-program</b>, which is the spec rewritten as a "Task:" paragraph followed by three to six example input and output pairs. An untrained, off-the-shelf Qwen3-4B-Instruct writes it, called the <b>pseudo compiler</b>. Because it is never trained, no gradient has to pass through text. The continuous part is a LoRA adapter, which step 3 explains, written by a second, trained copy of Qwen3-4B called the <b>LoRA compiler</b>. When this page says "the compiler" it means the LoRA compiler.</p>
+<p>The discrete part is a <b>pseudo-program</b>, which is the spec rewritten as a "Task:" paragraph followed by three to six example input and output pairs. An untrained, off-the-shelf Qwen3-4B-Instruct, called the <b>pseudo compiler</b>, writes it. Because it is never trained, no gradient has to pass through text. The continuous part is a LoRA adapter (explained in step 3). A second, trained copy of Qwen3-4B, called the <b>LoRA compiler</b>, writes it. When this page says "the compiler" it means the LoRA compiler.</p>
 <p class="take">Takeaway. PAW moves the big model's work to a one-time compile step, so the per-input cost is only a small frozen model plus a file.</p>
 </section>
 
@@ -323,7 +323,7 @@ print(n, round(n / 2**20, 1), round(n * 4.5 / 8 / 1e6, 1))  # Q4_0 stores 4.5 bi
 <p>A 40M-number LoRA is too big for a network to output directly. PAW makes it small by building every LoRA as a weighted sum of $N = 64$ learned <b>basis matrices</b> that all programs share. The compiler only has to choose the weights of the sum, called <b>mixing coefficients</b> $\coef{\alpha}$.</p>
 <p>In the toy, the bases were 2D vectors. With $N = 1$ every program lies on one line, $w_0 + \coef{\alpha}\, b_1$, and only some directions are reachable. With $N = 2$ the bases span the plane, so every function can be reached.</p>
 <p class="try"><b>Try this.</b> Scroll up to the toy, press "Generated, N = 1", and compare its accuracy curve with N = 2. With seed 1, one basis gets about 75% on average, near perfect around 0° and 180° and poor elsewhere.</p>
-<p>Why not higher? A line that misses the origin reaches a half-circle of directions, so the best possible one-basis average is 87.5%. The run with seed 1 instead lines $b_1$ up with $w_0$, which reaches only a few directions well. Gradient descent found a worse solution than the best one, which is a reminder that a capacity limit and an optimization limit can look alike.</p>
+<p>Why not higher? A line that misses the origin reaches a half-circle of directions, so the best possible one-basis average is 87.5%. The run with seed 1 instead lines $b_1$ up with $w_0$, which reaches only a few directions well. Gradient descent found a worse solution than the best one. From the outside, a capacity limit and an optimization limit can look alike.</p>
 <p>The real compiler, called $\comp{C_L}$ (the LoRA compiler), works in five moves.</p>
 <ol class="tight">
 <li>Feed the compiler, a trained Qwen3-4B, the sequence $[\spec \mid \prog_{\text{discrete}} \mid \texttt{EOS} \mid \tau_1 \ldots \tau_T]$. Here $\tau_1 \ldots \tau_T$ are $T = 64$ learned placeholder tokens. They work like blank slots where the compiler can write its summary.</li>
@@ -418,7 +418,7 @@ $$\mathcal{L}(\comp{\vartheta}) = \mathbb{E}_{(\spec, x, y)}\left[-\log P_{\inte
 <p class="cap">Exact match (%) on the verified FuzzyBench test set. Table 2 for API, prompted and PAW rows. Table 5 for full fine-tuning and fixed LoRA. LM→Code is from the poster (the paper text gives "about 36%").</p>
 </div>
 <p>Two baselines need a one-line introduction. <b>LM→Code</b> is ALCHEmist (Huang et al., NeurIPS 2024), which asks an LLM to write a Python function for the task and then runs that code. <b>Full fine-tuning</b> and <b>fixed LoRA</b> train the same 0.6B model on the same FuzzyBench data and budget, but without a compiler, so every function shares one set of weights. They are the real-world cousin of the fixed adapter from step 5.</p>
-<p>The cleanest comparison is the last one. PAW beats full fine-tuning by 15.4 points and the best fixed LoRA (rank 64) by 21.7. Same model, same data, same budget, so the per-function weights are doing real work. Unlike the toy, the fine-tuned baselines can still read the spec in their prompt, so they are not stuck at chance. They must do all the spec reading inside 0.6B parameters, while PAW gets a 4B compiler to read each spec. That extra capacity is part of what the 15 points measure.</p>
+<p>The cleanest comparison is the last one. PAW beats full fine-tuning by 15.4 points and the best fixed LoRA (rank 64) by 21.7. The model, data and budget are the same, so the per-function weights are doing real work. Unlike the toy, the fine-tuned baselines can still read the spec in their prompt, so they are not stuck at chance. They must do all the spec reading inside 0.6B parameters, while PAW gets a 4B compiler to read each spec. That extra capacity is part of what the 15 points measure.</p>
 
 <h3>How much does the verified filter matter?</h3>
 <div class="fig">
@@ -443,7 +443,7 @@ $$\mathcal{L}(\comp{\vartheta}) = \mathbb{E}_{(\spec, x, y)}\left[-\log P_{\inte
 <div class="bars" id="extbars"></div>
 <p class="cap">Accuracy (%), F1 for SMS, paper Table 2. "LM→Code (reported)" is ALCHEmist's own number with 10-sample majority voting. The authors' re-run uses one sample.</p>
 </div>
-<p>Here the story changes. PAW beats the bare 0.6B and the code-writing baseline, but it falls below prompted Qwen3-4B on all four datasets, for example 90.6 vs 93.8 on IMDB. The "matches a 32B model" result is a FuzzyBench result.</p>
+<p>Outside FuzzyBench the ranking changes. PAW beats the bare 0.6B and the code-writing baseline, but it falls below prompted Qwen3-4B on all four datasets, for example 90.6 vs 93.8 on IMDB. The "matches a 32B model" result is a FuzzyBench result.</p>
 <p>The GPT-2 row is surprising. A 124M PAW interpreter scores 93.6 on YouTube, above the 0.6B PAW. Every YouTube score in the table is a multiple of 0.4, which suggests a test set of about 250 examples. At that size one standard error is roughly 2 points, so small gaps here are noise. That last inference is mine.</p>
 <p class="take">Takeaway. Per-function generated weights clearly beat shared weights on the same data, while the claim to match much bigger models holds in-distribution and weakens on outside data.</p>
 </section>
@@ -505,7 +505,7 @@ fn("Need your signature by EOD!")   # -> "Immediate"</pre>
 <li>How does PAW compare with per-function distillation, meaning label 1,000 inputs with gpt-5.2 and fit a LoRA, at matched compile cost?</li>
 <li>Since a LoRA is fully set by the 2,560-number pooled vector (through 25k mixing coefficients), could you ship that instead of a 23 MB file, and how low-dimensional is the space of programs in practice?</li>
 <li>For image tasks, is a program compiled per image or per task, and if per image, what is the per-input cost?</li>
-<li>What is the gap to prompted Qwen3-4B on outside data caused by, the interpreter's capacity or the synthetic training distribution?</li>
+<li>Is the gap to prompted Qwen3-4B on outside data caused by the interpreter's capacity or by the synthetic training distribution?</li>
 </ol>
 </section>
 

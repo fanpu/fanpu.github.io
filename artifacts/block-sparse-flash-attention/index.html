@@ -104,7 +104,7 @@ code{font-size:15px;overflow-wrap:anywhere}
 <h1>Block Sparse Flash Attention</h1>
 
 <p class="lede">When a language model reads a long prompt, attention eats most of the compute, yet most attention weights end up almost exactly zero. Can we skip the wasted work without guessing which work is wasted?</p>
-<p>This paper says yes, partly. It keeps every query-key score exact and only skips the second half of each FlashAttention tile, the part that multiplies weights by values, when a tile's best score is too small to matter. The catch is a hard ceiling of 2× on the attention kernel, and the paper is honest about it.</p>
+<p>This paper says yes, partly. It keeps every query-key score exact and only skips the second half of each FlashAttention tile, the part that multiplies weights by values, when a tile's best score is too small to matter. The catch is a hard ceiling of 2× on the attention kernel, and the paper is honest about it. In practice the kernel runs 1.38× faster on 64K-token prompts from the RULER benchmark, which becomes 1.13× end to end.</p>
 
 <div class="box glance">
 <h3>Paper at a glance</h3>
@@ -190,7 +190,7 @@ $$ s_j = \frac{q^\top k_j}{\sqrt d}, \qquad p_j = \frac{e^{s_j}}{\sum_{j'} e^{s_
 <h2 id="step-3">3. FlashAttention and the online softmax</h2>
 
 <p>Writing out the full $N \times N$ score matrix is impossible at 64K tokens (four billion entries per head). FlashAttention never stores it. It cuts queries into row blocks $Q_i$ of $B_M$ rows and keys and values into column blocks $K_j, V_j$ of $B_N$ rows, and walks across one row of <b>tiles</b> $(i,j)$ at a time, keeping only a running summary.</p>
-<p>The trick that makes this possible is the <b>online softmax</b>. You can't normalise before you've seen every score, so you keep three running quantities per query row. The running max $m$, the running sum of exponentials $\ell$, and an unnormalised output $\tilde O$. When a new tile reveals a bigger max, you rescale the old sums by $e^{m_{\text{old}} - m_{\text{new}}}$.</p>
+<p>The trick that makes this possible is the <b>online softmax</b>. You can't normalise before you've seen every score, so you keep three running quantities per query row. They are the running max $m$, the running sum of exponentials $\ell$, and an unnormalised output $\tilde O$. When a new tile reveals a bigger max, you rescale the old sums by $e^{m_{\text{old}} - m_{\text{new}}}$.</p>
 <p>A small example with one query and scalar values. Tile 1 has scores (2, 1) and values (10, 0). Tile 2 has scores (4, 0) and values (20, 5). Step through it below.</p>
 
 <div class="fig" id="fig-online">
@@ -325,7 +325,7 @@ $$ o_r = \frac{\sum_{j\in\mathcal K_i}\sum_{c \in j} e^{s_{rc}}\,v_c}{\sum_{j\in
 <h2 id="step-7">7. Calibrating the threshold once, offline</h2>
 
 <p>Why not just sort each row's tile maxima and keep the exact top $k$, like the oracle above? Because the kernel streams through the tiles of a row one at a time and must decide on each tile as soon as its scores exist. Sorting first would need all of a row's scores before any value work, which means a second pass over the keys.</p>
-<p>So BSFA precomputes a threshold table. On a small calibration set it runs dense attention, records every tile maximum, and for each layer, head and query-block position puts the cut halfway between the $k$-th and $(k{+}1)$-th largest off-diagonal maxima. Averaging that cut over prompts gives $\thr{T^{(k)}_{\ell,h,i}}$. The paper uses 16 RULER prompts.</p>
+<p>So BSFA precomputes a threshold table. On a small calibration set it runs dense attention, records every tile maximum, and for each layer, head and query-block position puts the cut halfway between the $k$-th and $(k{+}1)$-th largest off-diagonal maxima. Averaging that cut over prompts gives $\thr{T^{(k)}_{\ell,h,i}}$. The paper uses 16 prompts from RULER, a synthetic long-context suite (Step 9).</p>
 <p>Numbers. For one query block and $k = 2$, three calibration prompts give cuts 3.85, 3.5 and 4.9, so $\thr{T} = 4.08$. A new prompt with maxima (5.5, 4.3, 4.0, 2.1) keeps two tiles, right on budget. Another with (4.5, 3.9, 3.2) keeps only one. The threshold hits $k$ on average, not on every prompt.</p>
 <p>The table is stored for many values of $k$ at once, so $k$ becomes a dial you can turn at inference time without recalibrating. The paper counts about 520,000 thresholds per value of $k$ at 64K for Llama-3.1-8B, about 0.007% of the model's parameters. The repo's 64K file, which holds many values of $k$, is 31 MB. Thresholds depend on position $i$ because a query near the end of a long prompt has many more candidate tiles than one near the start.</p>
 
@@ -444,7 +444,7 @@ $$ \rh{\rho_i} = \frac{\min(k,i) + 1}{i + 1} $$
 <tr><td>Sliding window</td><td>4,096 tokens</td><td class="n">13.43% (−66.6%)</td><td class="n">n/a</td></tr>
 </tbody></table></div>
 <p class="small">Accuracy on all 27 LongBench tasks. Speedup is end-to-end TTFT on the 10 longest NarrativeQA prompts (about 65K tokens). Selected rows of the paper's Table 1.</p>
-<p>Read this table carefully. At this length MInference and XAttention sit at or above BSFA's trade-off, and the paper itself says "comparable". BSFA's advantages show up elsewhere. It does not slow short prompts much (0.96× under 4K tokens, against 0.17× for MInference), it beats SpargeAttention clearly at every RULER length, and a sliding window with the same budget collapses, which shows the kept tiles are content-dependent.</p>
+<p>At this length MInference and XAttention sit at or above BSFA's trade-off, and the paper itself says "comparable". BSFA's advantages show up elsewhere. It does not slow short prompts much (0.96× under 4K tokens, against 0.17× for MInference), it beats SpargeAttention clearly at every RULER length, and a sliding window with the same budget collapses, which shows the kept tiles are content-dependent.</p>
 
 <h3>Does it generalise?</h3>
 <ul class="tight">
@@ -477,7 +477,7 @@ $$ \rh{\rho_i} = \frac{\min(k,i) + 1}{i + 1} $$
 <li><b>Thresholds are tied to absolute position and to the calibration distribution.</b> The budget $k$ holds only on average (per-prompt density std up to 0.06). Prompts much longer than the calibration length, or very different in content, are not studied in depth. The released calibration code repeats the last threshold for positions beyond those seen.</li>
 <li><b>One gate per 128 query rows.</b> A tile is kept if any of its 128 rows needs it. That is safe for accuracy but wastes work when only a few rows care.</li>
 <li><b>Prefill only, and the KV cache is unchanged.</b> No memory saving and no decode speedup.</li>
-<li><b>Accuracy is mostly synthetic or averaged.</b> RULER and NIAH are synthetic, and a −1.1% LongBench average can hide larger drops on specific tasks.</li>
+<li><b>Accuracy is mostly synthetic or averaged.</b> RULER and Needle-in-a-Haystack are synthetic, and a −1.1% LongBench average can hide larger drops on specific tasks.</li>
 </ul>
 <p>How much to update. I would believe that "exact scores plus a calibrated max-gate" is a safe, simple and training-free way to get 10 to 20% faster long-context prefill on FA-2-class kernels, with small and predictable accuracy cost. I would not yet believe it beats the best predict-first methods on long prompts, or that the gains carry over unchanged to FlashAttention-3.</p>
 

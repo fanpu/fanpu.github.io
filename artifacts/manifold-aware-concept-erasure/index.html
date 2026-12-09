@@ -141,7 +141,7 @@ code{font-size:15px;overflow-wrap:anywhere}
 <p>A <b>probe</b> is a small classifier trained to predict some property from a model's hidden vectors. If a probe trained on layer 14 of an LLM predicts the author's gender from a biography with 90% accuracy, we say the representation <em>encodes</em> gender.</p>
 <p><b>Concept erasure</b> edits the representations so that a fresh probe for the <span class="tg">target concept</span> does no better than guessing, while probes for other <span class="ct">control concepts</span> still work. People want this for fairness (a hiring classifier should not use gender), for safety and steering, and for science. Erase a concept and check whether the model's behaviour changes, and you learn whether the model actually <em>uses</em> it.</p>
 <p>A tiny example with numbers. Say 50% of biographies are by women, so always guessing "woman" gets 50%. This is the <b>majority floor</b>. Before erasure a fresh probe gets 90% on held-out data. After erasure it gets 52%. The leftover 2 points are the <b>leakage</b>. If a profession probe dropped from 80% to 79%, the <b>control damage</b> is 1 point.</p>
-<p>The word "fresh" matters. After you edit the vectors, you train a brand new probe on the edited training set and test it on the edited test set. It is not enough to fool the old probe, because a new one can simply learn a different decision boundary.</p>
+<p>The probe has to be fresh. After you edit the vectors, you train a brand new probe on the edited training set and test it on the edited test set. It is not enough to fool the old probe, because a new one can simply learn a different decision boundary.</p>
 <div class="formal"><div class="lab">FORMAL</div>
 <p>Let $S$ be a fresh probe's test accuracy on the target after editing and $S_{\text{floor}}$ the majority-class accuracy. The leakage is $D_S = S - S_{\text{floor}}$, in percentage points. For controls, $\Delta Y = Y_{\text{edit}} - Y_{\text{clean}}$ and the damage is $D_Y=\max(0,-\Delta Y)$.</p>
 </div>
@@ -196,7 +196,7 @@ $$x \;\mapsto\; x - W^{+}PW\,(x-\mathbb{E}[x]).$$
 <h2 id="step-4">4. The manifold hypothesis and intrinsic dimension</h2>
 <p>The <b>manifold hypothesis</b> says real high-dimensional data concentrates near a much lower-dimensional surface. Think of a sheet of paper crumpled inside a room. Locally it is flat and two-dimensional, even though the room is three-dimensional. A <b>manifold</b> is the mathematical name for such a surface, curved globally but flat when you zoom in.</p>
 <p>How many dimensions does the surface have? The <b>TwoNN estimator</b> (Facco et al., 2017) answers this from nearest-neighbour distances alone. For each point take $\mu = r_2/r_1$, the distance to its second-nearest neighbour divided by the distance to its nearest. In high dimensions the two are nearly equal, so $\mu$ is close to 1. In low dimensions $\mu$ is often much bigger than 1.</p>
-<p>A tiny example. Four points with ratios 1.2, 1.5, 1.1 and 1.3 have log-ratios 0.182, 0.405, 0.095 and 0.262, which sum to 0.945. The estimate is $4/0.945 \approx 4.2$ dimensions.</p>
+<p>For example, four points with ratios 1.2, 1.5, 1.1 and 1.3 have log-ratios 0.182, 0.405, 0.095 and 0.262, which sum to 0.945. The estimate is $4/0.945 \approx 4.2$ dimensions.</p>
 <div class="formal"><div class="lab">FORMAL (TwoNN)</div>
 <p>If the data is locally uniform on a $m$-dimensional manifold, $\mu$ follows a Pareto law $P(\mu>t)=t^{-m}$ for $t\ge 1$. The maximum-likelihood estimate from $N$ points is</p>
 $$\hat m = \frac{N}{\sum_{i=1}^{N}\log \mu_i}.$$
@@ -242,8 +242,8 @@ $$\mf{B_i}=[v_i^{(1)},\dots,v_i^{(r)}],\qquad \mf{\sigma_i}=(\sigma_{i,1},\dots,
 <h2 id="step-6">6. Projecting a probe gradient onto the tangent plane</h2>
 <p>Train an MLP probe $\tg{f}$ that outputs a logit for the target concept. Its input gradient $\nabla f(x_i)$ is the direction in representation space along which the probe's belief changes fastest. Normalise it to unit length and call it $\gd{u_i}$. Moving along it is the most direct way to change what the probe sees.</p>
 <p>But $\gd{u_i}$ can point partly off the manifold. Projection splits it into a <span class="mf">tangent part</span> that slides along the surface and a <span class="amb">normal part</span> that jumps off it. MANCE keeps only the tangent part.</p>
-<p>A tiny example. If the surface is locally the horizontal axis, $B_i=(1,0)^\top$. A gradient $u=(0.6,0.8)$ has tangent coordinate $B_i^\top u = 0.6$, so the tangent part is $B_iB_i^\top u=(0.6,0)$. A step of length 0.1 along $u$ would lift the point $0.08$ off the surface. The same step along the tangent part lifts it by 0.</p>
-<p>MANCE then reweights each tangent coordinate by its singular value. With two tangent directions of spread $\sigma=(2,0.5)$ and coordinates $c=(0.6,0.8)$, the weighted coordinates are $(1.2,0.4)$. The direction tilts toward where natural data actually varies a lot, so the edit follows well-supported directions.</p>
+<p>For example, if the surface is locally the horizontal axis, $B_i=(1,0)^\top$. A gradient $u=(0.6,0.8)$ has tangent coordinate $B_i^\top u = 0.6$, so the tangent part is $B_iB_i^\top u=(0.6,0)$. A step of length 0.1 along $u$ would lift the point $0.08$ off the surface. The same step along the tangent part lifts it by 0.</p>
+<p>MANCE then reweights each tangent coordinate by its singular value. With two tangent directions of spread $\sigma=(2,0.5)$ and coordinates $c=(0.6,0.8)$, the weighted coordinates are $(1.2,0.4)$. The direction tilts toward where natural data varies a lot, so the edit follows directions the data supports well.</p>
 <div class="fig" id="w3">
 <p class="try">Try this. Rotate the <span class="gd">probe gradient</span>. The <span class="mf">tangent part</span> stays on the curve, the <span class="amb">normal part</span> is what an unconstrained step would add. The two open circles show where a step of the chosen length would land, one along each direction.</p>
 <canvas id="c3" aria-label="Gradient projection onto the tangent"></canvas>
@@ -263,7 +263,7 @@ $$\gd{u_i}=\frac{\nabla f_t(x_i)}{\lVert\nabla f_t(x_i)\rVert_2},\qquad c_i=\mf{
 
 <!-- STEP 7 -->
 <h2 id="step-7">7. The MANCE update rule</h2>
-<p>Here is a detail that is easy to miss on the poster. MANCE does not walk downhill on the probe's logit. It <em>shrinks the component</em> of $x_i$ along $\hat u_i$, the same move INLP makes when it deletes a direction, but done softly and one small step at a time.</p>
+<p>MANCE does not walk downhill on the probe's logit, which is easy to miss on the poster. It <em>shrinks the component</em> of $x_i$ along $\hat u_i$, the same move INLP makes when it deletes a direction, but done softly and one small step at a time.</p>
 <p>A tiny example. Take $x=(3,1)$ and $\hat u=(0.8,0.6)$. The component is $\langle x,\hat u\rangle = 2.4+0.6 = 3.0$, so the projection is $3.0\cdot(0.8,0.6)=(2.4,1.8)$. Deleting it completely ($\lambda=1$) would give $(0.6,-0.8)$, a jump of length 3.</p>
 <p>The trust region stops that jump. If the local radius is $r_i=1$ and $\varepsilon=0.1$, the move may be at most 0.1 long. That means $\lambda=0.1/3\approx 0.033$, and the new point is $(3,1)-0.033\cdot(2.4,1.8)=(2.92,0.94)$. Its component along $\hat u$ dropped from 3.0 to 2.9.</p>
 <p>Why measure the cap in units of $r_i$? A step that is small compared to the gaps between neighbours keeps the first-order tangent approximation valid. In dense regions steps are small, in sparse regions they may be larger.</p>
@@ -311,7 +311,7 @@ $$\lambda_i=\min\!\Big(\lambda_{\max},\ \frac{\varepsilon\, r_i}{|\langle x_i,\h
 <div class="read" id="w4-status"></div>
 <p class="small">A toy, not the paper's experiment. Here $k=12$, tangent rank 2, $\varepsilon=0.3$ (larger than the paper's 0.1 so the toy moves fast), probe refit every 3 rounds. Accuracies come from fresh MLP probes on a 60/40 split.</p>
 </div>
-<p>What should you take from a toy that goes against the paper? Not that the paper is wrong. A 3D sheet with two concepts has none of the crowding of real LLM vectors, where many features share directions and an off-manifold jump can scramble many of them at once. What the toy does show is that "stay on the manifold" is not a geometric guarantee of surgicality. Whether it helps depends on the data, so the evidence has to come from real representations, which is step 11.</p>
+<p>A toy that goes against the paper does not show that the paper is wrong. A 3D sheet with two concepts has none of the crowding of real LLM vectors, where many features share directions and an off-manifold jump can scramble many of them at once. What the toy does show is that "stay on the manifold" is not a geometric guarantee of surgicality. Whether it helps depends on the data, so the evidence has to come from real representations, which is step 11.</p>
 <p class="take">Takeaway. The constraint reliably keeps edits on the data surface, but whether that protects other concepts is an empirical property of real representations, not something the geometry guarantees.</p>
 
 <!-- STEP 9 -->
@@ -328,7 +328,7 @@ $$\lambda_i=\min\!\Big(\lambda_{\max},\ \frac{\varepsilon\, r_i}{|\langle x_i,\h
 <h2 id="step-10">10. How erasure is scored</h2>
 <p>Every eraser trades leakage against damage. So the paper fixes a damage <b>budget</b> $b\in\{1,3,5,10\}$ points and asks how low the leakage gets while control damage stays within $b$.</p>
 <p>For iterative methods, metrics are logged at every round. For each budget the paper keeps the in-budget round with the leakage closest to chance. One-shot methods have a single result. A setting where a method never stays within budget is not counted in that method's average, and the number of settings that are counted is the <b>coverage</b>. A setting counts as "driven to chance" when $|D_S|\le 0.5$ points.</p>
-<p>A tiny example. Say a method passes through rounds with (leakage, damage) of (10, 0.2), (4, 0.8), (1, 2.5) and (0, 6). At budget 1 it reports leakage 4. At budget 3 it reports 1. At budget 10 it reports 0, which also counts as driven to chance.</p>
+<p>For example, say a method passes through rounds with (leakage, damage) of (10, 0.2), (4, 0.8), (1, 2.5) and (0, 6). At budget 1 it reports leakage 4. At budget 3 it reports 1. At budget 10 it reports 0, which also counts as driven to chance.</p>
 <div class="warn"><b>Two things to keep in mind when reading the tables.</b> The paper reports both metrics on the test split, and the round is chosen per budget from those logged metrics, so the selection appears to use test data (the paper does not describe a separate validation-based choice). Also, averages over covered settings only mean that a method with low coverage is averaged over a different, possibly easier, subset.</div>
 <p>The probe that measures leakage is a 2-layer MLP with 128 hidden units, trained for 200 steps with early stopping. That is a reasonable but not very strong attacker.</p>
 <p class="take">Takeaway. Results are leakage at a fixed damage budget, plus coverage, and both the selection rule and the probe's strength shape what the numbers mean.</p>
@@ -391,7 +391,7 @@ $$\lambda_i=\min\!\Big(\lambda_{\max},\ \frac{\varepsilon\, r_i}{|\langle x_i,\h
 <li><b>Control damage is measured on one or five named controls.</b> The motivation is protecting unnamed concepts, but the evaluation can only check labelled ones. A downstream task check (for example the LLM's own next-token loss when edited vectors are patched back in) would test the MCH more directly.</li>
 <li><b>Cost and deployment.</b> Every edit needs a k-NN search into the stored natural set and a local SVD, for every round. That is fine offline but awkward for erasure at inference time on new inputs.</li>
 </ul>
-<p>How much should this move you? It is good evidence that a manifold-respecting, iterative, nonlinear eraser beats current nonlinear erasers under a standard probe protocol. It is weaker evidence for the general hypothesis that "on-manifold edits protect unnamed concepts", since that would need stronger probes and downstream behaviour tests.</p>
+<p>The paper gives good evidence that a manifold-respecting, iterative, nonlinear eraser beats current nonlinear erasers under a standard probe protocol. It gives weaker evidence for the general hypothesis that "on-manifold edits protect unnamed concepts", since that would need stronger probes and downstream behaviour tests.</p>
 
 <h2 id="questions">Questions to ask the authors</h2>
 <ol class="tight">
