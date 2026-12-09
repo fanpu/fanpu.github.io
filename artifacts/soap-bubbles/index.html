@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="description" content="SOAP-Bubbles, from NeurIPS 2026. Run a variational Bayesian method inside the SOAP optimizer&#x27;s eigenbasis to learn a Gaussian posterior over weights that is not just diagonal, at about the cost of SOAP."><link rel="canonical" href="https://fanpu.io/artifacts/soap-bubbles/"><meta property="og:type" content="article"><meta property="og:title" content="Correlated weight uncertainty for the price of an optimizer"><meta property="og:description" content="SOAP-Bubbles, from NeurIPS 2026. Run a variational Bayesian method inside the SOAP optimizer&#x27;s eigenbasis to learn a Gaussian posterior over weights that is not just diagonal, at about the cost of SOAP."><meta property="og:url" content="https://fanpu.io/artifacts/soap-bubbles/"><meta property="og:site_name" content="Fan Pu Zeng"><meta name="author" content="Fan Pu Zeng">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOAP-Bubbles explained</title>
+<meta name="claude:search" content="An interactive explainer of the NeurIPS 2026 paper SOAP-Bubbles, which gets correlated Gaussian weight uncertainty by running the IVON variational method inside the SOAP optimizer's rotated eigenbasis. Readers drag sliders to see why diagonal Gaussians underestimate variance, rotate a diagonal posterior, and run a toy version of the EVON optimizer on Bayesian logistic regression in the browser. Single column, KaTeX math, like a tutorial or lecture notes.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE: calm lecture notes from a patient senior PhD student.
+   IDEA: a soap film. a thin tilted ellipse sitting inside a rotated frame.
+   PICTURE: the live ellipse plots. blue = exact full Gaussian, amber = diagonal (IVON), red = SOAP-Bubble (EVON).
+   COLOUR and TYPE: white paper, ink text, three meaning-carrying hues only. Source Serif 4 body, Inter for labels.
+   LAYOUT: one 700px column, 18px body, generous air, figures full column width. */
+:root{color-scheme:light;
+ --bg:light-dark(#fdfdfb,#15171a);--ink:light-dark(#1d1f22,#e6e6e3);--mute:light-dark(#5d6168,#a3a7ad);
+ --line:light-dark(#e3e3de,#2c3035);--card:light-dark(#f4f4f0,#1d2024);
+ --full:light-dark(#2563c9,#6ea0f5);--diag:light-dark(#c27c00,#f0b445);--bub:light-dark(#cc2f3a,#ff6b74);--basis:light-dark(#7a4bc2,#b48cf5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18.5px/1.7 "Source Serif 4",Georgia,serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:clamp(32px,6vw,44px);line-height:1.1;margin:.4em 0 .3em;text-wrap:balance}
+h2{font-size:clamp(24px,4.4vw,30px);line-height:1.2;margin:2.4em 0 .5em;text-wrap:balance}
+h3{font-size:20px;margin:1.6em 0 .4em}
+p{margin:.8em 0}
+.lead{font-size:20px;color:var(--ink)}
+.sub{color:var(--mute);font:15px/1.5 Inter,system-ui,sans-serif}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:1.4em 0}
+.box h3{margin-top:0}
+.glance dl{display:grid;grid-template-columns:7.5em 1fr;gap:6px 12px;margin:0;font-size:17px}
+.glance dt{color:var(--mute);font-family:Inter,system-ui,sans-serif;font-size:14px;padding-top:3px}
+.glance dd{margin:0}
+@media(max-width:520px){.glance dl{grid-template-columns:1fr}.glance dd{margin-bottom:8px}}
+ol.road{padding-left:1.4em}ol.road li{margin:.25em 0}
+a{color:var(--full)}
+.step{font:600 14px Inter,system-ui,sans-serif;color:var(--mute);margin-top:3.2em;display:block}
+.step+h2{margin-top:.15em}
+.take{border-left:4px solid var(--ink);padding:.3em 0 .3em 14px;margin:1.4em 0;font-weight:600}
+.predict{background:light-dark(#fff7e6,#2a2416);border:1px solid light-dark(#f0d9a8,#4d4024);border-radius:12px;padding:14px 18px;margin:1.4em 0}
+.predict b{font-family:Inter,system-ui,sans-serif;font-size:15px}
+details.reveal summary{cursor:pointer;font:600 15px Inter,system-ui,sans-serif;color:var(--full);margin-top:6px}
+.fig{position:relative;margin:1.2em 0 .4em}
+.fig svg{display:block;width:100%;height:auto;background:var(--card);border-radius:12px;border:1px solid var(--line)}
+.try{font:15px/1.5 Inter,system-ui,sans-serif;color:var(--mute);margin:.4em 0 1em}
+.try b{color:var(--ink)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font:15px Inter,system-ui,sans-serif;margin:.6em 0}
+.ctrl label{display:flex;align-items:center;gap:8px;flex:1 1 240px}
+.ctrl input[type=range]{flex:1;min-height:44px;accent-color:var(--ink)}
+.ctrl output{min-width:4.2em;text-align:right;font-variant-numeric:tabular-nums}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--full);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.readout{font:15px/1.6 Inter,system-ui,sans-serif;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:.6em 0}
+.readout div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.readout span{display:block;font-size:13px;color:var(--mute)}
+.readout strong{font-size:19px;font-variant-numeric:tabular-nums}
+.c-full{color:var(--full)}.c-diag{color:var(--diag)}.c-bub{color:var(--bub)}.c-basis{color:var(--basis)}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.katex{font-size:1.05em}
+.deriv{background:var(--card);border-radius:12px;padding:6px 16px;margin:1em 0}
+.deriv .why{font:14.5px/1.5 Inter,system-ui,sans-serif;color:var(--mute);margin:-2px 0 10px}
+table{border-collapse:collapse;width:100%;font:15px/1.45 Inter,system-ui,sans-serif;margin:1em 0}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.algo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;font-size:15px}
+.algo>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto}
+.algo h4{margin:0 0 6px;font:600 14px Inter,system-ui,sans-serif}
+.algo .ln{margin:4px 0;white-space:nowrap}
+.algo .chg{background:light-dark(#fde6e7,#3a1d20);border-radius:4px;padding:0 3px}
+@media(max-width:600px){.algo{grid-template-columns:1fr}body{font-size:18px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:14px Inter,system-ui,sans-serif;margin-top:1.2em}.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+@media(max-width:600px){.fig svg text{font-size:19px}}
+.flag{font:14.5px/1.5 Inter,system-ui,sans-serif;background:light-dark(#eef3fd,#1b2333);border-radius:10px;padding:10px 14px;margin:1em 0}
+ul li,ol li{margin:.35em 0}
+.toc{font:15px Inter,system-ui,sans-serif}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script defer src="/assets/js/standalone-analytics.js"></script>
+</head>
+<body>
+<main>
+
+<p class="sub">NeurIPS 2026 poster explainer · built from the arXiv paper, the official code and the poster</p>
+<h1>SOAP-Bubbles. Correlated weight uncertainty for the price of an optimizer</h1>
+
+<p class="lead">Training a network gives you one set of weights. A Bayesian would rather have a whole distribution over weights, so the model knows which weights it is unsure about. Cheap methods only learn a separate error bar for each weight, which ignores how weights trade off against each other. This paper gets correlated error bars at roughly the cost of the SOAP optimizer, by noticing that SOAP already rotates weight space into a nice basis.</p>
+
+<div class="box glance">
+<h3>Paper at a glance</h3>
+<dl>
+<dt>Title</dt><dd>SOAP-Bubbles: Structured Weight Uncertainty for Neural Networks</dd>
+<dt>Authors</dt><dd>Adrian R. Minut, Nico Daheim, Marco Miani, Mohammad Emtiyaz Khan, Wu Lin, Thomas Möllenhoff</dd>
+<dt>Venue</dt><dd>NeurIPS 2026, main conference poster (Sydney, board S1618 in the photo)</dd>
+<dt>Links</dt><dd><a href="https://arxiv.org/abs/2606.23357">arXiv 2606.23357</a> · <a href="https://github.com/team-approx-bayes/evon">EVON optimizer code</a> · <a href="https://github.com/team-approx-bayes/evon-experiments">experiment code</a> · <a href="https://neurips.cc/virtual/2026/loc/sydney/poster/151769">NeurIPS page</a></dd>
+<dt>Main claim</dt><dd>Running the IVON variational method inside SOAP's eigenbasis (an optimizer they call EVON) learns a Gaussian posterior with a non-diagonal covariance, recovers the exact best Gaussian on logistic regression, and beats diagonal-covariance IVON on language-model pretraining, at SOAP-like cost.</dd>
+</dl>
+</div>
+
+<h3>Roadmap</h3>
+<ol class="road toc">
+<li><a href="#step-1">Weight uncertainty as a Gaussian, and the variational objective</a></li>
+<li><a href="#step-2">Why diagonal Gaussians underestimate uncertainty</a></li>
+<li><a href="#step-3">IVON. Adam that secretly does variational inference</a></li>
+<li><a href="#step-4">Shampoo and SOAP. A good rotation of weight space</a></li>
+<li><a href="#step-5">The key idea. A rotated diagonal Gaussian (Theorem 1)</a></li>
+<li><a href="#step-6">Kronecker structure and what it costs</a></li>
+<li><a href="#step-7">The EVON algorithm, line by line against SOAP</a></li>
+<li><a href="#step-8">When is a SOAP-Bubble exact? (Theorem 2, with a live toy run)</a></li>
+<li><a href="#step-9">The evidence at scale</a></li>
+<li><a href="#wrap">Summary, critical read, questions, misconceptions, blind spots, directions</a></li>
+</ol>
+
+<div class="box">
+<h3>Notation (paper's symbols)</h3>
+<div class="scroll"><table>
+<tr><th>Symbol</th><th>Meaning</th></tr>
+<tr><td>$\boldsymbol\Theta,\ \boldsymbol\theta$</td><td>A weight matrix of shape $m\times n$, and all weights as one vector</td></tr>
+<tr><td>$\ell(\boldsymbol\theta)$</td><td>Average training loss over the $n$ examples</td></tr>
+<tr><td>$q(\boldsymbol\theta)$</td><td>Our approximate posterior, a Gaussian</td></tr>
+<tr><td>$\mathbf M,\ \mathbf m$</td><td>Posterior mean (the weights you would deploy)</td></tr>
+<tr><td>$\boldsymbol\sigma^2,\ \mathbf V$</td><td>Posterior variances, one per coordinate</td></tr>
+<tr><td>$\zeta$</td><td>Effective sample size. Scales data against prior (the <code>ess</code> argument in code)</td></tr>
+<tr><td>$\delta$</td><td>Weight decay. The prior is $\mathcal N(0,(\zeta\delta)^{-1}\mathbf I)$</td></tr>
+<tr><td>$\mathbf h,\ \mathbf H$</td><td>Running estimate of the Hessian diagonal (in the current basis)</td></tr>
+<tr><td>$\mathbf G,\ \mathbf G^\circ$</td><td>Minibatch gradient, and the gradient rotated into the eigenbasis</td></tr>
+<tr><td>$\mathbf L,\ \mathbf R$</td><td>Running averages of $\mathbf G\mathbf G^\top$ and $\mathbf G^\top\mathbf G$ (Shampoo statistics)</td></tr>
+<tr><td>$\mathbf Q_L,\ \mathbf Q_R$</td><td>Eigenvector matrices of $\mathbf L$ and $\mathbf R$. Orthonormal rotations</td></tr>
+<tr><td>$\mathbf P$</td><td>A general orthonormal rotation. For EVON, $\mathbf P=\mathbf Q_R\otimes\mathbf Q_L$</td></tr>
+</table></div>
+<p class="sub">Colours carry meaning throughout. <span class="c-full">Blue</span> is the exact or full-covariance Gaussian. <span class="c-diag">Amber</span> is a diagonal Gaussian (IVON). <span class="c-bub">Red</span> is a SOAP-Bubble (EVON). <span class="c-basis">Purple</span> is a rotated basis.</p>
+</div>
+
+<!-- STEP 1 -->
+<span class="step" id="step-1">Step 1</span>
+<h2>Weight uncertainty as a Gaussian</h2>
+<p>Start from something you already do. Training minimizes $\ell(\boldsymbol\theta)$ plus weight decay and returns one point $\boldsymbol\theta^\star$. Now suppose that instead of a point we want a cloud of plausible weights. The simplest cloud is a Gaussian $q(\boldsymbol\theta)=\mathcal N(\mathbf m,\boldsymbol\Sigma)$.</p>
+<p>The mean $\mathbf m$ plays the role of the trained weights. The covariance $\boldsymbol\Sigma$ says how far each weight can move, and in which combinations, before the loss gets much worse.</p>
+<p><b>Tiny example.</b> Take one weight with loss $\ell(\theta)=\tfrac12\cdot 4\,(\theta-1)^2$. The curvature is $4$. A Gaussian that respects this loss puts its mean at $1$ and has variance proportional to $1/4$. A flatter loss with curvature $0.25$ would get variance proportional to $4$. Sharp directions get small error bars, flat directions get large ones.</p>
+<p>How do we pick the best $q$? Variational learning minimizes the expected loss under $q$ plus a penalty for straying from a prior $p$. This is the paper's Eq. 1.</p>
+$$\min_{q\in\mathcal Q}\ \ \zeta\,\mathbb E_{q(\boldsymbol\theta)}\big[\ell(\boldsymbol\theta)\big]\;+\;\mathrm{KL}\big(q(\boldsymbol\theta)\,\|\,p(\boldsymbol\theta)\big)$$
+<p>The prior is $p(\boldsymbol\theta)=\mathcal N\big(\mathbf 0,(\zeta\delta)^{-1}\mathbf I\big)$, a Gaussian whose precision $\zeta\delta$ acts exactly like weight decay $\delta$.</p>
+<p>The first term wants $q$ to sit where the loss is low. The KL term (a measure of how different two distributions are, zero only when they match) keeps $q$ wide and close to the prior. With $\zeta$ equal to the dataset size, the minimizer over <i>all</i> distributions is the true Bayesian posterior. The family $\mathcal Q$ is where the approximation enters, and choosing $\mathcal Q$ is what this whole paper is about.</p>
+<p class="take">Takeaway. A Gaussian posterior is a mean plus error bars, chosen by trading low expected loss against a KL pull toward the prior, and the only design choice is which covariances $\mathcal Q$ allows.</p>
+
+<!-- STEP 2 -->
+<span class="step" id="step-2">Step 2</span>
+<h2>Why diagonal Gaussians underestimate uncertainty</h2>
+<p>A full covariance for $P$ weights has $P^2$ entries. For a 100M-parameter model that is $10^{16}$ numbers, so nobody stores it. The cheap choice is a diagonal covariance, one variance per weight. This is called <b>mean field</b>.</p>
+<p>The trouble is correlated weights. Think of two weights whose sum matters but whose difference barely does. You can slide far along the "difference" direction, but a diagonal Gaussian can only draw axis-aligned ellipses. To avoid putting mass where the loss is bad, it shrinks until it fits inside the tilted valley.</p>
+
+<div class="predict"><b>Pause and predict.</b> The true posterior below is a Gaussian with unit variances and correlation $\rho$. As $\rho\to 0.95$, what happens to the variance the best diagonal Gaussian assigns to each weight? Does it stay near 1, grow, or shrink?
+<details class="reveal"><summary>Reveal</summary><p>It shrinks to $1-\rho^2$, which is about $0.10$ at $\rho=0.95$. The true marginal variance is still $1$. Mean field becomes about ten times overconfident. Move the slider to check.</p></details></div>
+
+<div class="fig"><svg id="f2" viewBox="0 0 640 400" role="img" aria-label="True correlated Gaussian in blue and best diagonal fit in amber"></svg></div>
+<div class="ctrl"><label>correlation $\rho$ <input id="rho" type="range" min="-0.95" max="0.95" step="0.01" value="0.8"><output id="rhoO"></output></label><button id="r2">Reset</button></div>
+<div class="readout" id="ro2"></div>
+<p class="try"><b>Try</b> dragging $\rho$ from 0 to 0.95. <b>Look for</b> the amber circle shrinking while the blue ellipse keeps its full length along the diagonal. Exact computation, not a schematic.</p>
+
+<p><b>Formal statement.</b> Let the target be $p=\mathcal N(\boldsymbol\mu,\boldsymbol\Lambda^{-1})$, where $\boldsymbol\Lambda$ is the precision (inverse covariance). Restrict $q=\mathcal N(\mathbf m,\mathrm{diag}(\mathbf s))$. Then the best variances are</p>
+<div class="deriv">
+$$\mathrm{KL}(q\|p)=\tfrac12\Big[\textstyle\sum_i \Lambda_{ii}s_i+(\mathbf m-\boldsymbol\mu)^\top\boldsymbol\Lambda(\mathbf m-\boldsymbol\mu)-\sum_i\log s_i-\log\det\boldsymbol\Lambda-d\Big]$$
+<p class="why">Standard Gaussian KL. With a diagonal $q$, $\mathrm{tr}(\boldsymbol\Lambda\,\mathrm{diag}(\mathbf s))$ only touches the diagonal of $\boldsymbol\Lambda$.</p>
+$$\frac{\partial\,\mathrm{KL}}{\partial s_i}=\tfrac12\Lambda_{ii}-\frac{1}{2s_i}=0\quad\Longrightarrow\quad s_i=\frac{1}{\Lambda_{ii}}$$
+<p class="why">Differentiate term by term and set to zero. The mean simply goes to $\mathbf m=\boldsymbol\mu$.</p>
+$$\boldsymbol\Sigma=\begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}\ \Rightarrow\ \boldsymbol\Lambda=\frac{1}{1-\rho^2}\begin{pmatrix}1&-\rho\\-\rho&1\end{pmatrix}\ \Rightarrow\ s_i=1-\rho^2$$
+<p class="why">Plug in our 2D example. The diagonal fit uses the <i>conditional</i> variance $1/\Lambda_{ii}$, not the marginal variance $\Sigma_{ii}=1$.</p>
+</div>
+<p>The leftover KL is $-\tfrac12\log(1-\rho^2)$. At $\rho=0.9$ that is $0.83$ nats, and the diagonal variance is $0.19$ against a true $1$.</p>
+<p class="take">Takeaway. Under the $\mathrm{KL}(q\|p)$ objective, a diagonal Gaussian matches conditional variances, so it is overconfident exactly where weights are correlated.</p>
+
+<!-- STEP 3 -->
+<span class="step" id="step-3">Step 3</span>
+<h2>IVON. Adam that secretly does variational inference</h2>
+<p>IVON (Shen et al., ICML 2024) is the diagonal method this paper builds on. It came out of the Khan group's <i>Bayesian learning rule</i>, which shows that natural-gradient descent on Eq. 1 produces updates that look like familiar optimizers. For a diagonal Gaussian, the update is a Newton-like step (VON, "variational online Newton"). This is the paper's Eq. 2.</p>
+$$\hat{\mathbf h}\leftarrow\hat{\mathbf g}\odot\frac{\boldsymbol\theta-\mathbf m}{\boldsymbol\sigma^2},\qquad \mathbf h\leftarrow\beta_2\mathbf h+(1-\beta_2)\hat{\mathbf h},\qquad \mathbf m\leftarrow\mathbf m-\alpha\,\frac{\hat{\mathbf g}+\delta\mathbf m}{\mathbf h+\delta}$$
+<p>Here $\boldsymbol\theta\sim\mathcal N(\mathbf m,\mathrm{diag}(\boldsymbol\sigma^2))$ is a noisy copy of the weights, $\hat{\mathbf g}$ is the minibatch gradient at that noisy copy, $\odot$ is elementwise product, and the variance is tied to curvature by $\boldsymbol\sigma^2=1/(\zeta(\mathbf h+\delta))$.</p>
+<p>Read it as Adam with three changes. You add noise to the weights before the forward pass. The "second moment" $\mathbf h$ is an estimate of the Hessian diagonal, not of squared gradients. And you divide by $\mathbf h+\delta$, not by $\sqrt{\mathbf h}+\epsilon$. The variance then comes for free from $\mathbf h$.</p>
+
+<h3>Why noise times gradient estimates the Hessian</h3>
+<p>The odd-looking line $\hat h=\hat g\,(\theta-m)/\sigma^2$ is the reparameterization (Stein or Price) trick. In one dimension, with $q=\mathcal N(m,\sigma^2)$,</p>
+<div class="deriv">
+$$\mathbb E_q\!\Big[\ell'(\theta)\,\frac{\theta-m}{\sigma^2}\Big]=\int \ell'(\theta)\,\frac{\theta-m}{\sigma^2}\,q(\theta)\,d\theta$$
+<p class="why">Just write the expectation as an integral.</p>
+$$=-\int \ell'(\theta)\,q'(\theta)\,d\theta$$
+<p class="why">For a Gaussian density, $q'(\theta)=-\frac{\theta-m}{\sigma^2}q(\theta)$.</p>
+$$=\Big[-\ell'(\theta)q(\theta)\Big]_{-\infty}^{\infty}+\int \ell''(\theta)\,q(\theta)\,d\theta=\mathbb E_q\big[\ell''(\theta)\big]$$
+<p class="why">Integrate by parts. The boundary term vanishes because $q$ decays fast.</p>
+</div>
+<p>So one gradient at one noisy weight, times the noise, divided by the variance, is an unbiased estimate of the <i>expected</i> curvature. No second backward pass. Adam's $g^2$ is different. It measures gradient size, which is not curvature, and Khan et al. (2018) showed using it gives biased variational solutions.</p>
+
+<div class="predict"><b>Pause and predict.</b> For the logistic loss $\ell(\theta)=\log(1+e^{-\theta})$ at mean $m=2$, will the noisy estimate average to the curvature at the mean $\ell''(2)$, or to something larger as $\sigma$ grows?
+<details class="reveal"><summary>Reveal</summary><p>Larger. It targets $\mathbb E_q[\ell'']$, the curvature averaged over the noise cloud. As $\sigma$ grows the cloud reaches the steep region near $0$ where $\ell''$ peaks at $0.25$. Drag $\sigma$ below to see it.</p></details></div>
+<div class="fig"><svg id="f3" viewBox="0 0 640 300" role="img" aria-label="Running average of the Hessian estimator converging"></svg></div>
+<div class="ctrl"><label>mean $m$ <input id="m3" type="range" min="-3" max="4" step="0.1" value="2"><output id="m3O"></output></label><label>noise std $\sigma$ <input id="s3" type="range" min="0.05" max="3" step="0.05" value="1"><output id="s3O"></output></label></div>
+<div class="ctrl"><button id="go3">Draw 20000 more samples</button><button id="r3">Reset</button></div>
+<div class="readout" id="ro3"></div>
+<p class="try"><b>Try</b> a large $\sigma$ with $m=2$. <b>Look for</b> the black running mean of $\hat h$ settling on the <span class="c-full">blue</span> line $\mathbb E_q[\ell'']$, and away from both $\ell''(m)$ and Adam's $\mathbb E[g^2]$. Real Monte Carlo in your browser.</p>
+<p class="take">Takeaway. IVON is Adam with weight noise and a cheap unbiased Hessian estimate, and its per-weight variance $1/(\zeta(h+\delta))$ is read straight off that estimate. Its weakness is the one from Step 2. It is diagonal.</p>
+
+<!-- STEP 4 -->
+<span class="step" id="step-4">Step 4</span>
+<h2>Shampoo and SOAP. A good rotation of weight space</h2>
+<p>Adam rescales each weight separately, so it implicitly assumes weight space is already aligned with the loss's important directions. Shampoo (Gupta et al., 2018) instead respects the matrix shape of a layer. For an $m\times n$ weight matrix with gradient $\mathbf G$, it keeps two small statistics. This is the paper's Eq. 3.</p>
+$$\mathbf L\leftarrow\beta\mathbf L+(1-\beta)\mathbf G\mathbf G^\top\ \ (m\times m),\qquad \mathbf R\leftarrow\beta\mathbf R+(1-\beta)\mathbf G^\top\mathbf G\ \ (n\times n)$$
+<p>$\mathbf L$ captures how output rows co-vary and $\mathbf R$ how input columns co-vary. Shampoo then steps along $\mathbf L^{-1/p}\mathbf G\mathbf R^{-1/p}$ (the original uses $p=4$, recent work uses $p=2$).</p>
+<p>SOAP (Vyas et al., ICLR 2025) noticed a cleaner way to see this. Take eigenvectors $\mathbf Q_L=\mathrm{Eig}(\mathbf L)$ and $\mathbf Q_R=\mathrm{Eig}(\mathbf R)$. Rotate the gradient into that basis, run plain Adam there, rotate back (Eq. 4).</p>
+$$\mathbf G^\circ=\mathbf Q_L^\top\mathbf G\,\mathbf Q_R,\qquad \mathbf U=\text{Adam}(\mathbf G^\circ),\qquad \boldsymbol\Theta\leftarrow\boldsymbol\Theta-\alpha\,\mathbf Q_L\mathbf U\mathbf Q_R^\top$$
+<p><b>Tiny example.</b> Take a single $2\times2$ gradient $\mathbf G=\begin{pmatrix}1&2\\0&1\end{pmatrix}$. Then $\mathbf L=\mathbf G\mathbf G^\top=\begin{pmatrix}5&2\\2&1\end{pmatrix}$ and $\mathbf R=\mathbf G^\top\mathbf G=\begin{pmatrix}1&2\\2&5\end{pmatrix}$, both with eigenvalues $3\pm2\sqrt2\approx 5.83,\,0.17$. Rotating gives $\mathbf G^\circ\approx\begin{pmatrix}-0.41&0\\0&-2.41\end{pmatrix}$. The rotation made the gradient diagonal (this is its SVD). In this basis, treating coordinates independently, which is all Adam can do, loses nothing.</p>
+<p>The eigenvectors are recomputed only every $T$ steps (default 10 in the code), using a cheap QR iteration in practice, so the cost is modest.</p>
+<p class="take">Takeaway. SOAP finds a per-layer rotation in which coordinates look roughly independent, then runs a diagonal method in that rotated basis.</p>
+
+<!-- STEP 5 -->
+<span class="step" id="step-5">Step 5</span>
+<h2>The key idea. Rotate a diagonal Gaussian</h2>
+<p>Put Steps 3 and 4 together. If Adam works better in SOAP's rotated basis, maybe IVON does too. A diagonal Gaussian <i>in rotated coordinates</i> $\mathbf w$ becomes, after rotating back with $\boldsymbol\theta=\mathbf P\mathbf w$, a tilted ellipse in weight space. The paper calls it a <b>SOAP-Bubble</b> (Eq. 6).</p>
+$$\mathcal Q_{\text{bubble}}=\Big\{\ \mathcal N\big(\boldsymbol\theta\ \big|\ \mathbf P\mathbf m,\ \mathbf P\,\mathrm{diag}(\boldsymbol\sigma^2)\,\mathbf P^\top\big)\ \Big\},\qquad \mathbf P\ \text{orthonormal}$$
+<p>The covariance $\mathbf P\,\mathrm{diag}(\boldsymbol\sigma^2)\mathbf P^\top$ is not diagonal unless $\mathbf P$ is a permutation. It is still cheap, because you store $\mathbf P$ (which SOAP already has) plus one variance per weight.</p>
+
+<div class="predict"><b>Pause and predict.</b> Same correlated target as Step 2 with $\rho=0.8$. You can rotate the basis by an angle $\varphi$, then fit the best diagonal Gaussian in that basis. At which angle does the KL hit zero? And is $\varphi=-45^\circ$ just as good as $45^\circ$?
+<details class="reveal"><summary>Reveal</summary><p>Zero at $45^\circ$, the target's eigenvector direction. $-45^\circ$ is also perfect, since it gives the same pair of axes in a different order. The curve repeats every $90^\circ$. At $0^\circ$ you are back to plain mean field.</p></details></div>
+<div class="fig"><svg id="f5" viewBox="0 0 640 400" role="img" aria-label="Rotated diagonal Gaussian fit and KL as a function of rotation angle"></svg></div>
+<div class="ctrl"><label>basis angle $\varphi$ <input id="phi" type="range" min="-90" max="90" step="1" value="15"><output id="phiO"></output></label><label>correlation $\rho$ <input id="rho5" type="range" min="-0.95" max="0.95" step="0.01" value="0.8"><output id="rho5O"></output></label></div>
+<div class="ctrl"><button id="r5">Reset</button></div>
+<p class="try"><b>Try</b> sweeping $\varphi$. <b>Look for</b> the red ellipse snapping onto the blue one when the purple axes line up with it, and the KL curve on the right touching zero. Exact computation.</p>
+
+<p>Here is why this is still a legitimate variational method and not a hack. <b>Theorem 1</b> says that fitting a SOAP-Bubble to the loss $\ell(\boldsymbol\theta)$ is <i>the same optimization problem</i> as fitting a diagonal Gaussian to the rotated loss $\tilde\ell(\mathbf w)=\ell(\mathbf P\mathbf w)$, with the prior rotated too.</p>
+<div class="deriv">
+$$\text{Let } q_w=\mathcal N(\mathbf m,\mathbf S),\quad \mathbf S=\mathrm{diag}(\boldsymbol\sigma^2),\quad q_\theta=\mathcal N(\mathbf P\mathbf m,\ \mathbf P\mathbf S\mathbf P^\top).$$
+<p class="why">If $\mathbf w\sim q_w$ then $\boldsymbol\theta=\mathbf P\mathbf w\sim q_\theta$. A linear map of a Gaussian is Gaussian.</p>
+$$\mathbb E_{q_\theta}[\ell(\boldsymbol\theta)]=\mathbb E_{q_w}[\ell(\mathbf P\mathbf w)]$$
+<p class="why">Same random variable, written in two coordinate systems. So the loss term matches.</p>
+$$\mathrm{tr}\big((\mathbf P\boldsymbol\Sigma_0'\mathbf P^\top)^{-1}\mathbf P\mathbf S\mathbf P^\top\big)=\mathrm{tr}\big(\mathbf P\,\boldsymbol\Sigma_0'^{-1}\mathbf S\,\mathbf P^\top\big)=\mathrm{tr}\big(\boldsymbol\Sigma_0'^{-1}\mathbf S\big)$$
+<p class="why">Take the prior $\mathcal N(\mathbf m_0,\boldsymbol\Sigma_0)$ and write $\boldsymbol\Sigma_0=\mathbf P\boldsymbol\Sigma_0'\mathbf P^\top$ with $\boldsymbol\Sigma_0'=\mathbf P^\top\boldsymbol\Sigma_0\mathbf P$. Use $\mathbf P^{-1}=\mathbf P^\top$, then cyclic trace.</p>
+$$\log\det(\mathbf P\mathbf S\mathbf P^\top)=\log\det\mathbf S,\qquad (\mathbf P\mathbf m-\mathbf m_0)^\top\boldsymbol\Sigma_0^{-1}(\mathbf P\mathbf m-\mathbf m_0)=(\mathbf m-\mathbf P^\top\mathbf m_0)^\top\boldsymbol\Sigma_0'^{-1}(\mathbf m-\mathbf P^\top\mathbf m_0)$$
+<p class="why">$\det\mathbf P=\pm1$, and the quadratic form is unchanged by rotating both vectors. Every term of the Gaussian KL is unchanged.</p>
+$$\Rightarrow\ \min_{q\in\mathcal Q_{\text{bubble}}}\zeta\mathbb E_q[\ell(\boldsymbol\theta)]+\mathrm{KL}(q\|p)=\min_{q\in\mathcal Q_{\text{diag}}}\zeta\mathbb E_q[\ell(\mathbf P\mathbf w)]+\mathrm{KL}\big(q\,\|\,\mathcal N(\mathbf P^\top\mathbf m_0,\mathbf P^\top\boldsymbol\Sigma_0\mathbf P)\big)$$
+<p class="why">This is Theorem 1. The paper states it via the general fact that KL is invariant under invertible reparameterizations. For the isotropic prior used here, the rotated prior is the same isotropic prior.</p>
+</div>
+<p>The practical upshot is that any diagonal method, IVON included, can be run unchanged on the rotated problem. That is exactly what EVON does.</p>
+<p class="take">Takeaway. A SOAP-Bubble is a diagonal Gaussian living in SOAP's rotated coordinates, and Theorem 1 says fitting it is just IVON on a rotated loss.</p>
+
+<!-- STEP 6 -->
+<span class="step" id="step-6">Step 6</span>
+<h2>Kronecker structure and what it costs</h2>
+<p>For a weight matrix, SOAP's rotation acts on rows by $\mathbf Q_L$ and on columns by $\mathbf Q_R$. EVON samples weights as</p>
+$$\boldsymbol\Theta=\mathbf M+\mathbf Q_L\,\mathbf E\,\mathbf Q_R^\top,\qquad E_{ij}\sim\mathcal N(0,V_{ij})\ \text{independently}.$$
+<p>To see the covariance of the flattened weights, use the identity $\mathrm{vec}(\mathbf A\mathbf X\mathbf B)=(\mathbf B^\top\otimes\mathbf A)\,\mathrm{vec}(\mathbf X)$, where $\otimes$ is the Kronecker product ($\mathbf C\otimes\mathbf A$ is the block matrix whose $(i,j)$ block is $C_{ij}\mathbf A$).</p>
+<div class="deriv">
+$$\mathrm{vec}(\mathbf Q_L\mathbf E\mathbf Q_R^\top)=(\mathbf Q_R\otimes\mathbf Q_L)\,\mathrm{vec}(\mathbf E)$$
+<p class="why">Apply the identity with $\mathbf A=\mathbf Q_L$, $\mathbf B=\mathbf Q_R^\top$.</p>
+$$\mathrm{Cov}\big[\mathrm{vec}(\boldsymbol\Theta)\big]=(\mathbf Q_R\otimes\mathbf Q_L)\,\mathrm{diag}\big(\mathrm{vec}(\mathbf V)\big)\,(\mathbf Q_R\otimes\mathbf Q_L)^\top$$
+<p class="why">$\mathrm{Cov}[\mathbf P\mathbf e]=\mathbf P\,\mathrm{Cov}[\mathbf e]\,\mathbf P^\top$, with $\mathbf P=\mathbf Q_R\otimes\mathbf Q_L$. This is the paper's Eq. 8. A Kronecker product of orthonormal matrices is orthonormal, so Theorem 1 applies.</p>
+</div>
+<div class="fig"><svg id="f6" viewBox="0 0 640 330" role="img" aria-label="Covariance heatmaps for diagonal and SOAP-Bubble"></svg></div>
+<div class="ctrl"><button id="new6">New random rotations</button><label>rows $m$ <input id="mm6" type="range" min="1" max="13" step="1" value="10"><output id="mm6O"></output></label><label>cols $n$ <input id="nn6" type="range" min="1" max="13" step="1" value="10"><output id="nn6O"></output></label></div>
+<div class="readout" id="ro6"></div>
+<p class="try"><b>Try</b> pressing "New random rotations" a few times. <b>Look for</b> the fact that every weight in the toy $3\times2$ layer becomes correlated with every other, yet the whole $6\times6$ matrix is fully determined by a $3\times3$, a $2\times2$ and six variances. The sliders set the layer size on a log scale ($2^m\times 2^n$) for the storage counter. Toy rotations, not trained ones.</p>
+<p>Two limits are worth keeping in mind. Correlations live only <i>within</i> a layer, since each layer has its own rotation and layers are independent. And the eigenvalues of the covariance are free (the $V_{ij}$), but its eigenvectors are forced to be Kronecker products of row and column rotations.</p>
+<p class="take">Takeaway. SOAP-Bubbles give a dense within-layer covariance stored in $m^2+n^2+mn$ numbers instead of $(mn)^2$, and SOAP already pays for the $m^2+n^2$ part.</p>
+
+<!-- STEP 7 -->
+<span class="step" id="step-7">Step 7</span>
+<h2>The EVON algorithm, line by line against SOAP</h2>
+<p>EVON (Eigenspace Variational Online Newton) is IVON run in SOAP's basis. Read the two side by side. Highlighted lines are what changed (transcribed from the paper's Algorithms 1 and 2, as shown on the poster).</p>
+<div class="algo">
+<div><h4>SOAP</h4>
+<div class="ln">&nbsp;</div><div class="ln">&nbsp;</div>
+<div class="ln">3. $\mathbf G\leftarrow\hat\nabla\ell(\boldsymbol\Theta),\ \mathbf G^\circ\leftarrow\mathbf Q_L^\top\mathbf G\mathbf Q_R$</div>
+<div class="ln">4. $\hat{\mathbf H}\leftarrow\mathbf G^\circ\odot\mathbf G^\circ$</div>
+<div class="ln">5. $\bar{\mathbf G}\leftarrow\beta_1\bar{\mathbf G}+(1-\beta_1)\mathbf G^\circ$</div>
+<div class="ln">6. $\mathbf H\leftarrow\beta_2\mathbf H+(1-\beta_2)\hat{\mathbf H}$</div>
+<div class="ln">7. $\mathbf U\leftarrow\bar{\mathbf G}/(\sqrt{\mathbf H}+\epsilon)$</div>
+<div class="ln">8. $\boldsymbol\Theta\leftarrow\boldsymbol\Theta-\alpha\mathbf Q_L\mathbf U\mathbf Q_R^\top$</div>
+<div class="ln">9–10. update $\mathbf L,\mathbf R$ from $\mathbf G$</div>
+<div class="ln">11. every $T$ steps, $\mathbf Q_L,\mathbf Q_R\leftarrow\mathrm{Eig}$</div>
+</div>
+<div><h4>EVON</h4>
+<div class="ln chg">1. $V_{ij}\leftarrow 1/(\zeta(H_{ij}+\delta))$</div>
+<div class="ln chg">2. $\boldsymbol\Theta\leftarrow\mathbf M+\mathbf Q_L\mathbf E\mathbf Q_R^\top,\ E_{ij}\sim\mathcal N(0,V_{ij})$</div>
+<div class="ln">3. $\mathbf G\leftarrow\hat\nabla\ell(\boldsymbol\Theta),\ \mathbf G^\circ\leftarrow\mathbf Q_L^\top\mathbf G\mathbf Q_R$</div>
+<div class="ln chg">4. $\hat{\mathbf H}\leftarrow\mathrm{clip}(\mathbf E\odot\mathbf G^\circ/\mathbf V)$</div>
+<div class="ln">5. $\bar{\mathbf G}\leftarrow\beta_1\bar{\mathbf G}+(1-\beta_1)\mathbf G^\circ$</div>
+<div class="ln chg">6. $\mathbf H\leftarrow\beta_2\mathbf H+(1-\beta_2)\hat{\mathbf H}+\tfrac12(1-\beta_2)^2\tfrac{(\hat{\mathbf H}-\mathbf H)^{\odot2}}{\mathbf H+\delta}$</div>
+<div class="ln chg">7. $\mathbf U\leftarrow(\bar{\mathbf G}+\delta\mathbf Q_L^\top\mathbf M\mathbf Q_R)/(\mathbf H+\delta)$</div>
+<div class="ln chg">8. $\mathbf M\leftarrow\mathbf M-\alpha\,\mathrm{clip}(\mathbf Q_L\mathbf U\mathbf Q_R^\top)$</div>
+<div class="ln">9–10. update $\mathbf L,\mathbf R$ from $\mathbf G$</div>
+<div class="ln">11. every $T$ steps, $\mathbf Q_L,\mathbf Q_R\leftarrow\mathrm{Eig}$, re-rotate $\bar{\mathbf G}$</div>
+</div>
+</div>
+<p>Line by line, the five changes are these.</p>
+<ul>
+<li><b>Lines 1–2, sampling.</b> Add noise in the rotated basis, then rotate it back. The gradient at the noisy weights is an unbiased estimate of $\nabla\mathbb E_q[\ell]$.</li>
+<li><b>Line 4, Hessian not squared gradient.</b> The Step 3 estimator, applied coordinate-wise in the rotated basis. It estimates the diagonal of $\mathbf P^\top\nabla^2\ell\,\mathbf P$. The clip bounds it to $\pm\gamma(\mathbf H+\epsilon)$ with $\gamma=10$ by default in the paper.</li>
+<li><b>Line 6, the quadratic correction</b> (Lin et al., 2020). Noisy $\hat{\mathbf H}$ can be negative on nonconvex losses. The extra term keeps $\mathbf H+\delta$ positive so variances stay valid.</li>
+<li><b>Line 7, Newton not Adam.</b> Divide by $\mathbf H+\delta$, not by $\sqrt{\mathbf H}$, and the prior enters as weight decay rotated into the basis.</li>
+<li><b>Line 8, clipping the step.</b> Elementwise (as in IVON or Sophia) or spectral. Spectral clipping is a five-step Newton–Schulz iteration that roughly orthogonalizes the update, the same trick as the Muon optimizer.</li>
+</ul>
+<p>One subtle detail. When the basis changes (line 11), the momentum $\bar{\mathbf G}$ is rotated into the new basis, but $\mathbf H$ is <i>not</i>. The old curvature estimates are reused as if the axes had not moved. This works when the basis drifts slowly, but it is a heuristic.</p>
+<div class="flag">From the released code, not the paper text I could read. The language-model scripts also turn on "phasing", which alternates noise-free steps (update $\mathbf L,\mathbf R$) with noisy steps (update $\mathbf H$), and they use spectral whitening. The toy script notes that whitening gives a worse variational objective. So the large-scale runs are a somewhat looser approximation of Eq. 1 than the clean algorithm above.</div>
+<p class="take">Takeaway. EVON is SOAP with weight noise, a Hessian estimate in place of squared gradients, and a Newton step, which turns SOAP's rotation into a posterior covariance at almost no extra cost.</p>
+
+<!-- STEP 8 -->
+<span class="step" id="step-8">Step 8</span>
+<h2>When is a SOAP-Bubble exact?</h2>
+<p>SOAP's basis comes from gradient outer products, $\mathbb E[\mathbf G\mathbf G^\top]$. The best full Gaussian's axes come from the expected Hessian. These are different matrices, so in general there is no reason the axes should match. <b>Theorem 2</b> gives a sufficient condition for linear models.</p>
+<div class="box"><p style="margin-top:0"><b>Theorem 2 (paraphrased from the paper).</b> Take a linear model $f$, a loss $c$, an isotropic prior and data $\{(\mathbf x_i,y_i)\}$. Suppose $\mathbf L$ is simultaneously diagonalizable with every $\mathbf x_i\mathbf x_i^\top$, and $\mathbf R$ with every $\mathbb E_q[\nabla_f^2 c(y_i,f(\boldsymbol\Theta,\mathbf x_i))]$. Then the optimal full Gaussian $q$ is a SOAP-Bubble.</p>
+<p class="sub" style="margin-bottom:0">The poster's plain version reads, for binary logistic and linear regression with pairwise orthogonal or parallel features and batch size 1, the optimal full-covariance Gaussian is a SOAP-Bubble. I could not read the paper's Corollary 1 in full, so the exact corollary wording is unverified.</p></div>
+<p><b>Why it works.</b> For binary logistic regression with one weight vector, a per-example gradient is $r_i\mathbf x_i$ with residual $r_i=\sigma(\mathbf x_i^\top\boldsymbol\theta)-y_i$. So with batch size 1, $\mathbf L$ is a weighted sum $\sum_i w_i\mathbf x_i\mathbf x_i^\top$. The expected Hessian is also a weighted sum of the same $\mathbf x_i\mathbf x_i^\top$, with different weights. If all the $\mathbf x_i\mathbf x_i^\top$ share eigenvectors (features pairwise orthogonal or parallel), any weighted sum shares them too, so both matrices have the same axes. With a bigger batch, $\mathbf G\mathbf G^\top$ picks up cross terms $r_ir_j\mathbf x_i\mathbf x_j^\top$ and the guarantee breaks.</p>
+
+<div class="predict"><b>Pause and predict.</b> In the "orthogonal features" dataset below, every input lies along one of two perpendicular directions at $45^\circ$. Will EVON's basis lock onto exactly $45^\circ$ with batch size 1? What about full batch?
+<details class="reveal"><summary>Reveal</summary><p>With batch size 1 the purple axes land on $45.0^\circ$ and the best Gaussian in that basis matches the full Gaussian to three decimals. With the full batch (30), cross terms tilt the basis by several degrees and a small gap opens. On the "general" dataset the match is close but not exact, which is the poster's "close agreement beyond these conditions".</p></details></div>
+
+<div class="legend"><span><i style="background:var(--mute)"></i>true posterior</span><span><i style="background:var(--full)"></i>best full Gaussian</span><span><i style="background:var(--diag)"></i>IVON run</span><span><i style="background:var(--bub)"></i>EVON run</span><span><i style="background:var(--basis)"></i>EVON basis (dashed)</span></div>
+<div class="fig"><svg id="f8" viewBox="0 0 640 460" role="img" aria-label="Bayesian logistic regression posterior with exact, IVON and EVON Gaussians"></svg></div>
+<div class="ctrl"><span>Dataset</span><div class="seg" id="ds8"><button data-v="general" class="on">General (correlated features)</button><button data-v="orth">Orthogonal features</button></div></div>
+<div class="ctrl"><span>Batch size</span><div class="seg" id="bs8"><button data-v="1">1</button><button data-v="5" class="on">5</button><button data-v="30">30 (full)</button></div></div>
+<div class="ctrl"><button id="run8">Run IVON and EVON</button><button id="r8">Reset</button></div>
+<div class="readout" id="ro8"></div>
+<p class="try"><b>Try</b> "Orthogonal features" with batch 1, then with batch 30. <b>Look for</b> the purple basis angle and the gap between the red "best in EVON's basis" objective and the blue full-Gaussian objective. Grey contours are the true (non-Gaussian) posterior on a grid. This is a real, simplified EVON and IVON (2 weights, 30 points, no bias) running in your browser, a toy in the spirit of the paper's Fig. 1, not the paper's experiment.</p>
+<p>The numbers under the plot are the variational objective $\sum_i\mathbb E_q[\ell_i]+\mathrm{KL}(q\|p)$, lower is better, computed by quadrature. "Best in EVON's basis" fixes the learned rotation and solves for the best diagonal Gaussian in it exactly. It separates two error sources. One is a wrong basis, which Theorem 2 is about. The other is stochastic-optimizer noise, which shows up as the gap between the red run and the red best-in-basis number, and is largest at batch size 1.</p>
+<p>The paper's larger checks agree. On USPS 3-vs-5 digits (16×16 pixels, so a $256\times256$ covariance), EVON's covariance matches the full Gaussian and reaches the full-Gaussian objective, while IVON converges slower to a worse value and SLANG (a low-rank-plus-diagonal method) with rank 1, 5 or 10 also does worse (Fig. 3). On Iris multiclass logistic regression, EVON's marginals are closer to HMC (a gold-standard sampler) than IVON's, which underestimate variance (Fig. 4b).</p>
+<p class="take">Takeaway. SOAP's gradient-based axes coincide with the posterior's curvature axes when the features commute, and in practice they come close even when they do not.</p>
+
+<!-- STEP 9 -->
+<span class="step" id="step-9">Step 9</span>
+<h2>The evidence at scale</h2>
+<p><b>What was measured.</b> For pretraining, the authors hold token budget, batch size, learning-rate schedule and data fixed and change only the optimizer. They report validation loss of the posterior mean during training, and "test-time posterior sampling", the loss of the Bayesian model average (BMA). The BMA averages predicted <i>probabilities</i> over $S$ sampled weight sets and reports $-\log\tfrac1S\sum_{s}p(y\mid x,\boldsymbol\theta_s)$, compared against the single model at the mean.</p>
+<ul>
+<li><b>NanoGPT (GPT-2 style, 123M parameters) on 1B tokens of FineWeb.</b> EVON beats IVON throughout training, per the poster's left panel. More MC samples lower the BMA loss.</li>
+<li><b>Llama, 134M parameters, on C4.</b> The poster compares to AdamW and says BMA with more samples improves perplexity, but the caption was partly blocked in the photo.</li>
+<li><b>CLIP fine-tuning</b> on image classification, plus an MLP regression demo where IVON's uncertainty collapses outside the data for small networks and EVON's samples stay diverse.</li>
+</ul>
+<div class="flag">I could not open the paper's results tables. The arXiv fetch was rate-limited and the HTML copy I could read stops in Section 3.3. So this page shows no headline pretraining numbers, and I have not verified the size of the gains over AdamW or SOAP. Check Section 4 directly before quoting any.</div>
+<p>The experiment repo does ship one set of raw numbers, a temperature sweep of BMA on a Llama checkpoint (labelled 350M in the files, and not confirmed to be in the paper). On validation at posterior temperature 2, it reads as follows.</p>
+<div class="scroll"><table>
+<tr><th>Evaluation</th><th class="n">NLL (nats/token)</th><th class="n">vs mean</th></tr>
+<tr><td>Posterior mean, single model</td><td class="n">2.80477</td><td class="n">0</td></tr>
+<tr><td>BMA, 1 sample</td><td class="n">2.80931</td><td class="n">+0.00454</td></tr>
+<tr><td>BMA, 4 samples</td><td class="n">2.80546</td><td class="n">+0.00069</td></tr>
+<tr><td>BMA, 16 samples</td><td class="n">2.80441</td><td class="n">−0.00036</td></tr>
+<tr><td>BMA, 32 samples</td><td class="n">2.80424</td><td class="n">−0.00053</td></tr>
+</table></div>
+<p class="sub">Source: <code>results/posterior_temperature/val_T2.csv</code> in team-approx-bayes/evon-experiments, 2M validation tokens, step 60001.</p>
+<p>Read this carefully. One sample is worse than the mean, as expected. The gain from 32 samples is about $0.0005$ nats per token, roughly $0.05\%$ of perplexity. The temperature was also tuned on a training shard, and temperature 2 means the noise std was scaled by $\sqrt2$, so this is a tempered posterior. On this run at least, the benefit of the uncertainty for LM loss is real but small. The stronger case for the method is the quality of the covariance (Step 8) and having it at all at SOAP cost.</p>
+<p class="take">Takeaway. The small-model evidence that SOAP-Bubbles are better posteriors is strong. The large-model evidence shows EVON trains well and that its samples help a little, and the gains should be checked against the paper's tables.</p>
+
+<!-- WRAP UP -->
+<h2 id="wrap">Summary of the chain</h2>
+<ol>
+<li>A Gaussian posterior over weights is found by minimizing expected loss plus KL to a prior.</li>
+<li>Diagonal Gaussians are affordable but match conditional variances, so they are overconfident along correlated directions.</li>
+<li>IVON fits a diagonal Gaussian with an Adam-shaped update, using noise × gradient as a free Hessian estimate.</li>
+<li>SOAP finds a per-layer rotation $\mathbf Q_L,\mathbf Q_R$ in which a diagonal method works well.</li>
+<li>A diagonal Gaussian in a rotated basis is a non-diagonal Gaussian in weight space, and fitting it is the same problem as IVON on the rotated loss (Theorem 1).</li>
+<li>For matrices, the rotation is a Kronecker product, so the covariance is dense within a layer and costs about what SOAP already pays.</li>
+<li>EVON is SOAP with five changes that turn it into IVON in the eigenbasis.</li>
+<li>For linear models with commuting feature outer products and batch size 1, the best full Gaussian is exactly a SOAP-Bubble (Theorem 2), and empirically it comes close elsewhere.</li>
+<li>At LM scale, EVON trains competitively and beats IVON, and sampling gives modest BMA gains.</li>
+</ol>
+
+<h2>Critical read</h2>
+<ul>
+<li><b>The basis is borrowed, not learned for the posterior.</b> $\mathbf Q_L,\mathbf Q_R$ come from gradient second moments, which are optimizer statistics. They match the posterior's axes only under Theorem 2's conditions. For deep nonlinear nets, nobody has shown how far off they are.</li>
+<li><b>Kronecker plus per-layer only.</b> No cross-layer correlations, and eigenvectors restricted to $\mathbf Q_R\otimes\mathbf Q_L$. K-FAC style posteriors have the same limitation, so this is a shared ceiling, not a unique flaw.</li>
+<li><b>Heuristics at scale.</b> Hessian clipping, spectral whitening, phasing, not rotating $\mathbf H$ on basis changes, and a hand-tuned $\zeta$ (about $5\times10^6$ in the NanoGPT script, far below the token count). Each departs from Eq. 1, so "posterior" at LM scale means "a tempered, regularized Gaussian that worked".</li>
+<li><b>Size of the LM gains.</b> The one raw BMA result I could check is about $0.0005$ nats per token. I could not verify the paper's headline tables.</li>
+<li><b>Baselines.</b> Comparing against IVON isolates the rotation, which is the right ablation. For uncertainty quality you would also want K-FAC Laplace (post-hoc, cheap), deep ensembles, and SWAG on the same models. Whether these are in the paper's CLIP section, I could not check.</li>
+<li><b>How much to update.</b> Strong update that "optimizer basis = good posterior basis" is a useful and cheap idea. Weak to moderate update on large-scale practical benefit until you see the tables and downstream tasks that actually need uncertainty.</li>
+</ul>
+
+<h2>Questions to ask the authors</h2>
+<ol>
+<li>The covariance $\mathbf H$ is not rotated when $\mathbf Q_L,\mathbf Q_R$ change. Did you try rotating it (only its diagonal survives), and how much does basis drift between updates hurt the posterior late in training?</li>
+<li>For deep nets, how close is SOAP's basis to the eigenbasis of the expected Gauss–Newton matrix? Could you measure the "best in this basis" gap on a small transformer, as in the toy above?</li>
+<li>At LM scale you use phasing and spectral whitening, and the toy code says whitening worsens the variational objective. What is EVON's ELBO or BMA gain with and without them?</li>
+<li>The effective sample size $\zeta$ and a test-time temperature are both tuned. How sensitive are the BMA gains to them, and does the untempered posterior ($\zeta$ equal to the number of tokens) help at all?</li>
+<li>Which downstream task most clearly needs the off-diagonal terms, for example model merging, continual learning or influence estimation, and do you have a result there?</li>
+</ol>
+
+<h2>Common misconceptions</h2>
+<ul>
+<li><b>"SOAP-Bubbles are full-covariance Gaussians."</b> They are dense within each layer, but the eigenvectors are constrained to Kronecker form, and layers are independent.</li>
+<li><b>"The noise × gradient estimator is the Hessian at the mean."</b> It estimates the Hessian averaged over the posterior, $\mathbb E_q[\nabla^2\ell]$ (Step 3).</li>
+<li><b>"EVON is SOAP with added noise."</b> Noise is one of five changes. The Hessian estimate and the Newton step are what make the variances meaningful.</li>
+<li><b>"Theorem 2 says EVON is exact for logistic regression."</b> Only under commuting feature outer products and batch size 1. The USPS match is empirical.</li>
+<li><b>"Weight uncertainty means lower loss."</b> A single sample is worse than the mean. You need several samples (BMA), and the gain at LM scale can be small.</li>
+</ul>
+
+<h2>Blind spots worth knowing</h2>
+<ul>
+<li><b>The Bayesian learning rule</b> (Khan and Rue, JMLR 2023). One natural-gradient recipe that derives SGD, Adam, Newton and many Bayesian methods as special cases. EVON is a new member of this family.</li>
+<li><b>K-FAC and Kronecker-factored Laplace</b> (Martens and Grosse 2015, Ritter et al. 2018). Fit a Kronecker-structured Gaussian <i>after</i> training from curvature at the optimum. Laplace Redux (Daxberger et al., 2021) made it a library. EVON's pitch is getting a similar structure <i>during</i> training.</li>
+<li><b>Noisy K-FAC and Noisy natural gradient</b> (Zhang et al., 2018). Earlier variational methods with Kronecker covariances, hard to scale. EKFAC (George et al., 2018) already did "diagonal rescaling in the K-FAC eigenbasis" for optimization, a close cousin of SOAP.</li>
+<li><b>SLANG</b> (Mishkin et al., 2018). Low-rank-plus-diagonal Gaussians, the comparison in the USPS figure.</li>
+<li><b>SWAG and deep ensembles.</b> Practical uncertainty baselines that do not fit Eq. 1 but often win on calibration.</li>
+<li><b>Cold and tempered posteriors</b> (Wenzel et al., 2020). Why the best-performing "posteriors" in deep learning are often sharpened or rescaled, which connects to the tuned $\zeta$ and temperature here.</li>
+<li><b>Muon and spectral methods.</b> Newton–Schulz orthogonalization of updates, which EVON borrows as spectral clipping.</li>
+</ul>
+
+<h2>Research directions</h2>
+<ul>
+<li>Choose the rotation for the posterior, not the optimizer. For instance, eigenvectors of a running Gauss–Newton estimate (Theorem 2 says when gradient statistics are enough).</li>
+<li>Rotate or re-estimate $\mathbf H$ properly at basis changes, and measure the effect.</li>
+<li>Cross-layer correlations at low cost, for example a low-rank term across layers on top of per-layer bubbles.</li>
+<li>Use the correlations downstream. Posterior-weighted model merging, continual learning with a structured prior from the previous task, and influence functions with a non-diagonal curvature.</li>
+<li>Theory for the nonlinear case. When do gradient outer products and expected Hessians approximately share eigenvectors in deep nets?</li>
+<li>Apply the same trick to other eigenbasis optimizers (Shampoo variants, PSGD, Muon-like methods).</li>
+</ul>
+
+<h2>Pointers</h2>
+<ul>
+<li>Paper: <a href="https://arxiv.org/abs/2606.23357">arXiv 2606.23357</a>. Code: <a href="https://github.com/team-approx-bayes/evon">EVON</a> and <a href="https://github.com/team-approx-bayes/evon-experiments">experiments</a> (the toy scripts in <code>toyexamples/</code> reproduce Figs. 1, 3 and 4).</li>
+<li>IVON. Shen et al., "Variational Learning is Effective for Large Deep Networks", ICML 2024.</li>
+<li>SOAP. Vyas et al., "SOAP: Improving and Stabilizing Shampoo using Adam", ICLR 2025. Shampoo. Gupta et al., 2018.</li>
+<li>VOGN / Vadam. Khan et al., "Fast and Scalable Bayesian Deep Learning by Weight-Perturbation in Adam", ICML 2018.</li>
+<li>Quadratic correction for positive precision. Lin, Schmidt and Khan, "Handling the Positive-Definite Constraint in the Bayesian Learning Rule", ICML 2020.</li>
+<li>SLANG. Mishkin et al., NeurIPS 2018.</li>
+<li>I did not find related NeurIPS 2026 tutorials or workshops to link with confidence.</li>
+</ul>
+<p class="sub">Built from the arXiv HTML (Sections 1 to 3.3), the official code and the poster photo. Results tables in Section 4 were not accessible when this page was made.</p>
+</main>
+
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+<script>
+{
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function randn(r){let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const sig=z=>z>=0?1/(1+Math.exp(-z)):Math.exp(z)/(1+Math.exp(z));
+const softplus=z=>z>0?z+Math.log1p(Math.exp(-z)):Math.log1p(Math.exp(z));
+// Gauss-Hermite (probabilists') 20 nodes via Golub-Welsch would be long; use 32-point grid on N(0,1)
+const GH=(()=>{const K=41,xs=[],ws=[];let s=0;for(let k=0;k<K;k++){const x=-5+10*k/(K-1);const w=Math.exp(-x*x/2);xs.push(x);ws.push(w);s+=w}return{xs,ws:ws.map(w=>w/s)}})();
+function makeData(kind,seed){const r=mulberry(seed);const X=[],Y=[];
+ if(kind==='general'){for(let i=0;i<30;i++){const t=2.2*randn(r);const x=[t+0.45*randn(r),0.8*t+0.45*randn(r)];const y=r()<sig(1.2*x[0]+0.4*x[1])?1:0;X.push(x);Y.push(y)}}
+ else{ const u1=[Math.SQRT1_2,Math.SQRT1_2],u2=[-Math.SQRT1_2,Math.SQRT1_2];
+  for(let i=0;i<30;i++){const along1=i%3!==0;const u=along1?u1:u2;const a=along1?2.4*randn(r):0.5*randn(r);const y=r()<sig(along1?1.0*a:0.8*a)?1:0;X.push([a*u[0],a*u[1]]);Y.push(y)}}
+ return{X,Y}}
+// expected per-example loss/grad/hess under q=N(m,S): z=x.th ~ N(x.m, x'Sx)
+function expStats(D,m,S){let loss=0;const g=[0,0],H=[[0,0],[0,0]];const n=D.X.length;
+ for(let i=0;i<n;i++){const x=D.X[i],y=D.Y[i];const mu=x[0]*m[0]+x[1]*m[1];const v=x[0]*(S[0][0]*x[0]+S[0][1]*x[1])+x[1]*(S[1][0]*x[0]+S[1][1]*x[1]);const sd=Math.sqrt(Math.max(v,0));
+  let el=0,er=0,es=0;for(let k=0;k<GH.xs.length;k++){const z=mu+sd*GH.xs[k],w=GH.ws[k];el+=w*(softplus(z)-y*z);const p=sig(z);er+=w*(p-y);es+=w*p*(1-p)}
+  loss+=el;g[0]+=er*x[0];g[1]+=er*x[1];for(let a=0;a<2;a++)for(let b=0;b<2;b++)H[a][b]+=es*x[a]*x[b]}
+ return{loss,g,H}} // sums over data (not means)
+const inv2=A=>{const d=A[0][0]*A[1][1]-A[0][1]*A[1][0];return[[A[1][1]/d,-A[0][1]/d],[-A[1][0]/d,A[0][0]/d]]};
+const det2=A=>A[0][0]*A[1][1]-A[0][1]*A[1][0];
+function eig2(A){const a=A[0][0],b=A[0][1],d=A[1][1];const th=0.5*Math.atan2(2*b,a-d);const c=Math.cos(th),s=Math.sin(th);const l1=c*c*a+2*s*c*b+s*s*d,l2=s*s*a-2*s*c*b+c*c*d;return{Q:[[c,-s],[s,c]],vals:[l1,l2],th}}
+const rot=th=>[[Math.cos(th),-Math.sin(th)],[Math.sin(th),Math.cos(th)]];
+const mm=(A,B)=>[[A[0][0]*B[0][0]+A[0][1]*B[1][0],A[0][0]*B[0][1]+A[0][1]*B[1][1]],[A[1][0]*B[0][0]+A[1][1]*B[1][0],A[1][0]*B[0][1]+A[1][1]*B[1][1]]];
+const tr=A=>[[A[0][0],A[1][0]],[A[0][1],A[1][1]]];
+const mv=(A,v)=>[A[0][0]*v[0]+A[0][1]*v[1],A[1][0]*v[0]+A[1][1]*v[1]];
+// variational objective: sum_i E_q[loss_i] + KL(q || N(0, 1/delta I))
+function objective(D,m,S,delta){const st=expStats(D,m,S);const kl=0.5*(delta*(S[0][0]+S[1][1])+delta*(m[0]*m[0]+m[1]*m[1])-2-Math.log(delta*delta*det2(S)));return st.loss+kl}
+// best Gaussian in family {N(m, P diag(s) P^T)}; P=null -> full covariance
+function bestGaussian(D,delta,P,iters=400){let m=[0,0],S=[[1/delta,0],[0,1/delta]];
+ for(let t=0;t<iters;t++){const st=expStats(D,m,S);const Prec=[[st.H[0][0]+delta,st.H[0][1]],[st.H[1][0],st.H[1][1]+delta]];
+  let Snew;if(!P)Snew=inv2(Prec);else{const B=mm(tr(P),mm(Prec,P));Snew=mm(P,mm([[1/B[0][0],0],[0,1/B[1][1]]],tr(P)))}
+  const gr=[st.g[0]+delta*m[0],st.g[1]+delta*m[1]];const step=mv(Snew,gr);const rho=0.5;
+  m=[m[0]-rho*step[0],m[1]-rho*step[1]];S=[[ (1-rho)*S[0][0]+rho*Snew[0][0],(1-rho)*S[0][1]+rho*Snew[0][1]],[(1-rho)*S[1][0]+rho*Snew[1][0],(1-rho)*S[1][1]+rho*Snew[1][1]]]}
+ return{m,S,obj:objective(D,m,S,delta)}}
+// stochastic EVON (rotated IVON) on mean loss with ess=N, wd=delta/N ; useBasis=false -> IVON
+function runEVON(D,opts){const {steps=6000,lr=0.05,b1=0.9,b2=0.999,lb=0.999,T=10,basis=true,batch=1,seed=1,delta=1,clip=10}=opts;
+ const r=mulberry(seed);const n=D.X.length,N=n,wd=delta/N;
+ let m=[0,0],Q=[[1,0],[0,1]],h=[0.05,0.05],gb=[0,0],L=[[1e-8,0],[0,1e-8]];const trace=[];
+ for(let t=1;t<=steps;t++){
+  const sd=[1/Math.sqrt(N*(h[0]+wd)),1/Math.sqrt(N*(h[1]+wd))];const e=[sd[0]*randn(r),sd[1]*randn(r)];
+  const qe=mv(Q,e);const th=[m[0]+qe[0],m[1]+qe[1]];
+  // minibatch gradient of mean loss
+  const g=[0,0];const Lb=[[0,0],[0,0]];const idx=[];if(batch>=n){for(let i=0;i<n;i++)idx.push(i)}else{for(let k=0;k<batch;k++)idx.push(Math.floor(r()*n))}
+  for(const i of idx){const x=D.X[i];const rr=sig(x[0]*th[0]+x[1]*th[1])-D.Y[i];g[0]+=rr*x[0]/idx.length;g[1]+=rr*x[1]/idx.length}
+  if(basis){for(let a=0;a<2;a++)for(let c=0;c<2;c++)L[a][c]=lb*L[a][c]+(1-lb)*g[a]*g[c]}
+  const go=mv(tr(Q),g);
+  for(let j=0;j<2;j++){const v=sd[j]*sd[j];let hh=e[j]*go[j]/v;const lim=clip*(h[j]+1e-8);hh=Math.max(-lim,Math.min(lim,hh));h[j]=b2*h[j]+(1-b2)*hh+0.5*(1-b2)*(1-b2)*(h[j]-hh)**2/(h[j]+wd)}
+  for(let j=0;j<2;j++)gb[j]=b1*gb[j]+(1-b1)*go[j];
+  const mo=mv(tr(Q),m);const u=[(gb[0]/(1-b1**t)+wd*mo[0])/(h[0]+wd),(gb[1]/(1-b1**t)+wd*mo[1])/(h[1]+wd)];
+  const lrt=lr*0.5*(1+Math.cos(Math.PI*t/steps))+1e-4;const du=mv(Q,u);m=[m[0]-lrt*du[0],m[1]-lrt*du[1]];
+  if(basis&&t%T===0){const E=eig2(L);const Qn=E.Q;const gfull=mv(Q,gb);gb=mv(tr(Qn),gfull);Q=Qn}
+  if(t%Math.max(1,Math.floor(steps/60))===0||t===steps){const Sv=[[1/(N*(h[0]+wd)),0],[0,1/(N*(h[1]+wd))]];trace.push({t,m:[...m],S:mm(Q,mm(Sv,tr(Q))),Q})}
+ }
+ const last=trace[trace.length-1];return{trace,m:last.m,S:last.S,Q:last.Q,obj:objective(D,last.m,last.S,delta)}}
+
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888';
+const fmt=(x,d=3)=>(Math.abs(x)<1e-12?0:x).toFixed(d);
+const svgNS='http://www.w3.org/2000/svg';
+function ellipsePath(cx,cy,S,k,sx,sy,ox,oy){const E=eig2(S);let pts=[];for(let i=0;i<=64;i++){const a=2*Math.PI*i/64;const u=[k*Math.sqrt(Math.max(E.vals[0],0))*Math.cos(a),k*Math.sqrt(Math.max(E.vals[1],0))*Math.sin(a)];const v=mv(E.Q,u);pts.push([(ox+sx*(cx+v[0])).toFixed(1),(oy-sy*(cy+v[1])).toFixed(1)])}return 'M'+pts.map(p=>p.join(',')).join('L')+'Z'}
+function axisGrid(W,H,ox,oy,sc,lo,hi,step,xl,yl){let s='';const mute=css('--mute'),line=css('--line');for(let v=lo;v<=hi+1e-9;v+=step){const x=ox+sc*v,y=oy-sc*v;s+=`<line x1="${x}" y1="${oy-sc*hi}" x2="${x}" y2="${oy-sc*lo}" stroke="${line}"/><line x1="${ox+sc*lo}" y1="${y}" x2="${ox+sc*hi}" y2="${y}" stroke="${line}"/>`;s+=`<text x="${x}" y="${oy-sc*lo+16}" font-size="12" text-anchor="middle" fill="${mute}">${+v.toFixed(1)}</text><text x="${ox+sc*lo-6}" y="${y+4}" font-size="12" text-anchor="end" fill="${mute}">${+v.toFixed(1)}</text>`}
+ s+=`<text x="${ox+sc*hi}" y="${oy-sc*lo+32}" font-size="13" text-anchor="end" fill="${mute}">${xl}</text><text x="${ox+sc*lo-6}" y="${oy-sc*hi-8}" font-size="13" text-anchor="start" fill="${mute}">${yl}</text>`;return s}
+const fontAttr='font-family="Inter,system-ui,sans-serif"';
+
+/* ---- Step 2 ---- */
+function draw2(){const r=+$('rho').value;$('rhoO').textContent=r.toFixed(2);const S=[[1,r],[r,1]];const s=1-r*r;const sc=55,ox=210,oy=195;
+ let g=`<g ${fontAttr}>`+axisGrid(640,400,ox,oy,sc,-3,3,1,'weight θ₁','θ₂');
+ g+=`<path d="${ellipsePath(0,0,S,2,sc,sc,ox,oy)}" fill="${css('--full')}" fill-opacity=".12" stroke="${css('--full')}" stroke-width="3"/>`;
+ g+=`<path d="${ellipsePath(0,0,[[s,0],[0,s]],2,sc,sc,ox,oy)}" fill="${css('--diag')}" fill-opacity=".15" stroke="${css('--diag')}" stroke-width="3"/>`;
+ // bars: variance comparison
+ const bx=440,bw=160;g+=`<text x="${bx}" y="60" font-size="14" fill="${css('--ink')}">variance of θ₁</text>`;
+ g+=`<rect x="${bx}" y="74" width="${bw}" height="22" fill="${css('--full')}"/><text x="${bx}" y="114" font-size="13" fill="${css('--full')}">true marginal 1.00</text>`;
+ g+=`<rect x="${bx}" y="128" width="${Math.max(1,bw*s)}" height="22" fill="${css('--diag')}"/><text x="${bx}" y="168" font-size="13" fill="${css('--diag')}">best diagonal ${s.toFixed(2)}</text>`;
+ g+=`<text x="${bx}" y="220" font-size="13" fill="${css('--mute')}">ellipses show 2 std</text></g>`;
+ $('f2').innerHTML=g;
+ $('ro2').innerHTML=`<div><span>best diagonal variance</span><strong class="c-diag">${s.toFixed(3)}</strong></div><div><span>true marginal variance</span><strong class="c-full">1.000</strong></div><div><span>KL(q‖p) left over</span><strong>${(-0.5*Math.log(s)).toFixed(3)} nats</strong></div>`}
+$('rho').addEventListener('input',draw2);$('r2').addEventListener('click',()=>{$('rho').value=0.8;draw2()});
+
+/* ---- Step 3 ---- */
+let st3={rng:mulberry(7),n:0,sum:0,path:[]};
+const lp=t=>Math.log1p(Math.exp(-Math.abs(t)))+Math.max(-t,0);const l1=t=>-1/(1+Math.exp(t));const l2=t=>{const p=sig(t);return p*(1-p)};
+function exact3(m,s){let a=0,b=0;for(let k=0;k<GH.xs.length;k++){const t=m+s*GH.xs[k];a+=GH.ws[k]*l2(t);b+=GH.ws[k]*l1(t)**2}return{eh:a,eg2:b}}
+function sample3(N){const m=+$('m3').value,s=+$('s3').value;for(let i=0;i<N;i++){const e=s*randn(st3.rng);const h=l1(m+e)*e/(s*s);st3.n++;st3.sum+=h;if(st3.n%200===0)st3.path.push([st3.n,st3.sum/st3.n])}}
+function reset3(){st3={rng:mulberry(7),n:0,sum:0,path:[]};sample3(20000);draw3()}
+function draw3(){const m=+$('m3').value,s=+$('s3').value;$('m3O').textContent=m.toFixed(1);$('s3O').textContent=s.toFixed(2);const ex=exact3(m,s);const atm=l2(m);
+ const W=640,H=300,L=58,R=20,T=20,B=44;const N=Math.max(20000,st3.n);const ys=[ex.eh,atm,ex.eg2,...st3.path.map(p=>p[1])];let ymax=Math.max(0.3,...ys)*1.15,ymin=Math.min(0,...ys);
+ const X=n=>L+(W-L-R)*n/N,Y=v=>T+(H-T-B)*(1-(v-ymin)/(ymax-ymin));
+ let g=`<g ${fontAttr}>`;for(let k=0;k<=4;k++){const v=ymin+(ymax-ymin)*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}"/><text x="${L-6}" y="${Y(v)+4}" font-size="12" text-anchor="end" fill="${css('--mute')}">${v.toFixed(2)}</text>`}
+ g+=`<text x="${(L+W-R)/2}" y="${H-8}" font-size="13" text-anchor="middle" fill="${css('--mute')}">number of noise samples</text><text x="${L}" y="${T-6}" font-size="13" fill="${css('--mute')}">curvature estimate</text>`;
+ const hl=(v,c,lab,dash)=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="2.5" ${dash?'stroke-dasharray="6 5"':''}/><text x="${W-R-4}" y="${Y(v)-6}" font-size="12.5" text-anchor="end" fill="${c}">${lab}</text>`;
+ g+=hl(ex.eh,css('--full'),'E_q[ℓ″] (target)');g+=`<line x1="${L}" x2="${W-R}" y1="${Y(atm)}" y2="${Y(atm)}" stroke="${css('--mute')}" stroke-width="2.5" stroke-dasharray="6 5"/><text x="${L+6}" y="${Y(atm)+16}" font-size="12.5" fill="${css('--mute')}">ℓ″(m)</text>`;g+=hl(ex.eg2,css('--diag'),'E[g²] (what Adam tracks)',1);
+ if(st3.path.length>1)g+=`<polyline fill="none" stroke="${css('--ink')}" stroke-width="2" points="${st3.path.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;
+ $('f3').innerHTML=g+'</g>';
+ $('ro3').innerHTML=`<div><span>running mean of ĥ (${st3.n} samples)</span><strong>${(st3.sum/Math.max(1,st3.n)).toFixed(4)}</strong></div><div><span>E_q[ℓ″] exact</span><strong class="c-full">${ex.eh.toFixed(4)}</strong></div><div><span>ℓ″(m)</span><strong>${atm.toFixed(4)}</strong></div><div><span>E[g²]</span><strong class="c-diag">${ex.eg2.toFixed(4)}</strong></div>`}
+['m3','s3'].forEach(id=>$(id).addEventListener('input',reset3));$('go3').addEventListener('click',()=>{sample3(20000);draw3()});$('r3').addEventListener('click',()=>{$('m3').value=2;$('s3').value=1;reset3()});
+
+/* ---- Step 5 ---- */
+function kl5(r,phi){const Lam=[[1/(1-r*r),-r/(1-r*r)],[-r/(1-r*r),1/(1-r*r)]];const P=rot(phi);const B=mm(tr(P),mm(Lam,P));return{kl:0.5*(Math.log(B[0][0])+Math.log(B[1][1])+Math.log(1-r*r)),B,P}}
+function draw5(){const r=+$('rho5').value,ph=+$('phi').value*Math.PI/180;$('phiO').textContent=$('phi').value+'°';$('rho5O').textContent=r.toFixed(2);
+ const {kl,B,P}=kl5(r,ph);const Sq=mm(P,mm([[1/B[0][0],0],[0,1/B[1][1]]],tr(P)));const sc=52,ox=175,oy=205;
+ let g=`<g ${fontAttr}>`+axisGrid(640,400,ox,oy,sc,-3,3,1,'θ₁','θ₂');
+ // basis axes
+ for(const v of [[P[0][0],P[1][0]],[P[0][1],P[1][1]]])g+=`<line x1="${ox-sc*3*v[0]}" y1="${oy+sc*3*v[1]}" x2="${ox+sc*3*v[0]}" y2="${oy-sc*3*v[1]}" stroke="${css('--basis')}" stroke-width="2" stroke-dasharray="7 5"/>`;
+ g+=`<path d="${ellipsePath(0,0,[[1,r],[r,1]],2,sc,sc,ox,oy)}" fill="${css('--full')}" fill-opacity=".1" stroke="${css('--full')}" stroke-width="3"/>`;
+ g+=`<path d="${ellipsePath(0,0,Sq,2,sc,sc,ox,oy)}" fill="${css('--bub')}" fill-opacity=".14" stroke="${css('--bub')}" stroke-width="3"/>`;
+ // KL curve
+ const x0=380,x1=620,y0=60,y1=330;let pts=[],kmax=0;for(let d=-90;d<=90;d+=1){const k=kl5(r,d*Math.PI/180).kl;kmax=Math.max(kmax,k);pts.push([d,k])}kmax=Math.max(kmax,0.05);
+ const X=d=>x0+(x1-x0)*(d+90)/180,Y=k=>y1-(y1-y0)*k/kmax;
+ g+=`<line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" stroke="${css('--mute')}"/><line x1="${x0}" x2="${x0}" y1="${y0}" y2="${y1}" stroke="${css('--mute')}"/>`;
+ for(const d of [-90,-45,0,45,90])g+=`<text x="${X(d)}" y="${y1+16}" font-size="12" text-anchor="middle" fill="${css('--mute')}">${d}°</text>`;
+ g+=`<text x="${(x0+x1)/2}" y="${y1+34}" font-size="13" text-anchor="middle" fill="${css('--mute')}">basis angle φ</text><text x="${x0}" y="${y0-14}" font-size="13" fill="${css('--mute')}">KL(q‖p) of best fit, nats (max ${kmax.toFixed(2)})</text>`;
+ g+=`<polyline fill="none" stroke="${css('--bub')}" stroke-width="2.5" points="${pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;
+ g+=`<circle cx="${X(+$('phi').value)}" cy="${Y(kl)}" r="7" fill="${css('--bub')}"/><text x="${Math.min(X(+$('phi').value)+10,x1-60)}" y="${Math.max(Y(kl)-12,y0+10)}" font-size="13" fill="${css('--ink')}">${kl.toFixed(3)}</text></g>`;
+ $('f5').innerHTML=g}
+['phi','rho5'].forEach(id=>$(id).addEventListener('input',draw5));$('r5').addEventListener('click',()=>{$('phi').value=15;$('rho5').value=0.8;draw5()});
+
+/* ---- Step 6 ---- */
+let rng6=mulberry(11);
+function randOrth(n){let A=[];for(let i=0;i<n;i++){A.push([]);for(let j=0;j<n;j++)A[i].push(randn(rng6))}// Gram-Schmidt on columns
+ const Q=A.map(r=>r.slice());for(let j=0;j<n;j++){for(let k=0;k<j;k++){let d=0;for(let i=0;i<n;i++)d+=Q[i][j]*Q[i][k];for(let i=0;i<n;i++)Q[i][j]-=d*Q[i][k]}let nr=0;for(let i=0;i<n;i++)nr+=Q[i][j]**2;nr=Math.sqrt(nr);for(let i=0;i<n;i++)Q[i][j]/=nr}return Q}
+function kron(A,B){const p=A.length,q=B.length;const K=[];for(let i=0;i<p*q;i++){K.push(new Array(p*q).fill(0))}for(let a=0;a<p;a++)for(let b=0;b<p;b++)for(let c=0;c<q;c++)for(let d=0;d<q;d++)K[a*q+c][b*q+d]=A[a][b]*B[c][d];return K}
+let toy6=null;
+function newToy6(){const QL=randOrth(3),QR=randOrth(2);const V=[];for(let i=0;i<6;i++)V.push(0.2+1.8*rng6());const P=kron(QR,QL);const C=P.map((row,i)=>row.map((_,j)=>{let s=0;for(let k=0;k<6;k++)s+=P[i][k]*V[k]*P[j][k];return s}));toy6={V,C}}
+function heat(C,x0,y0,cell,title){let g=`<text x="${x0}" y="${y0-10}" font-size="14" fill="${css('--ink')}">${title}</text>`;const mx=Math.max(...C.flat().map(Math.abs));
+ C.forEach((row,i)=>row.forEach((v,j)=>{const a=Math.min(1,Math.abs(v)/mx);const col=v>=0?css('--bub'):css('--full');g+=`<rect x="${x0+j*cell}" y="${y0+i*cell}" width="${cell-2}" height="${cell-2}" rx="3" fill="${col}" fill-opacity="${(0.08+0.92*a).toFixed(2)}"/>`}));return g}
+function draw6(){const m=2**+$('mm6').value,n=2**+$('nn6').value;$('mm6O').textContent=m;$('nn6O').textContent=n;const D=toy6.V.map((v,i)=>toy6.V.map((_,j)=>i===j?v:0));
+ let g=`<g ${fontAttr}>`+heat(D,30,50,40,'diagonal (IVON)')+heat(toy6.C,350,50,40,'SOAP-Bubble (EVON)');
+ g+=`<text x="30" y="318" font-size="12.5" fill="${css('--mute')}">6×6 covariance of a toy 3×2 layer. red = positive, blue = negative, shade = size</text></g>`;$('f6').innerHTML=g;
+ const big=x=>x>=1e12?(x/1e12).toFixed(1)+' T':x>=1e9?(x/1e9).toFixed(1)+' B':x>=1e6?(x/1e6).toFixed(1)+' M':x>=1e3?(x/1e3).toFixed(1)+' k':String(x);
+ $('ro6').innerHTML=`<div><span>layer ${m}×${n}, diagonal</span><strong class="c-diag">${big(m*n)}</strong></div><div><span>SOAP-Bubble m²+n²+mn</span><strong class="c-bub">${big(m*m+n*n+m*n)}</strong></div><div><span>full covariance (mn)²</span><strong class="c-full">${big((m*n)**2)}</strong></div>`}
+$('new6').addEventListener('click',()=>{newToy6();draw6()});['mm6','nn6'].forEach(id=>$(id).addEventListener('input',draw6));
+
+/* ---- Step 8 ---- */
+let st8={ds:'general',bs:5,res:null,anim:null,frame:0};
+const delta8=1;
+const cache8={};
+function base8(){const k=st8.ds;if(!cache8[k]){const D=makeData(k,3);const full=bestGaussian(D,delta8,null);const diag=bestGaussian(D,delta8,[[1,0],[0,1]]);
+ // grid posterior
+ const c=full.m,G=70,span=2.6;const xs=[],dens=[];let mx=-1e9;for(let a=0;a<G;a++)for(let b=0;b<G;b++){const w=[c[0]-span+2*span*b/(G-1),c[1]-span+2*span*a/(G-1)];let lp=-0.5*delta8*(w[0]*w[0]+w[1]*w[1]);for(let i=0;i<D.X.length;i++){const z=D.X[i][0]*w[0]+D.X[i][1]*w[1];lp-=softplus(z)-D.Y[i]*z}dens.push(lp);mx=Math.max(mx,lp)}
+ cache8[k]={D,full,diag,G,span,c,dens:dens.map(v=>v-mx)}}return cache8[k]}
+function contour(B,sx,sy,ox,oy,level){// marching squares lite: draw cells crossing level as small segments
+ const {G,span,c,dens}=B;let s='';const at=(a,b)=>dens[a*G+b];const px=b=>c[0]-span+2*span*b/(G-1),py=a=>c[1]-span+2*span*a/(G-1);
+ for(let a=0;a<G-1;a++)for(let b=0;b<G-1;b++){const v=[at(a,b),at(a,b+1),at(a+1,b+1),at(a+1,b)];const P=[[px(b),py(a)],[px(b+1),py(a)],[px(b+1),py(a+1)],[px(b),py(a+1)]];const cr=[];for(let e=0;e<4;e++){const v0=v[e],v1=v[(e+1)%4];if((v0-level)*(v1-level)<0){const t=(level-v0)/(v1-v0);cr.push([P[e][0]+t*(P[(e+1)%4][0]-P[e][0]),P[e][1]+t*(P[(e+1)%4][1]-P[e][1])])}}
+  if(cr.length>=2)s+=`M${(ox+sx*cr[0][0]).toFixed(1)},${(oy-sy*cr[0][1]).toFixed(1)}L${(ox+sx*cr[1][0]).toFixed(1)},${(oy-sy*cr[1][1]).toFixed(1)}`}return s}
+function draw8(){const B=base8();const W=640,H=460,sc=78;const ox=W/2-sc*B.c[0],oy=H/2+sc*B.c[1];let g=`<g ${fontAttr}>`;
+ const lo=[B.c[0]-2.6,B.c[1]-2.6];// grid lines
+ for(let v=Math.ceil(lo[0]);v<=B.c[0]+2.6;v++){const x=ox+sc*v;g+=`<line x1="${x}" x2="${x}" y1="20" y2="${H-30}" stroke="${css('--line')}"/><text x="${x}" y="${H-12}" font-size="12" text-anchor="middle" fill="${css('--mute')}">${v}</text>`}
+ for(let v=Math.ceil(lo[1]);v<=B.c[1]+2.6;v++){const y=oy-sc*v;if(y<20||y>H-30)continue;g+=`<line x1="40" x2="${W-20}" y1="${y}" y2="${y}" stroke="${css('--line')}"/><text x="34" y="${y+4}" font-size="12" text-anchor="end" fill="${css('--mute')}">${v}</text>`}
+ g+=`<text x="${W-20}" y="${H-12}" font-size="13" text-anchor="end" fill="${css('--mute')}">weight θ₁</text><text x="44" y="16" font-size="13" fill="${css('--mute')}">θ₂</text>`;
+ for(const lv of [-0.5,-2,-4.5])g+=`<path d="${contour(B,sc,sc,ox,oy,lv)}" stroke="${css('--mute')}" stroke-width="1.3" fill="none"/>`;
+ g+=`<path d="${ellipsePath(B.full.m[0],B.full.m[1],B.full.S,2,sc,sc,ox,oy)}" fill="none" stroke="${css('--full')}" stroke-width="3.5"/>`;
+ const R=st8.res;if(R){const fr=Math.min(st8.frame,R.ev.trace.length-1);const e=R.ev.trace[fr],iv=R.iv.trace[Math.min(fr,R.iv.trace.length-1)];
+  const Q=e.Q;for(const v of [[Q[0][0],Q[1][0]],[Q[0][1],Q[1][1]]])g+=`<line x1="${ox+sc*(e.m[0]-2.2*v[0])}" y1="${oy-sc*(e.m[1]-2.2*v[1])}" x2="${ox+sc*(e.m[0]+2.2*v[0])}" y2="${oy-sc*(e.m[1]+2.2*v[1])}" stroke="${css('--basis')}" stroke-width="2" stroke-dasharray="7 5"/>`;
+  g+=`<path d="${ellipsePath(iv.m[0],iv.m[1],iv.S,2,sc,sc,ox,oy)}" fill="none" stroke="${css('--diag')}" stroke-width="3"/>`;
+  g+=`<path d="${ellipsePath(e.m[0],e.m[1],e.S,2,sc,sc,ox,oy)}" fill="none" stroke="${css('--bub')}" stroke-width="3"/>`;
+  g+=`<text x="${W-20}" y="30" font-size="13" text-anchor="end" fill="${css('--mute')}">step ${e.t}</text>`}
+ // legend
+ 
+ $('f8').innerHTML=g+'</g>';
+ let ro=`<div><span>best full Gaussian</span><strong class="c-full">${B.full.obj.toFixed(3)}</strong></div><div><span>best diagonal</span><strong class="c-diag">${B.diag.obj.toFixed(3)}</strong></div>`;
+ if(R&&st8.frame>=R.ev.trace.length-1){ro+=`<div><span>IVON run</span><strong class="c-diag">${R.iv.obj.toFixed(3)}</strong></div><div><span>EVON run</span><strong class="c-bub">${R.ev.obj.toFixed(3)}</strong></div><div><span>best in EVON's basis</span><strong class="c-bub">${R.bb.obj.toFixed(3)}</strong></div><div><span>EVON basis angle</span><strong class="c-basis">${R.ang.toFixed(1)}°</strong></div>`}
+ else if(!R)ro+=`<div><span>press Run</span><strong>…</strong></div>`;
+ $('ro8').innerHTML=ro}
+function run8(){const B=base8();const bs=st8.bs;const cfg=bs===1?{lr:0.01,steps:20000,b2:0.9999}:bs===5?{lr:0.02,steps:10000,b2:0.999}:{lr:0.05,steps:6000,b2:0.999};
+ const ev=runEVON(B.D,{...cfg,basis:true,batch:bs,delta:delta8,lb:0.999,seed:2});const iv=runEVON(B.D,{...cfg,basis:false,batch:bs,delta:delta8,lb:0.999,seed:2});
+ const bb=bestGaussian(B.D,delta8,ev.Q);let ang=Math.atan2(ev.Q[1][0],ev.Q[0][0])*180/Math.PI;ang=((ang%90)+90)%90;
+ st8.res={ev,iv,bb,ang};st8.frame=0;if(st8.anim)cancelAnimationFrame(st8.anim);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){st8.frame=1e9;draw8();return}
+ const tick=()=>{st8.frame++;draw8();if(st8.frame<ev.trace.length-1)st8.anim=requestAnimationFrame(()=>setTimeout(tick,30))};tick()}
+function seg(id,key,conv){$(id).querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));st8[key]=conv(b.dataset.v);st8.res=null;draw8();run8()}))}
+seg('ds8','ds',v=>v);seg('bs8','bs',v=>+v);
+$('run8').addEventListener('click',run8);$('r8').addEventListener('click',()=>{st8.ds='general';st8.bs=5;['ds8','bs8'].forEach(id=>$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v==='general'||x.dataset.v==='5')));run8()});
+
+newToy6();draw2();reset3();draw5();draw6();draw8();run8();
+const mq=matchMedia('(prefers-color-scheme: dark)');const redraw=()=>{draw2();draw3();draw5();draw6();draw8()};mq.addEventListener('change',redraw);new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+</body>
+</html>

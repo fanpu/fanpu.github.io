@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="description" content="Why FSDP and pipeline parallelism get in each other&#x27;s way when you stack them, and the four scheduling fixes from the NeurIPS 2026 poster PipeFSDP. Includes a toy GPU timeline simulator where you can toggle each fix."><link rel="canonical" href="https://fanpu.io/artifacts/pipefsdp/"><meta property="og:type" content="article"><meta property="og:title" content="Combining FSDP with pipeline parallelism"><meta property="og:description" content="Why FSDP and pipeline parallelism get in each other&#x27;s way when you stack them, and the four scheduling fixes from the NeurIPS 2026 poster PipeFSDP. Includes a toy GPU timeline simulator where you can toggle each fix."><meta property="og:url" content="https://fanpu.io/artifacts/pipefsdp/"><meta property="og:site_name" content="Fan Pu Zeng"><meta name="author" content="Fan Pu Zeng">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PipeFSDP explained</title>
+<meta name="claude:search" content="An interactive explainer of the NeurIPS 2026 poster PipeFSDP, on combining fully sharded data parallel (FSDP) with pipeline parallelism for LLM training. Readers step through all-gather and reduce-scatter, a pipeline bubble simulator, and a toy GPU timeline simulator where scheduling optimizations can be toggled. Styled like a calm profiler trace in a single reading column.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* VOICE calm technical explainer, a senior student at a whiteboard
+   IDEA a GPU profiler trace (Nsight-style lanes) that you can edit
+   PICTURE live per-rank timelines with compute lanes and comm lanes
+   COLOUR white ground, near-black ink, fixed meaning colours for F, B, all-gather, reduce-scatter, P2P, one yellow highlight
+   TYPE Hanken Grotesk for everything, mono only for code names
+   LAYOUT one 700px reading column, figures full column width, stacks naturally on phones */
+:root{color-scheme:light;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#16181c,#e6e8eb);--mute:light-dark(#5b6168,#9aa1a9);--rule:light-dark(#e3e5e8,#2a2e33);--panel:light-dark(#f5f6f7,#1a1d20);
+--F:light-dark(#2563c9,#6c9cf0);--B:light-dark(#0b857a,#3cc3b4);--G:light-dark(#cf3a2f,#f07068);--R:light-dark(#7a4bc9,#b08cf0);--P:light-dark(#d98200,#f5a83a);--hi:light-dark(#fff3a3,#4a4210);--idle:light-dark(#eceef0,#202326)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:700px;margin:0 auto;padding:28px max(16px,4vw) 80px}
+h1{font-size:clamp(34px,6vw,48px);line-height:1.05;letter-spacing:-.02em;margin:8px 0 12px;text-wrap:balance}
+h2{font-size:28px;line-height:1.15;letter-spacing:-.01em;margin:64px 0 12px;text-wrap:balance}
+h3{font-size:20px;margin:32px 0 8px}
+p{margin:0 0 16px}
+a{color:var(--F)}
+code{font:15px "JetBrains Mono",monospace;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.sub{color:var(--mute);font-size:17px}
+.glance{border:1px solid var(--rule);border-radius:10px;padding:16px 18px;margin:24px 0;background:var(--panel)}
+.glance dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 12px;margin:0;font-size:16px;line-height:1.5}
+.glance dt{color:var(--mute)}.glance dd{margin:0}
+.warn{border-left:4px solid var(--P);padding:10px 14px;background:var(--panel);border-radius:0 8px 8px 0;font-size:16px;margin:20px 0}
+.road{padding-left:1.3em;font-size:17px}.road li{margin:2px 0}
+.take{font-weight:500;border-top:1px solid var(--rule);padding-top:12px;margin-top:20px}
+.take::before{content:"Takeaway. ";color:var(--mute);font-weight:500}
+.ex{background:var(--panel);border-radius:10px;padding:14px 16px;margin:16px 0;font-size:17px}
+.ex b{font-weight:700}
+details.predict{background:var(--hi);border-radius:10px;padding:12px 16px;margin:20px 0;font-size:17px}
+details.predict summary{cursor:pointer;font-weight:700;list-style:none}
+details.predict summary::after{content:" (tap to reveal)";font-weight:400;color:var(--mute)}
+details.predict[open] summary::after{content:""}
+.widget{border:1px solid var(--rule);border-radius:12px;padding:14px;margin:20px 0}
+.try{font-size:16px;color:var(--mute);margin:0 0 10px}
+.try b{color:var(--ink)}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin:10px 0;font-size:15px}
+.ctrl label{display:flex;flex-direction:column;gap:2px}
+.ctrl output{font-variant-numeric:tabular-nums;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--F);height:28px}
+.tog{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tog label{display:flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:15px;cursor:pointer;min-height:44px}
+.tog input{width:18px;height:18px;accent-color:var(--F)}
+button{font:inherit;font-size:15px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible,input:focus-visible{outline:2px solid var(--F);outline-offset:2px}
+.fig{position:relative;width:100%}
+.fig svg{display:block;width:100%}
+svg text{font:12px "Hanken Grotesk",system-ui,sans-serif;fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:6px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:14px;height:10px;border-radius:2px;display:inline-block}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
+.read div{background:var(--panel);border-radius:8px;padding:8px 10px;font-size:14px;color:var(--mute)}
+.read b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.rows{display:grid;gap:6px;margin:8px 0}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;font-size:14px}
+.bar{height:18px;border-radius:3px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gpus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.gpu{border:1px solid var(--rule);border-radius:8px;padding:6px;font-size:13px;text-align:center}
+.gpu .cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:4px}
+.cell{font-variant-numeric:tabular-nums;border-radius:3px;padding:2px 0;font-size:12px;background:var(--idle)}
+.cell.own{outline:2px solid var(--ink)}
+.cell.w{background:color-mix(in srgb,var(--G) 28%,transparent)}
+.cell.g{background:color-mix(in srgb,var(--R) 28%,transparent)}
+.cell.e{color:transparent}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:16px;width:100%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.cF{color:var(--F);font-weight:700}.cB{color:var(--B);font-weight:700}.cG{color:var(--G);font-weight:700}.cR{color:var(--R);font-weight:700}.cP{color:var(--P);font-weight:700}
+.katex{font-size:1.05em}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.deriv{font-size:16px;color:var(--mute);margin:-6px 0 14px}
+ul.tight{padding-left:1.2em}ul.tight li{margin:6px 0}
+.src{font-size:14px;color:var(--mute)}
+@media(max-width:600px){body{font-size:18px}h2{font-size:25px}.row{grid-template-columns:7em minmax(0,1fr) 4.6em}.glance dl{grid-template-columns:1fr}.glance dt{margin-top:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script defer src="/assets/js/standalone-analytics.js"></script>
+</head>
+<body>
+<main>
+
+<p class="sub">NeurIPS 2026 poster explainer · poster #1518</p>
+<h1>PipeFSDP, or how to make pipeline parallelism and FSDP share a GPU politely</h1>
+
+<p>Training a big LLM usually stacks several kinds of parallelism. Two of them, fully sharded data parallel (FSDP) and pipeline parallelism (PP), each work well alone but get in each other's way when combined. This poster asks why that happens and fixes it with four changes to <em>when</em> communication is launched, without changing the math of training at all.</p>
+
+<div class="fig" id="hero"><svg id="heroSvg"></svg></div>
+<div class="legend" id="heroLeg"></div>
+<p class="src">Above is a live run of the toy simulator from Step 7. Four pipeline ranks run 8 microbatches. The thick lane per rank is compute, the thin lane is the network. It is a schematic toy, not the paper's measured trace.</p>
+
+<div class="glance">
+<dl>
+<dt>Title</dt><dd>PipeFSDP: Efficient Pipeline Parallel under Fully Sharded Data Parallel for Large Language Model Training</dd>
+<dt>Authors</dt><dd>Xinglin Pan, Mingji Han, Penghao Zhao, Lin Zheng, Ray Ying, Key Zhang, Shaohuai Shi, Xiaowen Chu (HKUST Guangzhou, Tencent Hunyuan, HIT Shenzhen)</dd>
+<dt>Venue</dt><dd>NeurIPS 2026 main conference poster, area "Optimization, large scale, parallel and distributed"</dd>
+<dt>Links</dt><dd><a href="https://neurips.cc/virtual/2026/poster/151692">NeurIPS page</a>. No arXiv, OpenReview PDF, or code was public when this was written.</dd>
+<dt>Main claim</dt><dd>Schedule-aware placement of FSDP collectives inside a pipeline schedule gives up to 1.28× higher throughput and up to 1.87× lower peak memory than TorchTitan on 32 to 64 GPUs.</dd>
+</dl>
+</div>
+
+<div class="warn"><b>What this page is built from.</b> I could not find the paper's PDF. Everything specific to PipeFSDP comes from the NeurIPS abstract and the poster photo. The background (FSDP, pipelines, TorchTitan's behavior) is checked against PyTorch docs, the TorchTitan paper, and a PyTorch RFC. The notation below is mine, since I could not see the paper's. Where I interpret a poster diagram, I say so.</div>
+
+<h2 id="road">Roadmap</h2>
+<ol class="road">
+<li>Data parallelism and the all-reduce</li>
+<li>FSDP, which shards weights and uses all-gather and reduce-scatter</li>
+<li>Prefetching, which hides communication behind compute</li>
+<li>Pipeline parallelism, microbatches, and bubbles</li>
+<li>Why combine FSDP and PP</li>
+<li>Where the combination goes wrong</li>
+<li>PipeFSDP's four scheduling fixes, with a simulator</li>
+<li>The heuristic for choosing parallel degrees</li>
+<li>The evidence</li>
+</ol>
+<p>Steps 1 to 4 are background you may partly know. Step 5 onward is the paper.</p>
+
+<table style="font-size:15px;margin-top:20px">
+<thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>\(\Psi\)</td><td>number of model parameters</td></tr>
+<tr><td>\(d\)</td><td>FSDP degree, GPUs that share one copy of the weights</td></tr>
+<tr><td>\(p\)</td><td>pipeline degree, number of pipeline stages</td></tr>
+<tr><td>\(m\)</td><td>microbatches per training step</td></tr>
+<tr><td>\(L\)</td><td>layers per pipeline stage</td></tr>
+<tr><td><span class="cF">\(t_F\)</span>, <span class="cB">\(t_B\)</span></td><td>time of one layer's forward and backward for one microbatch</td></tr>
+<tr><td><span class="cG">\(t_{AG}\)</span>, <span class="cR">\(t_{RS}\)</span></td><td>time to all-gather one layer's weights, and to reduce-scatter its gradients</td></tr>
+<tr><td><span class="cP">\(t_{P2P}\)</span></td><td>time to send one microbatch's activations to the next stage</td></tr>
+</tbody></table>
+<p class="src">Colours are fixed across the page. Blue is forward compute, teal is backward compute, red is weight all-gather, purple is gradient reduce-scatter, orange is pipeline point-to-point traffic.</p>
+
+<!-- STEP 1 -->
+<h2 id="s1">1. Data parallelism and the all-reduce</h2>
+<p>Start with what you know. In plain data parallelism (PyTorch DDP), every GPU holds a full copy of the model and gets a different slice of the batch. Each GPU computes its own gradient. Before the optimizer step, all GPUs must agree on the <em>average</em> gradient.</p>
+<p>The operation that sums a vector across GPUs and gives every GPU the result is called an <b>all-reduce</b>. A "collective" is any such operation where a whole group of GPUs participates at once.</p>
+<div class="ex"><b>Tiny example.</b> Two GPUs compute gradients \((1, 3)\) and \((5, 1)\). After an all-reduce with sum, both hold \((6, 4)\). Dividing by 2 gives the average \((3, 2)\).</div>
+<p>The catch is memory. With the Adam optimizer in mixed precision, each parameter costs about 16 bytes (2 for the bf16 weight, 2 for the bf16 gradient, 12 for the fp32 master weight and two Adam moments, the accounting from the ZeRO paper). An 8B-parameter model therefore needs about 128 GB per GPU before any activations. That is more than an 80 GB H100 has.</p>
+<p class="take">Data parallelism is simple and communication-light, but every GPU stores the whole model.</p>
+
+<!-- STEP 2 -->
+<h2 id="s2">2. FSDP shards the model and gathers it on demand</h2>
+<p>FSDP (and its ancestor ZeRO-3) removes that redundancy. Each of the \(d\) GPUs in an FSDP group stores only \(1/d\) of every weight, gradient, and optimizer state. When a layer is about to run, the group performs an <span class="cG">all-gather</span> so every GPU briefly holds the full layer. After the layer runs, the full copy is freed. This free step is called <b>resharding</b>.</p>
+<p>In the backward pass, each GPU computes a full-size gradient for the layer from its own data. A <span class="cR">reduce-scatter</span> then sums these gradients across GPUs and leaves each GPU with only its own \(1/d\) slice of the sum. That slice is exactly what it needs to update its shard of the weights.</p>
+<p>Walk through the whole cycle with real numbers below.</p>
+
+<div class="widget">
+<p class="try"><b>Try this.</b> Press Next to walk 4 GPUs through one training step of an 8-number "layer". Watch which numbers each GPU actually stores (outlined cells are the GPU's own shard).</p>
+<div id="coll"></div>
+<p id="collMsg" style="font-size:16px;min-height:3.4em;margin:8px 0"></p>
+<div class="tog"><button id="collPrev">Back</button><button id="collNext">Next</button><button id="collReset">Reset</button></div>
+</div>
+
+<p>Two facts fall out of the walkthrough. An all-reduce is the same as a reduce-scatter followed by an all-gather. And in the standard ring algorithm, each GPU sends about \(\tfrac{d-1}{d}S\) bytes for an all-gather or reduce-scatter of a tensor of \(S\) bytes.</p>
+<p>Now the memory. Per GPU, FSDP needs the sharded states plus a full copy of only the layer or two that are currently running.</p>
+\[
+\underbrace{16\Psi}_{\text{DDP, per GPU}}
+\quad\longrightarrow\quad
+\underbrace{\frac{16\Psi}{d}}_{\text{FSDP shards}} \;+\; \underbrace{\text{(1 to 2 full layers)}}_{\text{gathered buffers}}
+\]
+<p class="deriv">The 16 bytes per parameter is the same mixed-precision Adam accounting from Step 1. Only the sharded part divides by \(d\).</p>
+
+<div class="widget">
+<p class="try"><b>Try this.</b> Slide the FSDP degree and watch per-GPU memory for model states. Look for where an 8B model fits on one 80 GB GPU.</p>
+<div class="ctrl">
+<label>Model size \(\Psi\) (billions) <input type="range" id="mPsi" min="1" max="70" step="1" value="8"><output id="mPsiO"></output></label>
+<label>FSDP degree \(d\) <input type="range" id="mD" min="0" max="7" step="1" value="4"><output id="mDO"></output></label>
+</div>
+<div class="rows" id="memRows"></div>
+<p class="src">Model states only (weights, gradients, Adam). Activations and the 1 to 2 gathered layers are not included.</p>
+</div>
+
+<p>FSDP pays for this in communication. Each step all-gathers every weight in forward, again in backward (if it was resharded), and reduce-scatters every gradient. That is about 1.5 times the traffic of DDP's single all-reduce. In PyTorch's FSDP2 the switch <code>reshard_after_forward</code> controls whether a layer is freed after forward and gathered again in backward.</p>
+<p class="take">FSDP trades extra collective communication for a \(d\)-fold cut in model-state memory.</p>
+
+<!-- STEP 3 -->
+<h2 id="s3">3. Prefetching hides communication behind compute</h2>
+<p>A GPU can compute and communicate at the same time, using separate CUDA streams. So FSDP does not wait until layer \(\ell\) is needed to gather it. While layer \(\ell-1\) computes, it already gathers layer \(\ell\). This is called <b>prefetching</b>. If gathering takes less time than computing, the communication is completely hidden.</p>
+<div class="ex"><b>Tiny example.</b> Each layer computes in 1 ms and gathers in 0.6 ms. Without prefetch, each layer costs \(1 + 0.6 = 1.6\) ms. With prefetch, the gather for the next layer runs during the current layer's 1 ms, so each layer costs 1 ms, plus a single exposed 0.6 ms at the very start.</div>
+
+<div class="widget">
+<p class="try"><b>Try this.</b> One GPU runs a forward then backward pass over 6 layers. Toggle prefetch, then push the gather time above the compute time and see the gaps come back.</p>
+<div class="ctrl"><label>All-gather time per layer (in units of <span class="cF">\(t_F\)</span>) <input type="range" id="oA" min="0.1" max="2" step="0.1" value="0.6"><output id="oAO"></output></label></div>
+<div class="tog"><label><input type="checkbox" id="oPf" checked> Prefetch next layer</label><button id="oReset">Reset</button></div>
+<div class="fig"><svg id="oSvg"></svg></div>
+<div class="read" id="oRead"></div>
+</div>
+
+<p>FSDP2 does this automatically. Its default rule is "prefetch the next layer in this pass", meaning the next layer of the forward, or the previous layer during backward. Remember this rule, because Step 6 is about where it breaks.</p>
+<p class="take">Prefetching makes FSDP nearly free when compute per layer is longer than communication per layer, and it relies on knowing which layer runs next.</p>
+
+<!-- STEP 4 -->
+<h2 id="s4">4. Pipeline parallelism, microbatches, and bubbles</h2>
+<p>Pipeline parallelism splits the model by depth. With \(p\) stages, GPU group 0 holds the first \(L\) layers, group 1 the next \(L\), and so on. Activations flow forward from stage to stage, and gradients flow back. These are <span class="cP">point-to-point (P2P)</span> sends between two GPUs, not collectives.</p>
+<p>To keep all stages busy, the batch is cut into \(m\) <b>microbatches</b>. Stage 0 starts microbatch 2 while stage 1 works on microbatch 1. Idle time that remains at the start and end of each step is called the <b>pipeline bubble</b>.</p>
+<p>Two common schedules are used. <b>GPipe</b> runs all forwards, then all backwards. <b>1F1B</b> (from PipeDream) does a few warmup forwards, then alternates one forward and one backward. 1F1B finishes backwards sooner, so each stage stores activations for fewer microbatches at a time.</p>
+
+<details class="predict"><summary>Pause and predict. If you double \(m\) from 8 to 16 with \(p=4\), does the bubble fraction halve, stay the same, or something else?</summary>
+<p style="margin-top:10px">It drops from \(3/11 \approx 27\%\) to \(3/19 \approx 16\%\). That is not quite half, because the bubble is a fixed \(p-1\) slots out of \(m+p-1\) total. Check it in the widget.</p></details>
+
+<div class="widget">
+<p class="try"><b>Try this.</b> Change stages and microbatches, and switch schedules. Compare the measured bubble with the formula. Then compare peak activation memory between GPipe and 1F1B.</p>
+<div class="ctrl">
+<label>Stages \(p\) <input type="range" id="pP" min="2" max="6" value="4"><output id="pPO"></output></label>
+<label>Microbatches \(m\) <input type="range" id="pM" min="1" max="16" value="8"><output id="pMO"></output></label>
+</div>
+<div class="tog"><label><input type="radio" name="ps" value="1f1b" checked> 1F1B</label><label><input type="radio" name="ps" value="gpipe"> GPipe</label><button id="pReset">Reset</button></div>
+<div class="fig"><svg id="pSvg"></svg></div>
+<div class="read" id="pRead"></div>
+</div>
+
+<p>Here is where the formula comes from. Assume every microbatch takes the same time \(t_{mb}\) of forward plus backward on every stage, and ignore P2P time.</p>
+\[ T_{\text{ideal}} = m\, t_{mb} \]
+<p class="deriv">Without any bubble, each stage would just process its \(m\) microbatches back to back.</p>
+\[ T_{\text{bubble}} = (p-1)\, t_{mb} \]
+<p class="deriv">The last stage cannot start its first forward until the \(p-1\) stages before it have each done one. The same delay repeats in reverse for the backward, and the two halves add up to \(p-1\) microbatch-slots per stage.</p>
+\[ \text{bubble fraction} = \frac{T_{\text{bubble}}}{T_{\text{ideal}} + T_{\text{bubble}}} = \frac{(p-1)\,t_{mb}}{(m + p - 1)\,t_{mb}} = \frac{p-1}{m+p-1} \]
+<p class="deriv">The \(t_{mb}\) cancels, so only the counts matter. More microbatches shrink the bubble. GPipe and 1F1B have the same bubble, and 1F1B wins on memory, storing at most \(p - r\) microbatches of activations on stage \(r\) (counting from 0) instead of \(m\).</p>
+<p class="take">Pipelines need many microbatches to keep the bubble small, and anything that delays one stage ripples into every stage after it.</p>
+
+<!-- STEP 5 -->
+<h2 id="s5">5. Why combine FSDP with pipelines</h2>
+<p>Pure FSDP over many GPUs has a scaling problem. Every all-gather involves every GPU in the group, and big groups span many nodes connected by a slower network than the NVLink inside a node. The poster measures this directly.</p>
+<div class="widget">
+<div class="rows">
+<div class="row"><span>FSDP over 8 GPUs</span><div class="bar" style="width:100%;background:var(--G)"></div><span class="v">165.05 GB/s</span></div>
+<div class="row"><span>FSDP over 64 GPUs</span><div class="bar" style="width:87.9%;background:var(--G);opacity:.7"></div><span class="v">145.06 GB/s</span></div>
+</div>
+<p class="src">Effective interconnect throughput of pure FSDP, from the poster's motivation panel. The drop is 12.1%. Hardware and message sizes are not given on the poster.</p>
+</div>
+<p>The fix is a 2D layout. Take 64 GPUs, cut the model into \(p=4\) pipeline stages, and give each stage its own FSDP group of \(d=16\) GPUs. Now each all-gather spans only 16 GPUs, and the only traffic between groups is P2P activations.</p>
+<p>P2P traffic is also much smaller than weight traffic. Here is a concrete case I computed for Llama 3 8B (hidden size 4096, 32 layers).</p>
+<div class="ex">
+One transformer layer has about 218M parameters, which is about <b>436 MB</b> in bf16. That is what an all-gather moves per layer.<br>
+One microbatch of 1 sequence × 8192 tokens × 4096 hidden in bf16 is about <b>67 MB</b> (64 MiB). That is what one P2P send moves across a stage boundary.<br>
+So a stage boundary carries roughly 6.5 times less data than gathering a single layer.
+</div>
+<p class="take">PP keeps FSDP groups small and replaces cross-group weight traffic with much lighter activation traffic, which is why large-scale training stacks them.</p>
+
+<!-- STEP 6 -->
+<h2 id="s6">6. Where the combination goes wrong</h2>
+<p>Here is the core tension. FSDP wants to gather a layer, use it once, and free it. A pipeline stage under 1F1B uses each of its layers \(2m\) times per step, interleaving forwards and backwards of different microbatches. Something has to give.</p>
+
+<h3>Choice A, keep the whole stage unsharded</h3>
+<p>The poster calls this "full stage". The stage gathers all its layers once at the start of the step and keeps the full weights and full gradients until the end. This is TorchTitan's behavior under PP. According to <a href="https://github.com/pytorch/pytorch/issues/202853">PyTorch RFC #202853</a>, PyTorch's pipeline runtime disables per-microbatch resharding and gradient sync, so each stage holds all its parameters unsharded, plus fp32 gradients, for the whole step.</p>
+\[ M_{\text{full stage}} \approx \underbrace{\tfrac{\Psi}{p}}_{\text{params on this stage}} \times \big(\underbrace{2}_{\text{bf16 weights}} + \underbrace{4}_{\text{fp32 grads}}\big)\ \text{bytes} \]
+<p class="deriv">This term does not shrink with \(d\). Adding FSDP GPUs does not help it at all, which undoes FSDP's whole purpose.</p>
+<div class="ex"><b>Example.</b> Llama 3 8B with \(p=2\) has about 4B parameters per stage, so the full-stage buffers take about \(4\text{B} \times 6 = 24\) GB per GPU. The RFC estimates about 38 GB per GPU for Llama 3 405B with tensor parallel 8 and \(p=8\).</div>
+<p>The poster's point is that this memory is not free. It is headroom that could have held more microbatches or larger ones, and Step 4 showed that more microbatches mean smaller bubbles. The poster's own phrasing is "less headroom, fewer micro-batches fit".</p>
+
+<h3>Choice B, shard layer by layer</h3>
+<p>Now every forward and backward of every microbatch gathers each layer and frees it again, and reduce-scatters gradients after each backward. Memory drops to a couple of layers. But three problems appear, and these are the problems the poster names.</p>
+<ul class="tight">
+<li><b>The prefetch rule is wrong.</b> FSDP's "next layer in this pass" rule does not know that after the forward of microbatch 5, this GPU's next job is the backward of microbatch 2. So the first layer of every pipeline operation is gathered late and its latency is exposed.</li>
+<li><b>Collectives block P2P.</b> All-gathers and reduce-scatters share the network with pipeline sends. If a P2P send queues behind a big reduce-scatter, the next stage waits, and Step 4 said a delay on one stage ripples through all of them. The poster draws this as a collective, then a queued P2P, then the next stage waiting.</li>
+<li><b>Redundant reshards.</b> Some layers are freed and immediately gathered again. The next box shows exactly where.</li>
+</ul>
+
+<details class="predict"><summary>Pause and predict. In 1F1B steady state, a stage finishes a forward and its next operation is a backward. The forward ended at the stage's last layer \(L\). Which layer does the backward start at?</summary>
+<p style="margin-top:10px">Layer \(L\), the same one. A backward runs layers in reverse. Likewise a backward ends at layer 1, and the next forward starts at layer 1. Under naive layer-wise sharding, both of these layers are freed and then gathered right back.</p></details>
+
+<p class="take">Keeping whole stages unsharded wastes memory, while naive layer-wise sharding adds exposed and contended communication, so neither default is good.</p>
+
+<!-- STEP 7 -->
+<h2 id="s7">7. PipeFSDP's four scheduling fixes</h2>
+<p>PipeFSDP chooses layer-wise sharding (Choice B) for its memory, then fixes its three problems with scheduling. My descriptions follow the poster's one-line summaries and diagrams. The paper may contain details I could not see.</p>
+
+<h3>Fix 1. Dynamic context-aware prefetching</h3>
+<p>The poster says "prefetch the next layer in the pipeline schedule". The pipeline schedule is known in advance, so the runtime can look up which operation runs next on this GPU and gather its first layer while the current operation's last layer is computing. This replaces FSDP's per-pass rule with a rule that follows the 1F1B order.</p>
+
+<h3>Fix 2. Communication contention mitigation</h3>
+<p>The poster says "launch reduce-scatter after the required P2P input arrives". Gradient reduce-scatters are not urgent, since nothing needs the reduced gradient until the optimizer step. P2P inputs are on the critical path. So reduce-scatters wait until the input for the next operation has landed.</p>
+
+<h3>Fix 3. Redundant reshard elimination</h3>
+<p>The poster says "reuse full weights across consecutive operations on the same layer". This is the pattern from the last prediction box. When a forward is followed by a backward, layer \(L\) stays gathered, and when a backward is followed by a forward, layer 1 stays gathered. That saves one all-gather per transition in steady state.</p>
+
+<h3>Fix 4. Communication order optimization</h3>
+<p>The poster says "prefetch upcoming forward weights in the first backward step". Its diagram shows a baseline where forward weight gathers are issued late and compute waits, and an improved order where they are issued during the first backward. I am less sure of the exact mechanism here than for the other three, so the simulator below does not model it.</p>
+
+<details class="predict"><summary>Pause and predict. Starting from naive layer-wise sharding, which single fix do you expect to help most with the default settings below?</summary>
+<p style="margin-top:10px">In this toy, Fix 1 and Fix 3 each remove most of the exposed gather at every operation boundary, so they help the most, and they overlap with each other. Fix 2 alone helps only a little at the defaults. It pays off when P2P sends are slow, and it costs memory. The next paragraphs explain.</p></details>
+
+<div class="widget" id="mainW">
+<p class="try"><b>Try this.</b> It opens with Fix 1 and Fix 3 on. Turn them off to see naive layer-wise sharding, then back on one at a time, and watch time per step fall toward "Full stage" while memory stays low. Then add Fix 2 and raise <span class="cP">\(t_{P2P}\)</span> to 1.0.</p>
+<div class="tog"><label><input type="radio" name="pol" value="stage"> Full stage (TorchTitan-like)</label><label><input type="radio" name="pol" value="layer" checked> Layer-wise</label></div>
+<div class="tog" id="fixes"><label><input type="checkbox" id="xPf" checked> Fix 1 prefetch by schedule</label><label><input type="checkbox" id="xCt"> Fix 2 hold reduce-scatter</label><label><input type="checkbox" id="xRr" checked> Fix 3 keep shared layer</label></div>
+<div class="ctrl">
+<label>Stages \(p\) <input type="range" id="sP" min="2" max="6" value="4"><output id="sPO"></output></label>
+<label>Microbatches \(m\) <input type="range" id="sM" min="2" max="12" value="8"><output id="sMO"></output></label>
+<label>Layers per stage \(L\) <input type="range" id="sL" min="2" max="6" value="4"><output id="sLO"></output></label>
+<label><span class="cG">\(t_{AG}\)</span> per layer <input type="range" id="sA" min="0" max="1.5" step="0.1" value="0.6"><output id="sAO"></output></label>
+<label><span class="cR">\(t_{RS}\)</span> per layer <input type="range" id="sR" min="0" max="1.5" step="0.1" value="0.6"><output id="sRO"></output></label>
+<label><span class="cP">\(t_{P2P}\)</span> per send <input type="range" id="sS" min="0" max="1.5" step="0.1" value="0.4"><output id="sSO"></output></label>
+</div>
+<button id="sReset">Reset</button>
+<div class="fig" style="margin-top:10px"><svg id="sSvg"></svg></div>
+<div class="legend" id="sLeg"></div>
+<div class="read" id="sRead"></div>
+<h3 style="margin-top:14px;font-size:17px">Same settings, four configurations</h3>
+<div class="rows" id="score"></div>
+<p class="src">Toy model, not the paper's experiment. Time is in units of one layer's forward (\(t_F=1\), \(t_B=2\)). Each rank has one compute stream and one network link shared by collectives and P2P (a P2P send occupies both ends). Memory counts only unsharded buffers, with one layer's bf16 weights as 1 unit and its fp32 gradient as 2 units. Sharded states and activations are the same in all configurations and left out.</p>
+</div>
+
+<p>Two things to notice in the toy. First, Full stage is still slightly fastest in time per step, because it does almost no communication. The fixes recover most of that gap at a fraction of the memory. So, at least in my reading, PipeFSDP's throughput win over TorchTitan most likely comes from spending the saved memory on more or larger microbatches, which shrinks the bubble. The poster's "fewer micro-batches fit" panel points that way, but I could not confirm the exact configurations from the paper.</p>
+<p>Second, Fix 2 is the part my toy captures least well, so read it with care. With \(t_{P2P}=1.0\), adding Fix 2 on top of Fixes 1 and 3 cuts the step from 153.6 to 150.8 units. With long reduce-scatters (\(t_{RS}=1.2\)) it makes the step slower, because deferred reduce-scatters pile up and delay later gathers on the one shared link. It also raises peak memory to the full-stage level, because a held reduce-scatter keeps its full-size gradient alive, especially in the cooldown phase where inputs arrive late. The real system surely schedules this more carefully, but how it avoids the memory cost is a good question for the authors.</p>
+<p class="take">Layer-wise sharding becomes competitive once its communication follows the pipeline schedule instead of FSDP's single-pass assumptions.</p>
+
+<!-- STEP 8 -->
+<h2 id="s8">8. Choosing the FSDP and PP degrees</h2>
+<p>For a fixed number of GPUs \(N = d \times p\) (ignoring tensor and expert parallel), you still have to pick the split. A larger \(p\) gives smaller FSDP groups and cheaper collectives but a larger bubble \(\tfrac{p-1}{m+p-1}\). A larger \(d\) gives the opposite. The abstract says PipeFSDP includes a heuristic model that picks \(d\) and \(p\) from the hardware and model configuration. The poster does not show it, so I cannot describe the model or say how well it matches an exhaustive search.</p>
+<p class="take">The degree split is a bubble-versus-collective-cost tradeoff, and the paper automates it with a heuristic whose details are not on the poster.</p>
+
+<!-- STEP 9 -->
+<h2 id="s9">9. The evidence</h2>
+<p>The experiments use 32 H20 GPUs and 64 H800 GPUs, training Llama3, Qwen3, and Qwen3-MoE. The baseline is TorchTitan, PyTorch's reference LLM training stack. The poster shows the two best results.</p>
+<div class="widget">
+<h3 style="margin-top:0;font-size:17px">Throughput, Qwen3-MoE, 32 GPUs, \(p=2\)</h3>
+<div class="rows">
+<div class="row"><span>TorchTitan</span><div class="bar" style="width:78%;background:var(--mute)"></div><span class="v">1,975 tok/s</span></div>
+<div class="row"><span>PipeFSDP</span><div class="bar" style="width:100%;background:var(--F)"></div><span class="v">2,533 tok/s</span></div>
+</div>
+<p class="src">\(2533/1975 = 1.28\times\). The abstract reports this as Model FLOPs Utilization. The poster does not say whether tokens/s is per GPU or total, or which Qwen3-MoE size.</p>
+<h3 style="font-size:17px">Peak memory, Qwen3, 32 GPUs, \(p=2\)</h3>
+<div class="rows">
+<div class="row"><span>TorchTitan</span><div class="bar" style="width:100%;background:var(--mute)"></div><span class="v">83.55 GiB</span></div>
+<div class="row"><span>PipeFSDP</span><div class="bar" style="width:53.5%;background:var(--G)"></div><span class="v">44.66 GiB</span></div>
+</div>
+<p class="src">\(1 - 44.66/83.55 = 46.5\%\) less, which is the same as the abstract's \(83.55/44.66 = 1.87\times\). The poster labels these "separate runs, Tables 2 and 3".</p>
+</div>
+<p>Two cautions. These are best cases ("up to"), and the poster does not show the spread across models and cluster sizes. And they come from separate runs, so you should not assume a single configuration gets both 1.28× throughput and 46.5% less memory.</p>
+<p class="take">The reported gains are real-sized but are best cases against one baseline at modest scale, so ask for the full tables.</p>
+
+<!-- CLOSING -->
+<h2 id="sum">Summary of the chain</h2>
+<p>FSDP saves memory by sharding and gathering layers on demand, and hides the cost by prefetching the next layer. Pipelines split the model by depth and need many microbatches to shrink the bubble. Combining them keeps FSDP groups small and network traffic light. But a pipeline stage reuses its layers across interleaved forwards and backwards, which breaks FSDP's single-pass assumptions. TorchTitan's answer keeps whole stages unsharded and wastes memory. PipeFSDP shards layer by layer and repairs the scheduling with prefetching by pipeline order, deferring reduce-scatters behind P2P, skipping redundant reshards, and reordering gathers. The memory it saves can be spent on more microbatches, which is the likely source of its throughput gain.</p>
+
+<h2 id="crit">Critical read</h2>
+<ul class="tight">
+<li><b>I could not read the paper.</b> Claims here rest on the abstract and the poster. Treat the mechanism details of Fix 2 and Fix 4 as my reading of one-line descriptions.</li>
+<li><b>One baseline.</b> TorchTitan is the natural PyTorch baseline, but it has new knobs (<code>reshard_after_forward</code>, max active stages, unshard lookahead in a TorchTitan PR) and an open RFC adding layer-wise reshard under PP. Was the baseline tuned? Megatron-LM, the most used PP stack, typically pairs PP with a distributed optimizer that shards only optimizer states. DeepSpeed's pipeline engine rejects ZeRO-2 and ZeRO-3 outright, so there is no direct DeepSpeed comparison possible.</li>
+<li><b>Scale.</b> 32 to 64 GPUs is small for the motivation. The bandwidth drop that motivates PP (12.1% from 8 to 64 GPUs) is modest. The interesting regime is thousands of GPUs, where nothing is reported on the poster.</li>
+<li><b>Hardware.</b> H20 and H800 are export-market Hopper variants. H20 in particular has far less compute than an H100, which changes the compute-to-communication ratio and therefore how much communication can hide. Gains may differ on H100 or B200 clusters.</li>
+<li><b>Best cases from separate runs.</b> "Up to 1.28×" and "up to 1.87×" are maxima from different configurations. Medians would be more informative.</li>
+<li><b>Schedules.</b> The poster only shows 1F1B-like timelines. Interleaved, zero-bubble, and DualPipe schedules split or reorder backwards, which is exactly where FSDP hooks are known to break.</li>
+</ul>
+<p>How much to update. This is a solid systems contribution that names real inefficiencies in a widely used stack. It should raise your belief that layer-wise FSDP under PP is viable with careful scheduling. It should not move you much on how big the gains are at large scale until the full tables and code are out.</p>
+
+<h2 id="ask">Questions to ask the authors</h2>
+<ol class="road">
+<li>Where exactly does the 1.28× come from? Is it the same \(m\) and microbatch size as TorchTitan, or did you spend the saved memory on more microbatches?</li>
+<li>Was TorchTitan run with <code>reshard_after_forward</code> tuned and with its stage residency and lookahead options? What is the gap against the best TorchTitan setting?</li>
+<li>Does holding reduce-scatters until P2P input arrives increase peak gradient memory, especially during cooldown?</li>
+<li>How do the fixes extend to interleaved or zero-bubble schedules that split the backward into input-gradient and weight-gradient parts?</li>
+<li>How close is your degree-selection heuristic to an exhaustive search, and does it account for tensor and expert parallel?</li>
+</ol>
+
+<h2 id="mis">Common misconceptions</h2>
+<ul class="tight">
+<li><b>"FSDP is DDP with less memory, for free."</b> It moves about 1.5 times more data and becomes expensive with gradient accumulation or pipelines, where layers must be re-gathered for each microbatch.</li>
+<li><b>"More microbatches in a pipeline means more activation memory."</b> Under 1F1B, in-flight activations are capped at \(p - r\) microbatches regardless of \(m\). GPipe is the schedule that grows with \(m\).</li>
+<li><b>"PipeFSDP is a new kind of parallelism."</b> It is a scheduler for existing FSDP plus PP. The math of training is unchanged.</li>
+<li><b>"1.28× faster and 46% less memory at once."</b> The poster says separate runs.</li>
+</ul>
+
+<h2 id="blind">Blind spots worth filling</h2>
+<ul class="tight">
+<li><b>Breadth-first pipeline parallelism</b> (Lamy-Poirier, MLSys 2023). An earlier design that combined PP with FSDP using a looped schedule, so each stage runs all its microbatches through a layer group before moving on. It reported up to 43% higher throughput than Megatron-LM for a 52B model. This is the closest prior work.</li>
+<li><b>Hybrid sharding (HSDP) and ZeRO++.</b> Shard within a node and replicate across nodes, another way to keep collectives on fast links.</li>
+<li><b>Megatron's distributed optimizer.</b> Shards only optimizer states (ZeRO-1 style), which is cheaper to combine with PP because weights are never re-gathered.</li>
+<li><b>Zero-bubble pipelines and DualPipe.</b> Qi et al. (ICLR 2024) split the backward into input-gradient and weight-gradient parts to fill bubbles. DeepSeek-V3's DualPipe goes further. Both clash with FSDP's backward hooks, as the PyTorch RFC discusses.</li>
+<li><b>Communication kernels steal compute.</b> NCCL collectives run as GPU kernels that occupy SMs, so "overlapped" communication still slows compute somewhat. This is why ordering and contention matter beyond bandwidth.</li>
+<li><b>Compiler-driven scheduling.</b> SimpleFSDP (torch.compile) and veScale-FSDP reorder and bucket communication automatically. A compiler pass that sees the pipeline schedule could find PipeFSDP-like orders on its own.</li>
+<li><b>Auto-parallel planners.</b> Alpa and similar systems search over parallel degrees with cost models, which is the general version of Step 8.</li>
+</ul>
+
+<h2 id="dir">Research directions</h2>
+<ul class="tight">
+<li>Treat communication ordering under PP as an explicit optimization problem (for example an integer program or search over issue orders with a memory cap) instead of hand rules, and measure the gap to PipeFSDP's heuristics.</li>
+<li>Extend the ideas to split-backward schedules, where the open PyTorch RFC says FSDP's hooks currently fire at the wrong times.</li>
+<li>Add expert-parallel all-to-all for MoE models to the contention picture, since it competes with both FSDP collectives and P2P.</li>
+<li>Study the regime of thousands of GPUs and multi-tier networks, where the motivation is strongest.</li>
+<li>Co-design microbatch count, recomputation, and sharding granularity, since memory saved by sharding can be spent on any of them.</li>
+</ul>
+
+<h2 id="ptr">Pointers</h2>
+<ul class="tight" style="font-size:16px">
+<li>PipeFSDP <a href="https://neurips.cc/virtual/2026/poster/151692">NeurIPS 2026 page</a> (abstract only, no PDF or code found)</li>
+<li>PyTorch <a href="https://github.com/pytorch/pytorch/issues/202853">RFC #202853, configurable FSDP reshard policy for PP</a> and TorchTitan <a href="https://github.com/pytorch/torchtitan/pull/4592">PR #4592, FSDP residency and unshard lookahead</a></li>
+<li><a href="https://arxiv.org/abs/2410.06511">TorchTitan</a> (Liang et al., ICLR 2025) and the <a href="https://docs.pytorch.org/docs/stable/distributed.fsdp.fully_shard.html">FSDP2 fully_shard docs</a></li>
+<li><a href="https://arxiv.org/abs/2304.11277">PyTorch FSDP</a> (Zhao et al., VLDB 2023) and ZeRO (Rajbhandari et al., SC 2020)</li>
+<li>GPipe (Huang et al., 2019), PipeDream 1F1B (Narayanan et al., 2019), Megatron-LM interleaved PP (Narayanan et al., SC 2021)</li>
+<li><a href="https://arxiv.org/abs/2211.05953">Breadth-First Pipeline Parallelism</a> (Lamy-Poirier, MLSys 2023)</li>
+<li><a href="https://arxiv.org/abs/2411.00284">SimpleFSDP</a> and <a href="https://arxiv.org/html/2602.22437v1">veScale-FSDP</a></li>
+<li>Related NeurIPS 2026 papers or workshops. I did not find any that directly build on this one.</li>
+</ul>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+function buildOps(p,m,r,sched){const ops=[];if(sched==='gpipe'){for(let j=0;j<m;j++)ops.push(['F',j]);for(let j=0;j<m;j++)ops.push(['B',j]);return ops}
+const w=Math.min(p-r-1,m);for(let j=0;j<w;j++)ops.push(['F',j]);for(let i=0;i<m-w;i++){ops.push(['F',w+i]);ops.push(['B',i])}for(let j=m-w;j<m;j++)ops.push(['B',j]);return ops}
+function simulate(c){
+ const {p,m,L,f,a,rs,s,policy,sched}=c;const pf=!!c.pf,ct=!!c.ct,rr=!!c.rr;
+ const T=[];const add=t=>{t.id=T.length;t.deps=t.deps||[];T.push(t);return t};
+ const ops=[],C=[],G=[],RS=[],IN=[];const SF=[],SB=[];
+ for(let r=0;r<p;r++){ops[r]=buildOps(p,m,r,sched);C[r]=[];G[r]=[];RS[r]=[];IN[r]=[];SF[r]=[];SB[r]=[]}
+ for(let r=0;r<p;r++)ops[r].forEach(([t,j],k)=>{C[r][k]=[];G[r][k]=[];RS[r][k]=[];
+   for(let i=0;i<L;i++)C[r][k][i]=add({res:['c'+r],dur:t==='F'?f:2*f,kind:t,mb:j,layer:t==='F'?i:L-1-i,rank:r,k});
+   const last=C[r][k][L-1];
+   if(t==='F'&&r<p-1)SF[r][j]=add({res:['n'+r,'n'+(r+1)],dur:s,kind:'P',deps:[[last.id,'e']],rank:r,to:r+1,mb:j});
+   if(t==='B'&&r>0)SB[r][j]=add({res:['n'+r,'n'+(r-1)],dur:s,kind:'P',deps:[[last.id,'e']],rank:r,to:r-1,mb:j});});
+ for(let r=0;r<p;r++)ops[r].forEach(([t,j],k)=>{const c0=C[r][k][0];let inp=null;
+   if(t==='F'&&r>0)inp=SF[r-1][j];if(t==='B'&&r<p-1)inp=SB[r+1][j];if(inp){c0.deps.push([inp.id,'e']);IN[r][k]=inp}});
+ const carried=[];const stageG=[],stageR=[];
+ for(let r=0;r<p;r++){carried[r]=[];const O=ops[r],n=O.length,res=['n'+r];
+  if(policy==='stage'){stageG[r]=[];for(let l=0;l<L;l++)stageG[r][l]=add({res,dur:a,kind:'G',layer:l,rank:r});
+   O.forEach((_,k)=>C[r][k].forEach(x=>x.deps.push([stageG[r][x.layer].id,'e'])));
+   let kl=-1;O.forEach(([t],k)=>{if(t==='B')kl=k});stageR[r]=[];
+   for(let i=0;i<L;i++){const x=C[r][kl][i];stageR[r][i]=add({res,dur:rs,kind:'R',layer:x.layer,rank:r,deps:[[x.id,'e']]})}}
+  if(policy!=='layer')continue;
+  for(let k=0;k<n;k++)carried[r][k]=rr&&k>0&&O[k][0]!==O[k-1][0];
+  for(let k=0;k<n;k++){const fg=carried[r][k]?1:0;
+   for(let i=fg;i<L;i++){const g=add({res,dur:a,kind:'G',layer:C[r][k][i].layer,rank:r,mb:O[k][1]});G[r][k][i]=g;C[r][k][i].deps.push([g.id,'e']);
+     if(i>fg)g.deps.push([C[r][k][i-1].id,c.np?'e':'s']);else if(k>0)g.deps.push([C[r][k-1][L-1].id,pf?'s':'e'])}
+   if(O[k][0]==='B')for(let i=0;i<L;i++){const x=add({res,dur:rs,kind:'R',layer:C[r][k][i].layer,rank:r,mb:O[k][1],deps:[[C[r][k][i].id,'e']]});RS[r][k][i]=x;
+     // contention mitigation: hold reduce-scatter until the next op's P2P input has arrived
+     if(ct){let kk=k+1;while(kk<n&&!IN[r][kk])kk++;if(kk<n&&kk===k+1)x.deps.push([IN[r][kk].id,'e'])}}}}
+ const prio={P:0,G:1,R:2};
+ const st=new Array(T.length),en=new Array(T.length),free={},ptr={};const ordC={};
+ for(let r=0;r<p;r++){free['c'+r]=0;free['n'+r]=0;ordC['c'+r]=[];ptr['c'+r]=0;ops[r].forEach((_,k)=>C[r][k].forEach(x=>ordC['c'+r].push(x.id)))}
+ let pool=T.filter(t=>t.res[0][0]==='n').map(t=>t.id);let done=0;
+ const ready=t=>{let v=0;for(const [d,w] of t.deps){const x=w==='s'?st[d]:en[d];if(x===undefined)return -1;if(x>v)v=x}return v};
+ while(done<T.length){let best=null,bs=Infinity,bk=null;
+  for(const R in ordC){if(ptr[R]>=ordC[R].length)continue;const t=T[ordC[R][ptr[R]]];const rd=ready(t);if(rd<0)continue;const s0=Math.max(rd,free[R]);if(s0<bs){bs=s0;best=t;bk=[-1,0]}}
+  for(const id of pool){const t=T[id];const rd=ready(t);if(rd<0)continue;let s0=rd;for(const R of t.res)s0=Math.max(s0,free[R]);
+   const key=[ct?prio[t.kind]:0,rd];
+   if(s0<bs-1e-9||(Math.abs(s0-bs)<1e-9&&bk&&(key[0]<bk[0]||(key[0]===bk[0]&&key[1]<bk[1])))){bs=s0;best=t;bk=key}}
+  if(!best)return {error:'deadlock'};
+  st[best.id]=bs;en[best.id]=bs+best.dur;for(const R of best.res)free[R]=en[best.id];
+  if(best.res[0][0]==='c')ptr[best.res[0]]++;else pool=pool.filter(x=>x!==best.id);done++}
+ const time=Math.max(...en);
+ const mem=[];for(let r=0;r<p;r++){const iv=[];
+  if(policy==='stage'){stageG[r].forEach(g=>iv.push([st[g.id],time,1]));stageR[r].forEach(x=>{let first=Infinity;ops[r].forEach(([t],k)=>{if(t==='B'){const c=C[r][k].find(y=>y.layer===x.layer);first=Math.min(first,st[c.id])}});iv.push([first,en[x.id],2])})}
+  else if(policy==='layer'){const O=ops[r];let carry=0;for(let k=0;k<O.length;k++)for(let i=0;i<L;i++){const c=C[r][k][i];const alloc=(i===0&&carried[r][k])?carry:st[G[r][k][i].id];
+     if(i===L-1&&k+1<O.length&&carried[r][k+1])carry=alloc;else iv.push([alloc,en[c.id],1]);
+     if(O[k][0]==='B')iv.push([st[c.id],en[RS[r][k][i].id],2])}}
+  const ev=[];iv.forEach(([a0,b0,v])=>{ev.push([a0,v]);ev.push([b0,-v])});ev.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);let cur=0,pk=0;ev.forEach(([,v])=>{cur+=v;if(cur>pk)pk=cur});mem[r]=pk}
+ const busy=[];for(let r=0;r<p;r++){busy[r]=0;ordC['c'+r].forEach(id=>busy[r]+=T[id].dur)}
+ const act=[];for(let r=0;r<p;r++){let cur=0,pk=0;ops[r].forEach(([t])=>{cur+=t==='F'?1:-1;if(cur>pk)pk=cur});act[r]=pk}
+ return {T,st,en,time,mem,busy,act,ops}}
+
+
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const KC={F:'var(--F)',B:'var(--B)',G:'var(--G)',R:'var(--R)',P:'var(--P)'};
+const legend=el=>{el.innerHTML=[['F','Forward'],['B','Backward'],['G','All-gather weights'],['R','Reduce-scatter grads'],['P','P2P send']].map(([k,n])=>`<span><i style="background:${KC[k]}"></i>${n}</span>`).join('')};
+function drawTL(svg,res,o={}){const W=svg.clientWidth||svg.parentNode.clientWidth||640;const p=res.ops.length;const ch=o.ch||16,nh=o.comm===false?0:8,gap=8;const left=W<420?28:50,right=6,top=4,axis=20;
+ const H=top+p*(ch+nh+gap)+axis;svg.setAttribute('height',H);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const T=o.tmax||res.time;const sx=(W-left-right)/T;const y0=r=>top+r*(ch+nh+gap);let h='';
+ for(let r=0;r<p;r++){h+=`<rect x="${left}" y="${y0(r)}" width="${W-left-right}" height="${ch}" fill="var(--idle)"/>`;h+=`<text x="${left-6}" y="${y0(r)+ch-3}" text-anchor="end">${W<420?'':'rank '}${r}</text>`}
+ res.T.forEach((t,i)=>{const x=left+res.st[i]*sx,w=Math.max(t.dur*sx,0.5);if(t.kind==='F'||t.kind==='B'){h+=`<rect x="${x}" y="${y0(t.rank)}" width="${w}" height="${ch}" fill="${KC[t.kind]}" stroke="var(--bg)" stroke-width="${w>4?0.6:0}"/>`}
+  else if(nh){const rs=t.kind==='P'?[t.rank,t.to]:[t.rank];rs.forEach(r=>{h+=`<rect x="${x}" y="${y0(r)+ch+1}" width="${w}" height="${nh-1}" fill="${KC[t.kind]}"/>`})}});
+ // microbatch labels
+ if(o.labels!==false)res.ops.forEach((ops,r)=>ops.forEach(([tp,j],k)=>{const ids=res.T.filter(t=>t.rank===r&&t.k===k&&(t.kind==='F'||t.kind==='B'));const s=res.st[ids[0].id],e=res.en[ids[ids.length-1].id];if((e-s)*sx>13)h+=`<text x="${left+(s+e)/2*sx}" y="${y0(r)+ch-4}" text-anchor="middle" style="fill:#fff;font-size:11px">${j+1}</text>`}));
+ const step=[1,2,5,10,20,25,50,100,200][[1,2,5,10,20,25,50,100,200].findIndex(s=>T/s<=(W<420?5:9))]||200;
+ for(let v=0;v<=T;v+=step){const x=left+v*sx;h+=`<line x1="${x}" x2="${x}" y1="${H-axis}" y2="${H-axis+4}" stroke="var(--mute)"/><text x="${x}" y="${H-4}" text-anchor="middle" style="fill:var(--mute)">${v}</text>`}
+ svg.innerHTML=h}
+const ro=new ResizeObserver(()=>{renderAll()});
+/* collectives walkthrough */
+{const d=4,n=8;const w=[1,2,3,4,5,6,7,8];const g=[[1,0,2,1,0,1,3,0],[0,1,1,2,1,0,1,1],[2,1,0,0,1,2,0,1],[1,0,1,1,2,1,0,2]];const lr=0.25;
+ const sum=w.map((_,i)=>g.reduce((a,gi)=>a+gi[i],0));const nw=w.map((x,i)=>x-lr*sum[i]/d);
+ const steps=[
+  {msg:'Start. Each GPU stores only its 2-number shard of the 8-number weight vector. The other cells are empty, which is the memory FSDP saves.',cells:k=>w.map((x,i)=>Math.floor(i/2)===k?['w',x]:['e',''])},
+  {msg:'All-gather. Every GPU sends its shard to every other GPU. Now all four hold the full weight vector and can run the layer.',cells:k=>w.map(x=>['w',x])},
+  {msg:'Forward and backward on different data. Each GPU computes its own full-size gradient (purple). The weights can be freed again now (resharding).',cells:k=>g[k].map(x=>['g',x])},
+  {msg:'Reduce-scatter. Gradients are summed across GPUs, but each GPU keeps only the sums for its own 2 entries. Check GPU 0. Its first entry is 4, the sum of 1, 0, 2 and 1 from the four GPUs.',cells:k=>sum.map((x,i)=>Math.floor(i/2)===k?['g',x]:['e',''])},
+  {msg:'Update. Each GPU updates only its own shard with the averaged gradient. With learning rate 0.25, GPU 0 turns its first weight from 1 into 0.75, since the averaged gradient there is 4 divided by 4, which is 1.',cells:k=>nw.map((x,i)=>Math.floor(i/2)===k?['w',+x.toFixed(4)]:['e',''])}];
+ let s=0;const draw=()=>{$('coll').innerHTML='<div class="gpus">'+[0,1,2,3].map(k=>`<div class="gpu">GPU ${k}<div class="cells">${steps[s].cells(k).map(([c,v],i)=>`<span class="cell ${c} ${Math.floor(i/2)===k?'own':''}">${c==='e'?'·':v}</span>`).join('')}</div></div>`).join('')+'</div>';$('collMsg').textContent=`Step ${s+1} of ${steps.length}. `+steps[s].msg;$('collPrev').disabled=s===0;$('collNext').disabled=s===steps.length-1};
+ $('collNext').onclick=()=>{s=Math.min(s+1,steps.length-1);draw()};$('collPrev').onclick=()=>{s=Math.max(s-1,0);draw()};$('collReset').onclick=()=>{s=0;draw()};draw()}
+/* memory calc */
+const DS=[1,2,4,8,16,32,64,128];
+function mem(){const psi=+$('mPsi').value,d=DS[+$('mD').value];$('mPsiO').textContent=psi+'B';$('mDO').textContent=d;const ddp=16*psi,fs=16*psi/d;const mx=Math.max(ddp,80);
+ $('memRows').innerHTML=[['DDP (every GPU)',ddp,'var(--mute)'],[`FSDP, d = ${d}`,fs,'var(--F)'],['H100 / H800 memory',80,'var(--idle)']].map(([n,v,c])=>`<div class="row"><span>${n}</span><div class="bar" style="width:${Math.max(v/mx*100,0.5)}%;background:${c}"></div><span class="v">${v<10?v.toFixed(1):Math.round(v)} GB</span></div>`).join('')}
+['mPsi','mD'].forEach(i=>$(i).oninput=mem);
+/* overlap */
+function ov(){const a=+$('oA').value;$('oAO').textContent=a.toFixed(1);const pf=$('oPf').checked;const r=simulate({p:1,m:1,L:6,f:1,a,rs:0,s:0,policy:'layer',sched:'1f1b',np:!pf});
+ drawTL($('oSvg'),r,{ch:20,labels:false});const busy=r.busy[0];$('oRead').innerHTML=`<div>Step time<b>${r.time.toFixed(1)}</b></div><div>Pure compute<b>${busy.toFixed(1)}</b></div><div>Exposed comm<b>${(r.time-busy).toFixed(1)}</b></div>`}
+$('oA').oninput=ov;$('oPf').onchange=ov;$('oReset').onclick=()=>{$('oA').value=0.6;$('oPf').checked=true;ov()};
+/* pipeline */
+function pipe(){const p=+$('pP').value,m=+$('pM').value;$('pPO').textContent=p;$('pMO').textContent=m;const sc=document.querySelector('input[name=ps]:checked').value;
+ const r=simulate({p,m,L:1,f:1,a:0,rs:0,s:0,policy:'none',sched:sc});drawTL($('pSvg'),r,{comm:false,ch:18});const bub=1-r.busy[0]/r.time;
+ $('pRead').innerHTML=`<div>Measured bubble<b>${(bub*100).toFixed(1)}%</b></div><div>Formula value<b>${((p-1)/(m+p-1)*100).toFixed(1)}%</b></div><div>Peak stored activations, rank 0<b>${r.act[0]} mb</b></div>`}
+['pP','pM'].forEach(i=>$(i).oninput=pipe);document.querySelectorAll('input[name=ps]').forEach(e=>e.onchange=pipe);$('pReset').onclick=()=>{$('pP').value=4;$('pM').value=8;document.querySelector('input[name=ps][value="1f1b"]').checked=true;pipe()};
+/* main sim */
+const SDEF={sP:4,sM:8,sL:4,sA:0.6,sR:0.6,sS:0.4};
+function cfg(){return {p:+$('sP').value,m:+$('sM').value,L:+$('sL').value,f:1,a:+$('sA').value,rs:+$('sR').value,s:+$('sS').value,sched:'1f1b'}}
+function main(){const c=cfg();['sP','sM','sL'].forEach(i=>$(i+'O').textContent=$(i).value);['sA','sR','sS'].forEach(i=>$(i+'O').textContent=(+$(i).value).toFixed(1));
+ const pol=document.querySelector('input[name=pol]:checked').value;document.querySelectorAll('#fixes input').forEach(e=>e.disabled=pol==='stage');$('fixes').style.opacity=pol==='stage'?.45:1;
+ const r=simulate({...c,policy:pol,pf:$('xPf').checked,ct:$('xCt').checked,rr:$('xRr').checked});drawTL($('sSvg'),r);
+ const bub=1-Math.min(...r.busy)/r.time;$('sRead').innerHTML=`<div>Time per step<b>${r.time.toFixed(1)}</b></div><div>Idle fraction<b>${(bub*100).toFixed(1)}%</b></div><div>Peak unsharded memory<b>${Math.max(...r.mem)} units</b></div>`;
+ const conf=[['Full stage',{policy:'stage'}],['Layer-wise, no fixes',{policy:'layer'}],['Layer-wise, Fix 1+3',{policy:'layer',pf:1,rr:1}],['Layer-wise, Fix 1+2+3',{policy:'layer',pf:1,ct:1,rr:1}]].map(([n,o])=>{const x=simulate({...c,...o});return [n,x.time,Math.max(...x.mem)]});
+ const tmax=Math.max(...conf.map(x=>x[1])),mmax=Math.max(...conf.map(x=>x[2]));
+ $('score').innerHTML='<div class="row" style="color:var(--mute)"><span></span><span>time per step (bar) and peak memory</span><span class="v"></span></div>'+conf.map(([n,t,mm])=>`<div class="row"><span>${n}</span><div><div class="bar" style="width:${t/tmax*100}%;background:var(--F);height:12px"></div><div class="bar" style="width:${mm/mmax*100}%;background:var(--G);height:8px;margin-top:3px;opacity:.8"></div></div><span class="v">${t.toFixed(1)}<br>${mm} u</span></div>`).join('')}
+['sP','sM','sL','sA','sR','sS'].forEach(i=>$(i).oninput=main);['xPf','xCt','xRr'].forEach(i=>$(i).onchange=main);document.querySelectorAll('input[name=pol]').forEach(e=>e.onchange=main);
+$('sReset').onclick=()=>{Object.entries(SDEF).forEach(([k,v])=>$(k).value=v);$('xPf').checked=true;$('xRr').checked=true;$('xCt').checked=false;document.querySelector('input[name=pol][value=layer]').checked=true;main()};
+function hero(){const r=simulate({p:4,m:8,L:4,f:1,a:0.6,rs:0.6,s:0.4,sched:'1f1b',policy:'layer',pf:1,rr:1});drawTL($('heroSvg'),r,{ch:18})}
+function renderAll(){hero();ov();pipe();main()}
+legend($('heroLeg'));legend($('sLeg'));mem();renderAll();ro.observe(document.querySelector('main'));
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})}catch(e){}
+}
+</script>
+</body>
+</html>
