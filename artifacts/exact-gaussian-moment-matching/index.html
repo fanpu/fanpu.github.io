@@ -125,7 +125,7 @@ figure{margin:22px 0}figure img{display:block;width:100%;border-radius:10px}figc
 <h1>Exact Gaussian moment matching for residual networks</h1>
 
 <p class="lede">You have a trained network and an input you are unsure about. Say the input is a Gaussian cloud around a measurement. What cloud comes out the other end?</p>
-<p>This question sits under robustness checks, Bayesian neural networks and Kalman filters with learned models. The usual answers are sampling, which is slow and noisy, or a quick formula that quietly assumes the cloud is tiny. This paper gives quick formulas that are exact for one layer at any cloud size, and proves that chaining them has error of order $\varepsilon^4$ in the noise size $\varepsilon$, where the tiny-cloud formula has $\varepsilon^2$.</p>
+<p>This question sits under robustness checks, Bayesian neural networks and Kalman filters with learned models. The usual answers are sampling, which is slow and noisy, or a quick formula that assumes, without saying so, that the cloud is tiny. This paper gives quick formulas that are exact for one layer at any cloud size, and proves that chaining them has error of order $\varepsilon^4$ in the noise size $\varepsilon$, where the tiny-cloud formula has $\varepsilon^2$.</p>
 
 <div class="box"><dl>
 <dt>Title</dt><dd>Exact Gaussian Moment Matching for Residual Networks: a Second-Order Method</dd>
@@ -168,7 +168,7 @@ figure{margin:22px 0}figure img{display:block;width:100%;border-radius:10px}figc
 <!-- ============ 1 ============ -->
 <h2 id="sec1">1. A nonlinearity breaks the Gaussian</h2>
 <p>Start from a fact you know from probability. If $X\sim\mathcal N(\mu,\Sigma)$ and $y=Ax+b$, then $Y\sim\mathcal N(A\mu+b,\ A\Sigma A^\top)$. A linear map moves and stretches a Gaussian but keeps it Gaussian.</p>
-<p>A network layer adds an activation $\sigma$. That one step breaks the fact. Take a single ReLU neuron, $\sigma(x)=\max(0,x)$, with input $X\sim\mathcal N(0,1)$. Half the mass lands exactly on $0$ and the other half is a half bell. That is no Gaussian.</p>
+<p>A network layer adds an activation $\sigma$. That one step breaks the fact. Take a single ReLU neuron, $\sigma(x)=\max(0,x)$, with input $X\sim\mathcal N(0,1)$. Half the mass lands exactly on $0$ and the other half forms a half bell, so the output is not Gaussian.</p>
 <div><div class="pred" id="p1"><div class="q">Pause and predict. $X\sim\mathcal N(0,1)$ goes through ReLU. Plugging in the mean gives $\mathrm{ReLU}(0)=0$. What is the true mean of the output?</div>
 <div class="opts"><button>0</button><button>about 0.40</button><button>0.50</button></div><div class="fb"></div></div></div>
 <p>The worked number. $\mathbb E\max(0,X)=\int_0^\infty x\,\phi(x)\,dx=\phi(0)=1/\sqrt{2\pi}\approx 0.399$. The step uses $x\phi(x)=-\phi'(x)$, so the integral is $\phi(0)-\phi(\infty)$.</p>
@@ -231,7 +231,7 @@ $$\big(\operatorname{Cov}g(X)\big)_{ij}=\underbrace{\operatorname{Cov}(\sigma(P_
 
 <!-- ============ 5 ============ -->
 <h2 id="sec5">5. What people did before</h2>
-<p>The paper's position is that $K$ for a general mean and a full covariance was not available in closed form for these activations, so earlier methods each assumed something to get around it. The paper's Table 1.1 sorts prior work by the assumption. Here are the families, each with a one-line idea.</p>
+<p>The paper's position is that $K$ for a general mean and a full covariance was not available in closed form for these activations, so earlier methods each assumed something to get around it. The paper's Table 1.1 sorts prior work by the assumption. The families are listed below, each with its one-line idea.</p>
 <ul>
 <li><span class="c-lin">Linearization</span>. Replace $f$ by its tangent plane at $\mu$. Mean $f(\mu)$, covariance $J\Sigma J^\top$ with $J$ the Jacobian. Correct only when $\Sigma$ is small. This is what the <b>extended Kalman filter</b> does. (A Kalman filter tracks a Gaussian belief about a hidden state and must push that belief through a dynamics function at every time step. The extended version handles nonlinear dynamics by linearizing them.)</li>
 <li><span class="c-ut">Unscented transform</span>. Pick $2n+1$ special points (sigma points) whose weighted mean and covariance equal $\mu$ and $\Sigma$. Push each through $f$. Take the weighted mean and covariance of the results. This is the <b>unscented Kalman filter</b>. Each point carries a weight, the weights sum to 1, and the center weight can be negative. It captures the mean to a higher order than linearization, but it is still designed for small $\Sigma$.</li>
@@ -318,7 +318,7 @@ $$M_{\sin}=e^{-\nu/2}\sin\mu.$$
 <tr><td>sine</td><td>$e^{-\nu/2}\sin\mu$</td><td>$\nu_{12}\,e^{-\nu_{11}/2}\cos\mu_1$</td><td>exponentials and cosines</td></tr>
 </table></div>
 <p class="small">Here $h=\mu/\sqrt{1+\nu}$ and $\bar h=\mu/\sqrt\nu$. The $M$ and $L$ columns are as stated in the paper, and I re-derived them with the steps above. All fifteen formulas (including $K$) are implemented on this page and agree with sampling to three or four decimal places.</p>
-<p>Two activations are missing and both matter. <b>Tanh and the logistic sigmoid</b> are not covered. Probit is a close stand-in, but a network trained with tanh would need retraining or an approximation. <b>Softmax</b> is not covered either, so attention layers are out of reach. The authors list softmax as an open problem.</p>
+<p>Some widely used activations are not covered. <b>Tanh and the logistic sigmoid</b> are not covered. Probit is a close stand-in, but a network trained with tanh would need retraining or an approximation. <b>Softmax</b> is not covered either, so attention layers are out of reach. The authors list softmax as an open problem.</p>
 <p class="take">Takeaway. Probit is the root result. GeLU comes from it by Stein's lemma, ReLU and Heaviside by a sharpening limit, and sine by a separate Fourier argument.</p>
 
 <!-- ============ 9 ============ -->

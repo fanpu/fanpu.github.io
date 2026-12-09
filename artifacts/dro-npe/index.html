@@ -148,7 +148,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 
 <p>The scientific question runs backward. You observed some real data $x_o$ and you want the posterior $p(\theta\mid x_o)$, the distribution over parameters that could have produced it. Bayes' rule needs the likelihood $p(x\mid\theta)$, which is exactly the thing you lack. Simulation-based inference (SBI) is the family of methods that get the posterior using only forward runs.</p>
 
-<p>The running toy in this page is deliberately one where the answer is known. Draw $\theta\sim\mathcal N(0,1)$ and let the simulator return $x=\theta+0.6\,\xi$ with $\xi\sim\mathcal N(0,1)$. For this toy the true posterior is a Gaussian with mean $x/(1+0.6^2)=0.735\,x$ and standard deviation $\sqrt{0.36/1.36}=0.51$. We will pretend not to know that and check every method against it.</p>
+<p>The running toy on this page is deliberately one where the answer is known. Draw $\theta\sim\mathcal N(0,1)$ and let the simulator return $x=\theta+0.6\,\xi$ with $\xi\sim\mathcal N(0,1)$. For this toy the true posterior is a Gaussian with mean $x/(1+0.6^2)=0.735\,x$ and standard deviation $\sqrt{0.36/1.36}=0.51$. We will pretend not to know that and check every method against it.</p>
 
 <div class="fig">
 <p class="try"><b>Try this.</b> Slide the observation $x_o$. The grey curve is the true posterior over $\theta$ for that observation. Notice that its width never changes and only its center moves.</p>
@@ -194,7 +194,7 @@ $$\textcolor{#d9480f}{\mathcal L(\phi;P_n)}=-\frac1n\sum_{i=1}^n\log q_\phi(\the
 
 <h2 id="sec3">3. The training loss is an optimistic estimate</h2>
 
-<p>You know that training loss is lower than test loss. There is a sharper statement that holds for every model class and every $n$. On average over datasets, the best achievable training loss is below the best achievable population loss. The model has not just memorized. It believes it is doing better than any model possibly could.</p>
+<p>You know that training loss is lower than test loss. There is a sharper statement that holds for every model class and every $n$. On average over datasets, the best achievable training loss is below the best achievable population loss. So the fitted model believes it is doing better than any model possibly could.</p>
 
 $$\mathbb E\Big[\inf_\phi\textcolor{#d9480f}{\mathcal L(\phi;P_n)}\Big]\;\le\;\inf_\phi\textcolor{#c2255c}{\mathcal L(\phi;P)}$$
 
@@ -257,7 +257,7 @@ $$\mathbb E\Big[\inf_\phi\textcolor{#d9480f}{\mathcal L(\phi;P_n)}\Big]\;\le\;\i
 
 <h2 id="sec6">6. Distributionally robust optimization and the Wasserstein ball</h2>
 
-<p>Here is the idea in plain words. The training set $P_n$ is a noisy picture of the true distribution $P$. So do not trust it exactly. Train the model to do well on every distribution that is close to $P_n$, by minimizing the worst loss among them. If the true $P$ is one of those nearby distributions, the worst-case loss cannot be lower than the true loss, and the optimism of step 3 is gone. This recipe is called distributionally robust optimization (DRO).</p>
+<p>The training set $P_n$ is a noisy picture of the true distribution $P$. So do not trust it exactly. Train the model to do well on every distribution that is close to $P_n$, by minimizing the worst loss among them. If the true $P$ is one of those nearby distributions, the worst-case loss cannot be lower than the true loss, and the optimism of step 3 is gone. This recipe is called distributionally robust optimization (DRO).</p>
 
 <p>"Close" needs a distance between distributions. The paper uses the <b>2-Wasserstein distance</b> $W_2$. Think of each distribution as piles of sand. $W_2$ is the cheapest way to shovel one into the other, where moving a grain a distance $d$ costs $d^2$, and you report the square root of the average cost.</p>
 
@@ -328,7 +328,7 @@ $$\sup_{\tilde P\in\mathcal A_\varepsilon(P_n)}\mathcal L(\phi;\tilde P)\ \le\ \
 <div>$$\mathcal L_\varepsilon=\log s+\frac{R}{2s^2}+\textcolor{#7c3aed}{\frac{\varepsilon G}{s^2}},\qquad R=\tfrac1n\textstyle\sum_i r_i^2$$</div><div class="why">the full objective as a function of the width $s$</div>
 <div>$$\frac1s-\frac{R}{s^3}-\frac{2\varepsilon G}{s^3}=0\ \Rightarrow\ s^2=R+\textcolor{#7c3aed}{2\varepsilon G}$$</div><div class="why">set the derivative in $s$ to zero and multiply through by $s^3$</div>
 </div>
-<p>Standard NPE sets $s^2=R$, the mean squared training residual. DRO-NPE adds $2\varepsilon G$ to the variance. Take the training residual spread $0.3$ from step 4, so $R=0.09$, and a mean with slope about $0.7$ (so $G\approx0.3\sqrt{1.49}=0.37$), $\varepsilon=0.1$ gives $s=\sqrt{0.09+0.073}=0.40$, and $\varepsilon=0.25$ gives $s=0.52$, close to the true $0.51$.</p>
+<p>Standard NPE sets $s^2=R$, the mean squared training residual. DRO-NPE adds $2\varepsilon G$ to the variance. Take the training residual spread $0.3$ from step 4, so $R=0.09$, and a mean with slope about $0.7$ (so $G\approx0.3\sqrt{1.49}=0.37$). Then $\varepsilon=0.1$ gives $s=\sqrt{0.09+0.073}=0.40$, and $\varepsilon=0.25$ gives $s=0.52$, close to the true $0.51$.</p>
 
 <div class="fig">
 <div class="pred">
@@ -430,7 +430,7 @@ $$\big|\text{expected coverage}-(1-\alpha)\big|\ \le\ \sqrt{\tfrac12\,\mathrm{kl
 
 <p><b>Metrics.</b> Expected coverage at 18 nominal levels on 500 test pairs. NLPD (negative log posterior density on held-out pairs, which is the test loss of this page). And the paper's own $\mathrm{kl}_{\mathrm{cal}}$.</p>
 
-<p><b>What they report.</b> The paper gives results as figures only, so I have no table numbers to quote. In words (Figures 2 to 4):</p>
+<p><b>What they report.</b> The paper gives results as figures only, so I have no table numbers to quote. Here they are in words (Figures 2 to 4).</p>
 <ul>
 <li>Standard NPE is overconfident on SLCP and Lotka-Volterra, more so at small $n$.</li>
 <li>The poster's summary is that DRO-NPE has the closest-to-nominal coverage of the four methods across budgets. The coverage curves in the photo below show the two baselines between NPE and DRO-NPE.</li>
@@ -493,7 +493,7 @@ $$\big|\text{expected coverage}-(1-\alpha)\big|\ \le\ \sqrt{\tfrac12\,\mathrm{kl
 <li><b>Simulation-based calibration (SBC) and TARP.</b> The standard rank-based diagnostics for SBI posteriors. $\mathrm{kl}_{\mathrm{cal}}$ is a scalar cousin of SBC. Know these before reading any SBI results table.</li>
 <li><b>Wasserstein DRO equals variation regularization.</b> A line of work in operations research (Gao, Chen and Kleywegt, and Blanchet and coauthors) shows that Wasserstein-robust objectives reduce to gradient-norm or Lipschitz penalties. This paper's step 7 is an instance for flows. It also explains why adversarial training and input-gradient penalties ("double backprop") act as regularizers.</li>
 <li><b>Other DRO balls.</b> KL and other $f$-divergence balls lead to reweighting of examples (as in group DRO for worst-group accuracy), a very different effect from moving points.</li>
-<li><b>Adversarial robustness of amortized inference.</b> Gloeckler et al. (2023) showed small perturbations of $x$ can swing an NPE posterior, and regularize with a penalty related to Fisher information. Closely related machinery, different goal.</li>
+<li><b>Adversarial robustness of amortized inference.</b> Gloeckler et al. (2023) showed small perturbations of $x$ can swing an NPE posterior, and regularize with a penalty related to Fisher information. The machinery is closely related, but the goal is different.</li>
 <li><b>Model misspecification in SBI.</b> Methods such as robust NPE (Ward et al., 2022) handle the gap between simulator and reality. This is the other half of trustworthy SBI.</li>
 <li><b>Conformal and post-hoc calibration.</b> These adjust credible sets after training to get finite-sample coverage guarantees, with no change to the loss. They guarantee coverage on average over $x$, which is the same notion as here.</li>
 <li><b>PAC-Bayes.</b> A different route to bounds on population loss, which the authors name as an alternative.</li>

@@ -283,7 +283,7 @@ $$A^{\dagger}(A)=\big(1,\;A_1,\dots,A_N,\;(A_iA_j)_{(i,j)\in E}\big)^\top\in\{-1
 <p>The estimator is ordinary least squares. Given $n$ independent samples $(A_i,B_i)$, pick any</p>
 $$\hat\theta_n\in\arg\min_{\theta\in\mathbb{R}^k}\frac1n\sum_{i=1}^n\big(B_i-\theta^\top A^{\dagger}(A_i)\big)^2.$$
 <p><span class="real">poster</span> Theorem 3.3 says the distance from $\hat\theta_n$ to the set $\Theta_0$ of minimizers of the population loss $\mathcal{L}(\theta)=E[(B-\theta^\top A^{\dagger})^2]$ goes to zero almost surely as $n\to\infty$.</p>
-<p>Why a set and not a point. There are $k$ coefficients but only $2^p$ distinct inputs, and $k$ is far bigger than $2^p$. Many different $\theta$ give the same predictions on every input. The theorem is honest about this and promises convergence to the set.</p>
+<p>Why a set and not a point. There are $k$ coefficients but only $2^p$ distinct inputs, and $k$ is far bigger than $2^p$. Many different $\theta$ give the same predictions on every input. So the theorem promises convergence to the set, not to a single point.</p>
 <p>Why least squares targets the conditional mean. Here is the standard decomposition, with $m=m(A)$ and $\hat y=\theta^\top A^{\dagger}(A)$.</p>
 <div class="deriv">
 <div>$$\mathcal{L}(\theta)=E\big[(B-m+m-\hat y)^2\big]$$</div><div class="why">Add and subtract the true mean.</div>
@@ -308,7 +308,7 @@ $$\hat\theta_n\in\arg\min_{\theta\in\mathbb{R}^k}\frac1n\sum_{i=1}^n\big(B_i-\th
 <div class="ctl"><span class="tg" id="go"><button data-o="3" class="on">Third order</button><button data-o="4">Fourth order</button></span><button id="gr">Reset</button></div>
 <div class="read" id="gout"></div>
 </div></div>
-<p>Two things show up. Once every pattern has been observed, the two exact methods give identical predictions. Both feature sets can express any function of the 128 patterns, so both fit the per-pattern averages, and the per-pattern average is all the data says.</p>
+<p>Once every pattern has been observed, the two exact methods give identical predictions. Both feature sets can express any function of the 128 patterns, so both fit the per-pattern averages, and the per-pattern average is all the data says.</p>
 <p>They differ only on patterns that were never observed. BELIEF's products are orthogonal, so its smallest-norm solution predicts a mean of 0 (probability 0.5) for an unseen pattern. This is a property of the unregularised smallest-norm fit, and BELIEF in practice may be used with some other rule. The Universal Ising features are not orthogonal. Two inputs that differ in one bit share most of their gadget states, so an unseen pattern borrows from its neighbours.</p>
 <div class="fig">
 <p class="try"><span class="toy">toy</span><b>What to look for.</b> Each bar is the similarity $A^{\dagger}(a)^\top A^{\dagger}(a')$ between two inputs, as a fraction of its maximum, averaged over pairs that differ in the given number of bits. BELIEF's similarity is zero for any two different inputs.</p>
@@ -328,7 +328,7 @@ $$\text{Third order: }\ \sigma\big(A_7+\kappa(3A_1A_2A_3-2.5A_4A_5A_6)\big)\qqua
 <div class="read" id="hout"></div>
 <p class="src">Numbers from the poster's table "Average probability RMSE (lower is better)", averaged over $\kappa$. Sample size axis is on a log scale.</p>
 </div>
-<p>Three readings. First, pairwise logistic barely improves with data (0.3865 to 0.3590 on the third-order target). It cannot represent a three-way product, so more samples do not help. That is the expected failure of a misspecified model, not a surprise.</p>
+<p>First, pairwise logistic barely improves with data (0.3865 to 0.3590 on the third-order target). It cannot represent a three-way product, so more samples do not help. That is the expected failure of a misspecified model.</p>
 <p>Second, Universal Ising and BELIEF are close everywhere. BELIEF is better at $n=100$ and $300$ (0.3547 against 0.3580, and 0.2867 against 0.2908 on third order). Universal Ising is better from $n=1{,}000$ up (0.0468 against 0.0498 at $n=10{,}000$). The relative gap at the top is about 6% on third order and 9% on fourth order. On the fourth-order target the small-sample gap in BELIEF's favour is also about 9% (0.3754 against 0.4079 at $n=100$).</p>
 <p>Third, the poster shows 95% confidence bands on its curves but the table has no error bars, so we cannot tell from the photo whether third-order gaps of about 0.003 are outside the noise.</p>
 <p>Compare with our toy. There, the two exact methods are identical once all patterns are seen, and Universal Ising is ahead at small $n$. The poster shows the opposite ordering at small $n$ and a small gap at large $n$. So the paper's estimators must differ from our smallest-norm least squares on the full feature set, perhaps through a smaller graph, a different helper rule, regularisation, or clipping. We could not check which.</p>
@@ -349,7 +349,7 @@ $$\text{Third order: }\ \sigma\big(A_7+\kappa(3A_1A_2A_3-2.5A_4A_5A_6)\big)\qqua
 
 <h2 id="crit">A critical read</h2>
 <ul>
-<li><b>The representation is bigger, not smaller.</b> The abstract says the framework "avoids enumerating high-order product features". It does so by enumerating all $2^p$ input patterns as flag gadgets. At $p=8$ the bound allows 22,272 nodes and 33,024 edges against BELIEF's 256 features. The exponential cost has moved, it has not gone away.</li>
+<li><b>The representation is bigger, not smaller.</b> The abstract says the framework "avoids enumerating high-order product features". It does so by enumerating all $2^p$ input patterns as flag gadgets. At $p=8$ the bound allows 22,272 nodes and 33,024 edges against BELIEF's 256 features. The exponential cost has moved from the products to the input patterns.</li>
 <li><b>Helper bits are engineered features.</b> $\Aaux$ is a deterministic function of $A$. Computing it means evaluating the flag formulas. A one-hot encoding of the input pattern is also a set of "helper bits" in which any function is linear, with no pairwise terms at all. What the Ising form adds is that the helpers are defined by a local pairwise energy. Whether that buys interpretability is a matter of taste, since a node deep inside a clause triangle has no obvious meaning in the application.</li>
 <li><b>The statistical theorems are light.</b> Theorem 3.2 follows from $B$ being binary. Theorem 3.3 is consistency of least squares for a correctly specified linear model with finitely many input values. There are no rates, and nothing for the case where the graph is too small to be exact.</li>
 <li><b>The baseline is already exact.</b> BELIEF represents these targets perfectly, so a near-tie is the expected result. The experiment does not show a regime where the Ising form wins by a margin that matters.</li>

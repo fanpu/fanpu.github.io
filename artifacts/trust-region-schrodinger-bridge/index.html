@@ -72,7 +72,7 @@ img.poster{width:100%;border-radius:8px;border:1px solid var(--rule);display:blo
 
 <p>Some distributions come with a formula for their density but no samples. The Boltzmann distribution of a molecule is the classic case. A popular way to sample from one is to learn a drift that steers random noise into the target, and the best current recipe learns that drift through a sequence of updates.</p>
 
-<p>Each update in that recipe silently takes a step of size one, which means "jump all the way to where the current data says the target is". This paper asks what happens if you let the algorithm choose a smaller step, and shows that a simple rule (never move further than a fixed KL distance) makes training much less prone to losing modes.</p>
+<p>Each update in that recipe implicitly takes a step of size one, which means "jump all the way to where the current data says the target is". This paper asks what happens if you let the algorithm choose a smaller step, and shows that a simple rule (never move further than a fixed KL distance) makes training much less prone to losing modes.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -230,7 +230,7 @@ $$u_{i+1}=\arg\min_u D_{\mathrm{KL}}(\mathbb P^{u}\,|\,\mathbb P^{v_i})\;\;\text
 <p class="small">These are the paper's Eq. 9 and Eq. 10. The second one is written with the arguments in the order that only needs samples from the forward process, since we have no target samples.</p>
 
 <h3>What a forward half step does, in terms of weights</h3>
-<p>This rewriting is the hinge of the whole paper, so here it is line by line. Write $\mathbb P(X|X_T)$ for the distribution of the rest of a path given its end point.</p>
+<p>The whole paper builds on this rewriting, so I go through it line by line. Write $\mathbb P(X|X_T)$ for the distribution of the rest of a path given its end point.</p>
 
 <div class="deriv"><div>$$\mathbb P^{v_i}(X)=p_{\text{target}}(X_T)\;\mathbb P^{u_i}(X\,|\,X_T)$$</div><div class="why">The exact backward half step keeps the forward process's behaviour given the end point, and swaps the end distribution for the target. (This is the column rescaling.)</div></div>
 <div class="deriv"><div>$$\frac{d\mathbb P^{v_i}}{d\mathbb P^{u_i}}(X)=\frac{p_{\text{target}}(X_T)}{\mathbb P^{u_i}_T(X_T)}=w_i(X_T)$$</div><div class="why">Divide by $\mathbb P^{u_i}(X)=\mathbb P^{u_i}_T(X_T)\,\mathbb P^{u_i}(X|X_T)$. The conditional parts cancel. What is left is the importance weight of step 1, evaluated at the end point.</div></div>
@@ -241,7 +241,7 @@ $$u_{i+1}=\arg\min_u D_{\mathrm{KL}}(\mathbb P^{u}\,|\,\mathbb P^{v_i})\;\;\text
 <div class="pred" data-pred>
 <b>Pause and predict.</b> The figure below runs exact IPF on a grid, with no sampling error at all. Starting from pure noise, how many iterations until the end distribution matches the two wells?
 <div class="opts"><button data-ok="1">One to three</button><button data-ok="0">About twenty</button><button data-ok="0">Hundreds</button></div>
-<div class="reveal hidden">One to three in this toy. With exact computation the very first reweighting already lands almost on the target. Exact IPF does slow down when the noise $\sigma$ is small (try the slider), but it does not become unstable. Keep this in mind. The trouble in the rest of this page comes from doing these steps with finite samples and neural networks.</div>
+<div class="reveal hidden">One to three in this toy. With exact computation the very first reweighting already lands almost on the target. Exact IPF does slow down when the noise $\sigma$ is small (try the slider), but it does not become unstable. The trouble in the rest of this page comes from doing these steps with finite samples and neural networks.</div>
 </div>
 
 <div class="fig" id="wC">
@@ -313,7 +313,7 @@ $$u_{i+1}=\arg\min_u\Big\{D_{\mathrm{KL}}(\mathbb P^{u}|\mathbb P^{v_i})+\frac{1
 
 <p>The paper's idea is to stop choosing a step size and choose a step <em>length</em>. Every update may move the sampler by at most <span class="ceps">$\varepsilon$</span> in KL divergence. This is a <b>trust region</b>, the same device that TRPO uses in reinforcement learning. Two of the authors had already used KL trust regions on path space for control problems (Blessing et al., 2025). What is new here is applying one to the IPF step of a Schrödinger bridge sampler. The update becomes (Eq. 13)</p>
 $$u_{i+1}=\arg\min_u\;D_{\mathrm{KL}}(\mathbb P^{u}|\mathbb P^{v_i})\quad\text{subject to}\quad D_{\mathrm{KL}}(\mathbb P^{u}|\mathbb P^{u_i})\le\textcolor{#c2255c}{\varepsilon},\;\;X_0\sim p_{\text{prior}} .$$
-<p>Both KL divergences live on path space, so by step 2 the constraint literally bounds the average squared change in the control.</p>
+<p>Both KL divergences live on path space, so by step 2 the constraint bounds the average squared change in the control.</p>
 
 <p>A constrained problem is handled with a Lagrange multiplier $\lambda\ge0$, which converts the constraint into a penalty.</p>
 $$\mathcal L(u,\lambda)=D_{\mathrm{KL}}(\mathbb P^{u}|\mathbb P^{v_i})+\lambda\big(D_{\mathrm{KL}}(\mathbb P^{u}|\mathbb P^{u_i})-\varepsilon\big)$$

@@ -216,7 +216,7 @@ $$\htmlClass{k-soup}{M_\alpha} \;\triangleq\; \alpha\, \htmlClass{k-pre}{M_{\tex
 <div class="read" id="sread"></div>
 <p class="src">A 12-layer toy network of ours, described in step 6. It is not a language model.</p>
 </div>
-<p>The blend has one knob for the whole network. Every layer moves toward the base model by the same fraction, so it gives back some of the instruction following in order to buy back some of the variety. Whether a better trade exists depends on whether those two things live in the same place.</p>
+<p>The blend has one knob for the whole network. Every layer moves toward the base model by the same fraction, so the blend gives up some instruction following to buy back some variety. Whether a better trade exists depends on whether those two things live in the same place.</p>
 <p class="take">Takeaway. Weight blending treats every layer alike, so it can only trade obedience against variety along one line.</p>
 
 <h2 id="sec5">5. Layers do different jobs</h2>
@@ -230,7 +230,7 @@ $$\htmlClass{k-soup}{M_\alpha} \;\triangleq\; \alpha\, \htmlClass{k-pre}{M_{\tex
 <p>Selective Layer Restoration is one operation. Pick a start layer $i$ and an end layer $j$. Build a hybrid whose layers $i$ through $j$ are copied from the base model and whose other layers stay as in the chat model.</p>
 $$\htmlClass{k-slr}{L_k^{\,i:j}} \;=\; \begin{cases} \htmlClass{k-pre}{L_k^{\text{pre}}} & \text{if } i \le k \le j \\[2pt] \htmlClass{k-post}{L_k^{\text{post}}} & \text{otherwise} \end{cases} \qquad\quad \htmlClass{k-slr}{M_{i:j}} = \{L_0^{\,i:j},\dots,L_{N-1}^{\,i:j}\}$$
 <p>Tiny example. With $N = 6$ layers and $(i,j) = (2,3)$, the hybrid is post, post, <span class="c-pre">pre, pre</span>, post, post. It has the same size and the same speed as the chat model. Nothing is trained. Both ends of the interval are included, so $M_{2:3}$ restores two layers.</p>
-<p>Why would base layers work when sandwiched between chat layers? Every layer reads from and writes to the same residual stream, and post-training moved each layer only slightly. So a base layer still understands what the chat layers below it wrote. Two models trained from different random starts would not survive this swap. The paper does not say whether the embeddings, the final normalisation or the output head count as part of a layer or stay post-trained.</p>
+<p>Why would base layers work when sandwiched between chat layers? Every layer reads from and writes to the same residual stream, and post-training moved each layer only slightly. So a base layer can still read what the chat layers below it wrote. Two models trained from different random starts would not survive this swap. The paper does not say whether the embeddings, the final normalisation or the output head count as part of a layer or stay post-trained.</p>
 <p>Another way to see it, which is my framing and not the paper's. Write $\tau_k = L_k^{\text{post}} - L_k^{\text{pre}}$ for what post-training changed in layer $k$. Then SLR subtracts $\tau_k$ for the layers in the block and leaves it in place elsewhere. The weight blend subtracts $\alpha\,\tau_k$ from every layer. So SLR is an all-or-nothing, per-layer version of the same idea. The match is loose, because the blend also interpolates parameters outside the transformer layers.</p>
 <h3>Choosing the block</h3>
 <p>Which block? The paper restricts itself to one contiguous interval so the search stays small. There are about $N^2/2$ intervals, which is 528 for a 32-layer model if single layers count. Each is scored on CRC, and the rule is</p>
@@ -392,7 +392,7 @@ $$\max_{i \le j}\; D_{\text{CRC}}\big(\htmlClass{k-slr}{M_{i:j}}\big) \quad \tex
 <li><b>"SLR is just using the base model."</b> No. Most layers stay post-trained and the model still answers in chat format.</li>
 <li><b>"It is a fancier temperature."</b> No. Temperature keeps the ranking of answers. SLR changes the distribution itself, and its gains persist at $T = 1.5$.</li>
 <li><b>"The paper shows middle layers cause mode collapse."</b> It shows that restoring a mid-network block helps more than restoring the same number of early or late layers. That is an intervention result on three models, with blocks of quite different extent. It does not identify a mechanism.</li>
-<li><b>"Training-free means free."</b> No training and no inference cost, yes. The behaviour cost in step 9 is real.</li>
+<li><b>"Training-free means free."</b> It has no training cost and no inference cost. The behaviour cost in step 9 is real.</li>
 <li><b>"More diversity means more randomness."</b> On CRC and QA the diversity metrics count spread over correct answers only, and spread into wrong answers counts against quality. The creative-writing metric is looser, as noted in step 8.</li>
 </ul>
 

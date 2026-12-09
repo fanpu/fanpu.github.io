@@ -157,7 +157,7 @@ button.right{background:#e7f4ea;border-color:var(--ok)}button.wrong{background:#
 <h2 id="sec1">1. One model, many devices</h2>
 <p>Picture $M$ phones, sensors or hospitals. Each one has its own private dataset and can compute a loss on it. They want a single model that does well on everybody's data combined, and they do not want to ship raw data anywhere.</p>
 <p>Take three devices and a model with a single number $w$. Device $j$ wants $w$ close to its own target $a_j$, so its loss is $f_j(w)=\tfrac12(w-a_j)^2$. With targets $0$, $1$ and $5$, each device alone would pick its own target. The shared goal is the average loss, and its minimizer is the mean of the targets, which is $2$.</p>
-<p>Notice that no single device can find $2$ on its own. Device 1 only knows about $0$. The answer lives in the combination, so the devices have to communicate.</p>
+<p>No single device can find $2$ on its own. Device 1 only knows about $0$. The answer needs all three targets, so the devices have to communicate.</p>
 <p>Formally, each node $j$ holds a local empirical risk $f_j:\mathbb R^d\to\mathbb R$, and the network wants</p>
 $$\min_{\mathbf w}\ f(\mathbf w),\qquad f(\mathbf w)=\frac1M\sum_{j=1}^M f_j(\mathbf w).$$
 <p>The local losses may differ a lot because the local data differ. This is called <b>heterogeneity</b>, and it will matter in every result below.</p>
@@ -220,13 +220,13 @@ $$\mathbf w_j(t+1)=\sum_{i\in\mathcal N_j\cup\{j\}} a_{ji}\,\mathbf w_i(t)\;-\;h
 
 <p>The reason is simple arithmetic. An average is a sum, and one term of a sum can be made as large as you like. If a node averages nine values and one of them is a million, the result is about a hundred thousand. Averaging has no bound on the influence of a single input.</p>
 <p>Formally, the adversary may alter messages on a set $\mathcal N_j^b(t)\subseteq\mathcal N_j$ of incoming links of node $j$ at time $t$, and $b:=\sup_t\sup_j|\mathcal N_j^b(t)|$. A Byzantine node is the special case where all outgoing links of a fixed node are always attacked. The poster notes that in that case the guarantee is for the average loss over the nonfaulty nodes.</p>
-<p class="take">Takeaway. A link attacker can move around and corrupts messages, not devices, and plain averaging gives even one altered message unlimited influence.</p>
+<p class="take">Takeaway. A link attacker corrupts messages on links rather than taking over devices, and it can switch links every round. Plain averaging gives even one altered message unlimited influence.</p>
 
 <h2 id="sec5">5. Screening with a trimmed mean</h2>
 <p>The fix is to replace the average with something whose output cannot be dragged arbitrarily far by a few inputs. RESIST uses the <b>coordinate-wise trimmed mean</b> (CWTM). The same screening rule was used in the group's earlier Byzantine algorithm BRIDGE-T, and comes from the robust statistics literature (Yin et al. 2018 analyze it for distributed learning).</p>
 <p>The rule works on one coordinate of the model at a time. A node collects that coordinate from every incoming message, sorts the values, throws away the $b$ largest and the $b$ smallest, and averages what is left together with its own value. Its own value is never trimmed, since it never travelled over a wire.</p>
 <p>Here is an example in the style of the poster's illustration, with $b=1$. A node receives $-8$, $2$, $3$, $4$, $12$ and its own value is $5$. It trims $-8$ and $12$, keeps $2$, $3$, $4$, and outputs $(2+3+4+5)/4=3.5$.</p>
-<p>The node does not know which message was fake, and it does not need to. Maybe $12$ was the fake and $-8$ was an honest outlier. The rule limits influence without identifying anyone. The key fact is a <b>sandwich</b>. If at most $b$ of the received values are fake, then after cutting $b$ from each end, every surviving value lies between two honest values. A fake can only survive by hiding inside the honest range, and there it can do limited harm.</p>
+<p>The node does not know which message was fake, and it does not need to. Maybe $12$ was the fake and $-8$ was an honest outlier. The rule limits influence without identifying anyone. What makes this work is a <b>sandwich</b>. If at most $b$ of the received values are fake, then after cutting $b$ from each end, every surviving value lies between two honest values. A fake can only survive by hiding inside the honest range, and there it can do limited harm.</p>
 
 <div class="fig">
 <p class="try"><span class="toy">toy</span><b>Try it.</b> Drag the fake value across the whole range and watch the green output. Then set the number of fakes above $b$ and drag again.</p>
@@ -245,7 +245,7 @@ $$\mathbf w_j(t+1)=\sum_{i\in\mathcal N_j\cup\{j\}} a_{ji}\,\mathbf w_i(t)\;-\;h
 <p>Formally, for coordinate $k$, let $\mathcal C_j^k(t)\subseteq\mathcal N_j$ be the neighbors whose values survive trimming. The paper's screening update (its Algorithm 2) is</p>
 $$[\mathbf w_j(t+1)]_k=\frac{[\mathbf w_j(t)]_k+\sum_{i\in\mathcal C_j^k(t)}[\tilde{\mathbf w}_i(t)]_k}{|\mathcal N_j|-2b+1},$$
 <p>where $\tilde{\mathbf w}_i(t)$ is the message as received, possibly altered. The denominator counts the $|\mathcal N_j|-2b$ survivors plus the node itself. The paper requires $b\lt(|\mathcal N_j|+1)/2$ so that something survives.</p>
-<p>One caveat that is easy to miss. The trimming is done separately per coordinate, so different neighbors may be trimmed on different coordinates. The output is guaranteed to lie in the bounding box of the honest vectors, which is a weaker statement than lying among them.</p>
+<p>One caveat is easy to miss. The trimming is done separately per coordinate, so different neighbors may be trimmed on different coordinates. The output is guaranteed to lie in the bounding box of the honest vectors, which is a weaker statement than lying among them.</p>
 <p class="take">Takeaway. Trimming $b$ values from each end caps the attacker's influence at the width of the honest range, without ever identifying the attacked link.</p>
 
 <h2 id="sec6">6. Screening is averaging with hidden weights</h2>
@@ -256,7 +256,7 @@ $$[\mathbf w_j(t+1)]_k=\frac{[\mathbf w_j(t)]_k+\sum_{i\in\mathcal C_j^k(t)}[\ti
 <div>$$=\tfrac14(2)+\tfrac14\big(0.75\cdot 1+0.25\cdot 9\big)+\tfrac14(4)+\tfrac14(5)$$</div><div class="why">Replace the fake by the mix of honest values that equals it.</div>
 <div>$$=0.1875\cdot 1+0.25\cdot 2+0.25\cdot 4+0.0625\cdot 9+0.25\cdot 5$$</div><div class="why">Collect terms. Only honest values remain, and the weights are nonnegative and sum to one.</div>
 </div>
-<p>So this round was equivalent to an honest weighted average with weights $0.1875$, $0.25$, $0.25$, $0.0625$ and $0.25$. The attacker did not inject a value. The attacker only got to tilt the weights among honest values. The paper's Lemma 3.4 makes this precise with a slightly different but equivalent bookkeeping of the weights.</p>
+<p>So this round was equivalent to an honest weighted average with weights $0.1875$, $0.25$, $0.25$, $0.0625$ and $0.25$. The attacker could not inject a value of its own. It could only tilt the weights among honest values. The paper's Lemma 3.4 makes this precise with a slightly different but equivalent bookkeeping of the weights.</p>
 <p>Three consequences follow, and they shape everything after this.</p>
 <ul>
 <li>The weights are <b>row stochastic but not doubly stochastic</b>. From Step 2, the network will agree on a weighted average with unequal weights $\mathbf c$, not on the true mean.</li>
@@ -308,7 +308,7 @@ $$[\mathbf w_j(t+1)]_k=\frac{[\mathbf w_j(t)]_k+\sum_{i\in\mathcal C_j^k(t)}[\ti
 </div>
 
 <p>A few things to notice in the toy. Under the loud attacks DGD is ruined and RESIST is only mildly affected. Under the stealthy attack RESIST is pushed off the optimum by a visible but bounded amount. That is the residual, and it is the subject of the next step. When the attacked links exceed $b$, RESIST fails like DGD.</p>
-<p>The stealthy attack also has an honest surprise. Unscreened DGD does as well as RESIST there, or slightly better. A fake that stays inside the honest range cannot hurt a plain mean much either, and DGD's balanced weights carry less bias. Screening is insurance against unbounded values. It is not free, and it does not help against an attacker who stays in range.</p>
+<p>The stealthy attack also brings a surprise. Unscreened DGD does as well as RESIST there, or slightly better. A fake that stays inside the honest range cannot hurt a plain mean much either, and DGD's balanced weights carry less bias. Screening is insurance against unbounded values. It is not free, and it does not help against an attacker who stays in range.</p>
 <p>The $J$ slider shows a real tradeoff. Larger $J$ reaches a lower final error with far fewer gradients, but each gradient step now waits for more communication rounds, so the early progress per round is slower.</p>
 <p class="take">Takeaway. RESIST is $J-1$ rounds of trimmed-mean averaging followed by one local gradient step, and $J$ trades cheap communication for expensive gradients.</p>
 
@@ -353,7 +353,7 @@ $$C_0:=\sup_{s\ge0}\ \sum_{k=1}^d\Big|\nabla_kf(\hat{\mathbf w}^s(s))-\nabla_kf^
 <div>$$\xi(s+1)\le(1-\mu h)\,\xi(s)+h\,C_0$$</div><div class="why">Take the square root and use $\|\mathbf e_1(s)\|\le hC_0$. This is the paper's Lemma 5.3 without the consensus term.</div>
 <div>$$\xi(S)\le(1-\mu h)^S\xi(0)+h\,C_0\sum_{i=0}^{S-1}(1-\mu h)^i\le(1-\mu h)^S\xi(0)+\frac{C_0}{\mu}$$</div><div class="why">Unroll the recursion. The geometric sum is at most $\tfrac1{\mu h}$, and the $h$ cancels.</div>
 </div>
-<p>That last line is the heart of the result. The first term decays geometrically, which is the "linear convergence" on the poster. The second term, $C_0/\mu$, is the residual. A smaller step size does not shrink it, because the skew error is itself proportional to $h$.</p>
+<p>That last line is the core of the result. The first term decays geometrically, which is the "linear convergence" on the poster. The second term, $C_0/\mu$, is the residual. A smaller step size does not shrink it, because the skew error is itself proportional to $h$.</p>
 <p>The full theorem also has to control the consensus error that I dropped. That part needs the screened averaging to actually contract between gradient steps, and this is where $J$ enters.</p>
 <div class="box"><b>Theorem 5.5 (strongly convex, paraphrased).</b> Assume the connectivity condition of Step 6, each $f_j$ is $L$-smooth and $\mu$-strongly convex, and the iterates stay in a compact set (Assumption 4.12). For small enough $h$ and large enough $J$,
 <ul>
@@ -374,7 +374,7 @@ $$J\gt\frac{\tau M\,\log\!\big(2M^{3/2}(\sqrt M+1)\big)}{\log\!\big((1-\beta^{\t
 <p>Strong convexity is a lot to ask. It rules out any loss with more than one minimizer. The <b>Polyak-Łojasiewicz (PL) condition</b> keeps the one property that the convergence proof really used. It says that whenever the loss is far above its minimum value, the gradient is large.</p>
 $$\tfrac12\|\nabla f(\mathbf w)\|^2\ \ge\ \mu\,\big(f(\mathbf w)-f^*\big)\quad\text{for all }\mathbf w,\qquad f^*=\min_{\mathbf w}f(\mathbf w).$$
 <p>There is no mention of convexity here. The function $f(x)=x^2+3\sin^2x$ is the standard example (Karimi, Nutini and Schmidt 2016). It has wiggles and is not convex, yet it satisfies PL. They quote the safe constant $\mu=\tfrac1{32}$, and numerically the best constant is about $0.17$. PL does imply that every stationary point is a global minimum, so it is still far from a general neural network loss.</p>
-<p>Why PL gives geometric convergence takes three lines for plain gradient descent with $h\le1/L$.</p>
+<p>For plain gradient descent with $h\le1/L$, the proof that PL gives geometric convergence takes three lines.</p>
 <div class="deriv">
 <div>$$f(\mathbf w^+)\le f(\mathbf w)-h\Big(1-\tfrac{Lh}2\Big)\|\nabla f(\mathbf w)\|^2$$</div><div class="why">$L$-smoothness applied to the step $\mathbf w^+=\mathbf w-h\nabla f(\mathbf w)$.</div>
 <div>$$\le f(\mathbf w)-\tfrac h2\|\nabla f(\mathbf w)\|^2$$</div><div class="why">Use $h\le1/L$, so $1-\tfrac{Lh}2\ge\tfrac12$.</div>
