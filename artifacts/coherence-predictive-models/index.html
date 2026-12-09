@@ -94,7 +94,7 @@ ul{padding-left:1.2em}li{margin:6px 0}
 
 <p class="lede">A model can predict well today and still update in a way no probability distribution could. This paper gives a number for how badly an update breaks the rules of conditioning, and shows that the breakage changes which experiment an active learner picks.</p>
 
-<p>The puzzle is this. Active learning, Bayesian optimisation and experimental design all plan one step ahead. They ask "if I collect this data, how much better will my predictions get?" The formulas they use quietly assume that the model's predictions today already agree with what it expects to predict after the update. Exact Bayesian inference guarantees that. TabPFN, variational Bayesian neural networks, ensembles and anything you update by refitting do not.</p>
+<p>Active learning, Bayesian optimisation and experimental design all plan one step ahead. They ask "if I collect this data, how much better will my predictions get?" The formulas they use quietly assume that the model's predictions today already agree with what it expects to predict after the update. Exact Bayesian inference guarantees that. TabPFN, variational Bayesian neural networks, ensembles and anything you update by refitting do not.</p>
 
 <p>The main result is a split. Across the eight approximate models in the paper's neural testbed, the standard planning rule and its corrected version disagree on 26 to 80% of decisions. But in that testbed the cost of a disagreement tracked how accurate the model was more than how incoherent it was.</p>
 
@@ -373,7 +373,7 @@ $$\mathrm{EPIG}_H(a) = \mathrm{EMI}(a) + \underbrace{H[\PY] - H[\QY^a]}_{\text{c
 <!-- ================= STEP 7 ================= -->
 <h2 id="sec7">Step 7. Measuring incoherence. The ratio $\Psi$</h2>
 
-<p>We want one number that says how incoherent an update is. Two things are needed. A distance between $\PY$ and $\QY$, and something to compare that distance to, because 8 points of drift is large if updates barely move the belief and small if they swing it wildly.</p>
+<p>We want one number that says how incoherent an update is. Two things are needed, a distance between $\PY$ and $\QY$ and something to compare that distance to, because 8 points of drift is large if updates barely move the belief and small if they swing it wildly.</p>
 
 <h3>A distance between distributions. MMD</h3>
 <p>The <b>maximum mean discrepancy</b> (MMD) turns each distribution into a vector and takes the ordinary distance between the vectors. The vector is called the <b>kernel mean embedding</b> $\mu_P$. You get it by mapping each outcome $y$ to a feature vector $\varphi(y)$ and averaging over $y \sim P$.</p>
