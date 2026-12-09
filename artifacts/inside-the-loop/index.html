@@ -111,7 +111,7 @@ code{font-size:15px;overflow-wrap:anywhere}
 <dt>Authors</dt><dd>Magnus Sesodia, Philip Torr, Christian Schroeder de Witt (University of Oxford). The arXiv version and the code README also list Juil Sock (BBC R&amp;D), who is not on the poster.</dd>
 <dt>Venue</dt><dd>NeurIPS 2026 poster, Wednesday 9 December, Hall 1-4, #S4625</dd>
 <dt>Links</dt><dd><a href="https://arxiv.org/abs/2610.24135">arXiv 2610.24135</a> · <a href="https://neurips.cc/virtual/2026/poster/150577">NeurIPS page</a> · <a href="https://github.com/magnus-sesodia/insidetheloop">code and released results</a></dd>
-<dt>Main claim</dt><dd>On permutation traversal, a 4-layer block looped 8 times learns the task in every seed where an identically trained 32-layer untied model does not, and its hidden states reveal the intermediate nodes in a "staircase" of roughly one hop per iteration that adapts to the iteration budget and that the model causally uses.</dd>
+<dt>Main claim</dt><dd>On permutation traversal, a 4-layer block looped 8 times learns the task in every seed where an identically trained 32-layer untied model does not. Its hidden states reveal the intermediate nodes in a "staircase" of roughly one hop per iteration. The staircase adapts to the iteration budget, and the model causally uses it.</dd>
 </dl>
 </div>
 
@@ -152,7 +152,7 @@ code{font-size:15px;overflow-wrap:anywhere}
 <h2 id="step-1">1. The task. Following arrows through a hidden cycle</h2>
 <p>Take 16 nodes, numbered 0 to 15, and connect them into one big loop in a random order. Each node points to exactly one next node. The model sees the 16 arrows as text, in shuffled order, like <code>9 &gt; 0 , 3 &gt; 11 , ...</code>.</p>
 <p>Then comes a question like <code>hop 4 3 ?</code>. It means "start at node 3 and follow 4 arrows. Where do you land?" To answer, you find the arrow leaving 3, then the arrow leaving that node, and so on. Each step depends on the previous one, so the work is genuinely sequential.</p>
-<p>The authors call the task DEPO (directed permutation traversal). The key property is that every intermediate node along the way is known to us, but the model is only ever trained on the final answer. So if those intermediate nodes show up inside the model, the model invented them on its own.</p>
+<p>The authors call the task DEPO (directed permutation traversal). We know every intermediate node along the way, but the model is only ever trained on the final answer. So if those intermediate nodes show up inside the model, the model invented them on its own.</p>
 
 <div class="fig" id="fig-walk">
 <div class="try">Try this. Press "Next hop" and watch the highlighted arrow move through the shuffled list. Notice that each lookup can land anywhere in the prompt, so there is no shortcut by position.</div>
@@ -189,7 +189,7 @@ $$\hop{z_h} = \pi^h(\hop{s}), \qquad h = 1,\dots,H-1.$$
 <div class="read" id="dbl-read"></div>
 </div>
 <p>A worked example for $H=8$. Walking needs 8 rounds. Doubling computes $\pi^2$, $\pi^4$, $\pi^8$ in 3 rounds and then one lookup reads off $\pi^8(\hop{s})$, so 4 rounds. For $H = 13 = 8+4+1$ you apply the $\pi^1$, $\pi^4$ and $\pi^8$ jumps, which still fits in 4 rounds if you apply each jump in the same round you compute it.</p>
-<p>This matters for reading the paper. A "one hop per iteration" staircase is the linear strategy, not the cleverest one. Sanford, Hsu and Telgarsky (ICML 2024) showed that transformers can solve this kind of $k$-hop task in depth logarithmic in $k$. The paper does not discuss doubling, so keep it in mind as an alternative the model could in principle have found.</p>
+<p>So a "one hop per iteration" staircase is the linear strategy, not the cleverest one. Sanford, Hsu and Telgarsky (ICML 2024) showed that transformers can solve this kind of $k$-hop task in depth logarithmic in $k$. The paper does not discuss doubling, so keep it in mind as an alternative the model could in principle have found.</p>
 <div class="formal"><div class="lab">FORMAL</div>
 <p>Writing $H$ in binary as $H=\sum_{r} b_r 2^r$, we have</p>
 $$\pi^H = \prod_{r\,:\,b_r=1} \pi^{2^r}, \qquad \pi^{2^{r}} = \pi^{2^{r-1}}\circ\pi^{2^{r-1}}.$$
@@ -313,7 +313,7 @@ $$\sel{S_{\ell,h}} = \mathrm{Acc}_{\text{real}}(\ell,h) - \mathrm{Acc}_{\text{sh
 </div>
 <p>The looped model shows a staircase. After a warm-up, about one new hop becomes readable per iteration (every 4 layers). Older nodes fade after roughly two iterations (the paper's retention estimate is 1.7 to 2.6 iterations depending on setting). The untied model at the same learning rate reveals the start node somewhere in the first half and then almost nothing until layers 26 to 32, where all the intermediate nodes and the answer appear in a rush.</p>
 <p>Look at the untied seed 43 and 44 maps at $H=8$. Several middle hops never cross 0.5, even though the model is 90 to 95% accurate. So the untied model's late solution may not pass through $\hop{z_h}$ in a linearly readable form at all. The paper's Figure 4 adds two more conditions at $H=4$. The untied model at $10^{-3}$ (which does not solve the task) shows at most one hop, and the untied model with the auxiliary loss shows a staircase too, with uneven steps.</p>
-<p>That last point is important. A staircase can be produced in an untied model by supervising intermediate layers. So the staircase is not something only weight tying can represent. The claim is that weight tying finds it without being told.</p>
+<p>So supervising intermediate layers can produce a staircase in an untied model, and weight tying is not the only way to represent one. The claim is that weight tying finds it without being told.</p>
 <p class="take">Without any supervision on intermediate hops, the looped model exposes them one per iteration, while the untied model exposes them late or not at all.</p>
 
 <!-- STEP 8 -->
@@ -343,7 +343,7 @@ $$\sel{S_{\ell,h}} = \mathrm{Acc}_{\text{real}}(\ell,h) - \mathrm{Acc}_{\text{sh
 
 <!-- STEP 9 -->
 <h2 id="step-9">9. The logit lens</h2>
-<p>Probes train a new classifier for every layer, which raises a worry that the probe does some of the work. The <b>logit lens</b> (nostalgebraist, 2020) avoids training anything. You stop the computation early and push the hidden state straight through the model's own final norm and unembedding, then ask what the model would say if it had to answer now.</p>
+<p>Probes train a new classifier for every layer, so the probe itself might do some of the work. The <b>logit lens</b> (nostalgebraist, 2020) avoids training anything. You stop the computation early and push the hidden state straight through the model's own final norm and unembedding, then ask what the model would say if it had to answer now.</p>
 <p>A looped model makes this natural, since "stop early" just means running fewer iterations. The paper stops the $4\times8$ model after $t$ iterations and scores every node by the probability of its full digit string plus the closing delimiter.</p>
 
 <div class="fig" id="fig-lens">
@@ -352,7 +352,7 @@ $$\sel{S_{\ell,h}} = \mathrm{Acc}_{\text{real}}(\ell,h) - \mathrm{Acc}_{\text{sh
 <canvas id="cv-lens" style="height:320px" aria-label="Logit lens probability of each walk node versus iterations run"></canvas>
 <div class="read" id="lens-read"></div>
 </div>
-<p>In seed 42 the diagonal is striking. After iteration 4 the model would write hop 4 with probability 0.53, and this rises to 0.81, 0.95 and 1.00 for hops 5, 6 and 7. It puts at most 0.10 on nodes it has already passed, even though probes can still decode them, so the output head sees only the current node.</p>
+<p>In seed 42 the diagonal is striking. After iteration 4 the model would write hop 4 with probability 0.53, and this rises to 0.81, 0.95 and 1.00 for hops 5, 6 and 7. It puts at most 0.10 on nodes it has already passed, even though probes can still decode them. So the output head sees only the current node.</p>
 <p>But switch to seeds 43 and 44. There the lens sees almost nothing until the last iteration, even though probes show a staircase for these seeds too. The paper says this pattern holds in only one seed per iteration budget. So the logit lens supports the staircase for one seed, and the probe evidence carries the rest.</p>
 <p class="take">In one seed, the model's own output head reads out hop $t$ after iteration $t$, which is strong evidence for that seed and weak evidence for the general claim.</p>
 
