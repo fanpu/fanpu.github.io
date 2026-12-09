@@ -161,7 +161,7 @@ $$P(\z_1,\dots,\z_n)=\prod_{i=1}^n P\big(\z_i \mid \z_{\mathrm{pa}(i)}\big)\qqua
 <p>This is different from <b>observing</b> that $\Z_2=v$. Seeing a tall plant is evidence that it got a lot of sun. Making a plant tall by force tells you nothing about the sun. Both change what you expect about fruit, since fruit is downstream.</p>
 
 <h3>The numbers</h3>
-<p>Let's compute what we expect about sunlight in each case when $v=2$.</p>
+<p>Here is what we expect about sunlight in each case when $v=2$.</p>
 <div class="deriv">
 <div>$\operatorname{Var}(\Z_2)=2^2\operatorname{Var}(\Z_1)+\operatorname{Var}(N_2)=4+1=5$</div><div class="why">variance of $2\Z_1+N_2$ with independent terms</div>
 <div>$\operatorname{Cov}(\Z_1,\Z_2)=\operatorname{Cov}(\Z_1,2\Z_1+N_2)=2$</div><div class="why">$N_2$ is independent of $\Z_1$, so it drops out</div>
@@ -232,7 +232,7 @@ $$P\big(\z_1,\z_3\mid \doo(\Z_2=v)\big)=P(\z_1)\,P(\z_3\mid \z_2=v)\quad\text{ve
 $$\Z\sim P_{\Z}\ \text{(an SCM over graph } \mathcal G),\qquad \X = f(\Z),\qquad f:\mathbb R^n\to\mathbb R^d\ \text{injective and smooth},\ d\ge n$$
 <p>"Injective" means no two latent settings produce the same image, so in principle the latents can be read off the image. The goal of CRL has two parts. Recover $\Z$ from $\X$ (learn $\enc$ with $\enc(\X)\approx\Z$), and recover the graph $\mathcal G$ among the recovered variables, so we can then answer interventional questions about them.</p>
 <p>A tiny example with $n=2$ and $d=3$ is $f(\z_1,\z_2)=(\z_1,\ \z_2,\ \z_1\z_2)$. The latent point $(1,2)$ renders to the observation $(1,2,2)$. Here inverting is easy because the first two pixels are the latents. In real data every pixel depends on many latents at once, which is called <b>mixing</b>.</p>
-<p>A key special case is when $\mathcal G$ has no edges, so the latents are independent. Then CRL becomes <b>independent component analysis</b> (ICA), the classic problem of unmixing independent sources (think separating voices recorded by several microphones). ICA is where the theory of the next three steps was first worked out, and CRL inherits all its difficulties plus the extra job of handling dependent latents.</p>
+<p>An important special case is when $\mathcal G$ has no edges, so the latents are independent. Then CRL becomes <b>independent component analysis</b> (ICA), the classic problem of unmixing independent sources (think separating voices recorded by several microphones). ICA is where the theory of the next three steps was first worked out, and CRL inherits all its difficulties plus the extra job of handling dependent latents.</p>
 <p class="take">Takeaway. CRL models data as an unknown rendering $\X=f(\Z)$ of causal variables, and asks us to invert the rendering and then find the causal graph.</p>
 
 <!-- ============ STEP 5 ============ -->
@@ -305,7 +305,7 @@ $$\hat\Z=\hh(\Z)\quad\text{with}\quad \hh(\z)=\big(\hh_1(\z_{\pi(1)}),\ \dots,\ 
 <div>$\Z'=m(\Z)$ with $P_{\Z'}=P_{\Z}$</div><div class="why">call the whole composite map $m$. It is invertible and preserves the distribution</div>
 <div>$\X=f(\Z)=(f\circ m^{-1})(\Z')$</div><div class="why">so $(f\circ m^{-1}, \Z')$ explains the data exactly as well as $(f,\Z)$</div>
 </div>
-<p>Each coordinate of $\Z'$ depends on both $\Z_1$ and $\Z_2$ whenever $R$ is not a multiple of 90 degrees. A learner that finds $\Z'$ is completely entangled, and the data can't tell it apart from one that finds $\Z$. Replacing $R$ by a rotation whose angle grows with distance from the origin (a "swirl") also works, which shows there are infinitely many such maps.</p>
+<p>Each coordinate of $\Z'$ depends on both $\Z_1$ and $\Z_2$ whenever $R$ is not a multiple of 90 degrees. A learner that finds $\Z'$ has a completely entangled representation, and the data can't tell it apart from one that finds $\Z$. Replacing $R$ by a rotation whose angle grows with distance from the origin (a "swirl") also works, which shows there are infinitely many such maps.</p>
 
 <div class="pred">
 <b>Pause and predict.</b> Below, the right panel applies $m$ with a 45 degree rotation. Will the right point cloud still look uniform on the square?
@@ -335,7 +335,7 @@ $$\hat\Z=\hh(\Z)\quad\text{with}\quad \hh(\z)=\big(\hh_1(\z_{\pi(1)}),\ \dots,\ 
 <h2 id="sec8">8. CRL from i.i.d. data, buying identifiability with sparsity</h2>
 <p><span class="tag tut">Tutorial</span> "CRL from i.i.d. data" (Zhang) is in the schedule, and von Kügelgen's slides name the principle as "graphical and parametric constraints". <span class="tag rec">Reconstruction</span> The specific theorem below is from Zhang's group (Zheng, Ng and Zhang, NeurIPS 2022), chosen by me as a representative.</p>
 <p>Step 7 says we need assumptions. With only one i.i.d. dataset, the assumptions must restrict either the renderer $f$ or the latent model. Restricting the renderer has a natural form. In many systems each observed variable depends on only a few latents. A pixel in the top-left corner doesn't care about an object in the bottom-right.</p>
-<p>Record this as a 0/1 pattern, which entries of the Jacobian $\partial f_i/\partial \z_k$ can be nonzero. Row $i$ is observed variable $\X_i$, column $k$ is latent $\Z_k$. Structural sparsity asks that every latent have a "signature", a set of observed variables whose only common parent is that latent.</p>
+<p>Record which entries of the Jacobian $\partial f_i/\partial \z_k$ can be nonzero as a 0/1 pattern. Row $i$ is observed variable $\X_i$, column $k$ is latent $\Z_k$. Structural sparsity asks that every latent have a "signature", a set of observed variables whose only common parent is that latent.</p>
 
 <h3>Example</h3>
 <p>Take three latents and four observed variables with parent sets $\X_1:\{\Z_1,\Z_2\}$, $\X_2:\{\Z_2,\Z_3\}$, $\X_3:\{\Z_1,\Z_3\}$, $\X_4:\{\Z_1,\Z_2,\Z_3\}$. The rows that involve $\Z_1$ are $\X_1,\X_3,\X_4$, and their parent sets intersect to $\{\Z_1,\Z_2\}\cap\{\Z_1,\Z_3\}\cap\{\Z_1,\Z_2,\Z_3\}=\{\Z_1\}$. So $\Z_1$ has a signature. The same check passes for $\Z_2$ and $\Z_3$.</p>
