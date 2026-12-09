@@ -5,7 +5,20 @@
 #   2. load analytics: <script defer src="/assets/js/standalone-analytics.js"></script> before </head>
 #   3. add an entry below (newest first)
 #
-# - title: Generative AI as stochastic thermodynamics
+# - title: Delta rule vs additive memory
+#   url: /artifacts/delta-rule/
+#   date: 2026-09-18
+#   blurb: Add more keys and watch the additive version's recall fall apart while the delta rule holds up.
+#   thumb: /assets/img/artifacts/delta-rule.webp  # optional
+#   selected: true                                # show on home page
+
+- title: Patching a compressed layer for each input
+  url: /artifacts/dyra-dynamic-residual-approximation/
+  thumb: /assets/img/artifacts/dyra-dynamic-residual-approximation.webp
+  date: 2026-12-09
+  blurb: Swap a weight matrix for a low-rank one and the error you get depends on what you feed it. DyRA keeps the leftover weights around and, for each input, fits a small low-rank patch to the output error with one round of alternating least squares. On ViT-L at about 55% fewer FLOPs, that takes a plain SVD from 66 points lost to 2.4. It saves compute but not memory, and the measured GPU speedup is closer to 1.3x. (NeurIPS 2026)
+
+- title: Generative AI as stochastic thermodynamics
   url: /artifacts/stochastic-thermodynamics-tutorial/
   thumb: /assets/img/artifacts/stochastic-thermodynamics-tutorial.webp
   date: 2026-12-09
@@ -16,13 +29,6 @@
   thumb: /assets/img/artifacts/multi-agent-communication.webp
   date: 2026-12-09
   blurb: RL agents pass vectors, emergent-language agents invent symbols, and LLM agents send English, KV caches, or LoRA weights. This tutorial sorts every message by where it enters the receiver and what it does, then asks what that predicts. You can train a two-agent language in the browser and watch a latent message break when the embeddings don't line up. (NeurIPS 2026 tutorial)
-
-- title: Delta rule vs additive memory
-#   url: /artifacts/delta-rule/
-#   date: 2026-09-18
-#   blurb: Add more keys and watch the additive version's recall fall apart while the delta rule holds up.
-#   thumb: /assets/img/artifacts/delta-rule.webp  # optional
-#   selected: true                                # show on home page
 
 - title: Generating text in one step with flow maps
   url: /artifacts/gaussian-diffusion-flow-maps-text/
