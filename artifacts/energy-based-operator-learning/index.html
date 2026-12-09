@@ -113,9 +113,9 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 
 <!-- 1 -->
 <h2 id="sec1">1. Functions as data, and operators</h2>
-<p>Many scientific datasets are functions. A temperature field over a plate, the velocity of a fluid over a box, an EEG trace over time. Each one is a whole curve or surface, and we only ever see it at a finite set of sample points.</p>
+<p>Many scientific datasets are functions. Examples are a temperature field over a plate, the velocity of a fluid over a box, or an EEG trace over time. Each one is a whole curve or surface, and we only ever see it at a finite set of sample points.</p>
 <p>An <b>operator</b> is a map that takes a function in and gives a function out. The classic example is a differential equation. Give it a forcing <span class="cf">$f(x)$</span> and it returns the solution <span class="cu">$u(x)$</span>. Operator learning means fitting such a map from example pairs $(f, u^*)$, so that you can skip a slow numerical solver at test time.</p>
-<p>Tiny example. On the interval $[0,1]$, the equation $-u''(x) = f(x)$ with $u(0)=u(1)=0$ has, for $f(x) = \pi^2 \sin(\pi x)$, the solution $u(x) = \sin(\pi x)$. Check it. Differentiate $\sin(\pi x)$ twice to get $-\pi^2\sin(\pi x)$, then flip the sign. This one equation, called the 1D Poisson equation, is the running example on this page.</p>
+<p>Tiny example. On the interval $[0,1]$, take the equation $-u''(x) = f(x)$ with $u(0)=u(1)=0$. For $f(x) = \pi^2 \sin(\pi x)$, its solution is $u(x) = \sin(\pi x)$. To check it, differentiate $\sin(\pi x)$ twice to get $-\pi^2\sin(\pi x)$, then flip the sign. This equation, called the 1D Poisson equation, is the running example on this page.</p>
 <p>Two well known architectures do this. <b>DeepONet</b> (Lu et al., 2021) encodes the input function's sample values with one network and the output location with another, and takes their dot product. The <b>Fourier Neural Operator</b> or FNO (Li et al., 2021) stacks layers that mix information across the whole domain with a learned filter in Fourier space. Both are called <b>neural operators</b>.</p>
 <p>The paper writes the setting like this. The context lives in a function space $\mathcal{H}_X$ of functions from a domain $\Omega_X \subset \mathbb{R}^{n_x}$ to $\mathbb{R}^d$, and the target in $\mathcal{H}_Y$ of functions from $\Omega_Y \subset \mathbb{R}^{n_y}$ to $\mathbb{R}^m$. Both are observed only at $M_X$ and $M_Y$ points, on any grid.</p>
 $$\textcolor{#2563eb}{f} \in \mathcal{H}_X = \mathcal{F}(\Omega_X, \mathbb{R}^d), \qquad \textcolor{#c2410c}{u} \in \mathcal{H}_Y = \mathcal{F}(\Omega_Y, \mathbb{R}^m)$$
@@ -125,7 +125,7 @@ $$\textcolor{#2563eb}{f} \in \mathcal{H}_X = \mathcal{F}(\Omega_X, \mathbb{R}^d)
 <!-- 2 -->
 <h2 id="sec2">2. Integrals make a model grid-independent</h2>
 <p>If the data are samples, the model must not care how many samples there are. A model trained on 64 points should give the same answer on 128 points of the same function. This property is called <b>discretization invariance</b> (Kovachki et al., 2023).</p>
-<p>The trick is simple. Whenever a model combines values across the domain, it should approximate an <b>integral</b> rather than take a plain sum. An integral is a property of the function. A sum is a property of the grid, because it doubles when you double the number of points.</p>
+<p>Whenever a model combines values across the domain, it should approximate an <b>integral</b> rather than take a plain sum. An integral is a property of the function. A sum is a property of the grid, because it doubles when you double the number of points.</p>
 <p>Tiny example. Take $g(x) = x e^x$ on $[0,1]$. Its integral is exactly 1. With 4 midpoints the average $\tfrac14 \sum_i g(x_i)$ is about $0.989$, and with 64 midpoints it is about $0.99995$. The raw sum $\sum_i g(x_i)$ is about $3.95$ and then $64.0$, so it tracks the grid instead of the function.</p>
 
 <div class="fig" id="fig2">
@@ -143,7 +143,7 @@ $$\textcolor{#2563eb}{f} \in \mathcal{H}_X = \mathcal{F}(\Omega_X, \mathbb{R}^d)
 
 <!-- 3 -->
 <h2 id="sec3">3. Why one prediction is not enough</h2>
-<p>A standard neural operator is trained with mean squared error. That loss has a hidden consequence. The best possible prediction under squared error is the <b>average</b> of all targets that go with a given input, not any one of them.</p>
+<p>A standard neural operator is trained with mean squared error. Under that loss, the best possible prediction is the <b>average</b> of all targets that go with a given input, not any one of them.</p>
 
 <div class="pred" id="pred1">
 <div class="q">Pause and predict. For one input $f$, the data contain two equally common answers, $u(x) = \sin(2\pi x)$ and $u(x) = -\sin(2\pi x)$. A perfect MSE-trained operator outputs what?</div>
@@ -221,7 +221,7 @@ $$\frac{d\nu_\theta}{d\textcolor{#0f766e}{\mu_0}}(u \mid f) = \frac{1}{Z_\theta(
 <p class="src">Live importance weighting of prior samples. A toy energy, not the paper's.</p>
 </div>
 <p><span class="tag">Where this breaks</span> Reweighting prior samples is the definition, not a practical algorithm. Once the energy is sharp, almost every sample gets weight near zero. The effective sample size readout shows this. That is why EBO uses gradients of $\Psi$ to move samples, which is step 7.</p>
-<p class="small">One more subtlety worth knowing. In infinite dimensions two Gaussian measures are either equivalent (each has a density against the other) or mutually singular (they live on disjoint sets of functions). This is the Feldman–Hájek theorem. So the choice of $C$ is not cosmetic. A target distribution whose functions are rougher than what $\mu_0$ produces may have no density against $\mu_0$ at all.</p>
+<p class="small">One more subtlety. In infinite dimensions two Gaussian measures are either equivalent (each has a density against the other) or mutually singular (they live on disjoint sets of functions). This is the Feldman–Hájek theorem. So the choice of $C$ matters. A target distribution whose functions are rougher than what $\mu_0$ produces may have no density against $\mu_0$ at all.</p>
 <p class="take">Takeaway. EBO defines its distribution over functions as $\exp(-\Psi)$ times a smooth Gaussian random field, because a Gaussian with trace-class covariance is the reference that actually exists in function space.</p>
 
 <!-- 6 -->
@@ -254,7 +254,7 @@ $$\textcolor{#7c3aed}{\Psi_\theta}(\textcolor{#2563eb}{f},\textcolor{#c2410c}{u}
 </div>
 
 <p>Tiny example with numbers. Say $\Omega_Y = [0,1]$, sampled at 4 midpoints. Suppose the backbone produces features whose head values are $Q = 0.1, 0.0, 0.3, 0.2$. With midpoint quadrature each point gets weight $1/4$, so $\Psi_\theta = (0.1+0+0.3+0.2)/4 = 0.15$. Sampling the same functions at 8 points would give a number close to $0.15$, not twice it.</p>
-<p>The simplest member of this family is worth seeing. Let the backbone return the residual $\mathcal{G}_\theta(f,u) = u - \mathcal{A}_\theta f$, where $\mathcal{A}_\theta$ is an ordinary neural operator, and let $Q(z) = \tfrac{w}{2}z^2$. Then $\Psi_\theta = \tfrac{w}{2}\int (u - \mathcal{A}_\theta f)^2$, and the lowest-energy target is just $\mathcal{A}_\theta f$. So an EBO contains the plain neural operator as a special case. The interesting cases are richer backbones where the energy can have several valleys. The toy in steps 8 and 9 uses exactly this simple member, so keep its limits in mind.</p>
+<p>Look first at the simplest member of this family. Let the backbone return the residual $\mathcal{G}_\theta(f,u) = u - \mathcal{A}_\theta f$, where $\mathcal{A}_\theta$ is an ordinary neural operator, and let $Q(z) = \tfrac{w}{2}z^2$. Then $\Psi_\theta = \tfrac{w}{2}\int (u - \mathcal{A}_\theta f)^2$, and the lowest-energy target is just $\mathcal{A}_\theta f$. So an EBO contains the plain neural operator as a special case. The interesting cases are richer backbones where the energy can have several valleys. The toy in steps 8 and 9 uses exactly this simple member, so keep its limits in mind.</p>
 <p class="small"><span class="tag">Unverified</span> I do not know what backbones and heads the paper actually uses, or how $f$ and $u$ are fed in together (for example concatenated on a shared grid, or with cross-attention when $\Omega_X \neq \Omega_Y$).</p>
 <p class="take">Takeaway. EBO's energy is a neural operator, followed by a pointwise head, followed by an integral, so it is one number per pair of functions that does not depend on the grid.</p>
 
@@ -320,7 +320,7 @@ $$\Psi(f,u) = \int_0^1 \Big(\tfrac12\, u'(x)^2 - f(x)\,u(x)\Big)dx.$$
 $$\mathcal{L}(\theta) = \mathbb{E}_{(f,u^*)\sim\mathcal{D}}\;\mathbb{E}_{u^{(0)}\sim\mu_0}\Big[\big\|\textcolor{#c2410c}{u_\theta^{(K)}} - \textcolor{#15803d}{u^*}\big\|^2\Big]$$
 <p class="small"><span class="tag">Unverified</span> The poster shows "Predict the last iterate $u_\theta^{(K)}$" and a loss starting $\mathcal{L}(\theta) = \mathbb{E}_{(f,u^*)}$, with the rest blocked. The form above is my best reading. The exact norm, any extra terms, and whether gradients flow through all $K$ steps are not confirmed.</p>
 <p>This recipe has a name. <b>IREM</b> (Du et al., ICML 2022) trained energies by unrolling gradient descent and supervising only the final iterate, and showed that running more steps at test time helped on harder problems. EBO looks like IREM moved into function space, with the preconditioner $C$ and the integral-based energy.</p>
-<p>Training through the optimizer has a side effect you should see with your own eyes. The loss only cares where the $K$-th iterate lands. It does not care where the energy's true minimum is. If $K$ is small, the model can learn an energy whose minimum is in the wrong place but whose $K$-th step lands in the right place.</p>
+<p>Training through the optimizer has a side effect, which the next toy shows. The loss only cares where the $K$-th iterate lands. It does not care where the energy's true minimum is. If $K$ is small, the model can learn an energy whose minimum is in the wrong place but whose $K$-th step lands in the right place.</p>
 
 <div class="pred" id="pred4">
 <div class="q">Pause and predict. A toy EBO is trained with only $K=1$ descent step. At test time you run 30 steps instead of 1. What happens to the error?</div>
