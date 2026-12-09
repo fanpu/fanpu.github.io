@@ -81,7 +81,7 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 
 <p>Deep networks turn messy, high-dimensional inputs into features that a linear probe can use. Most of the time we judge those features only by downstream accuracy. This tutorial asks a sharper question. Can we write down, as a number, what makes a representation good, and then build and analyze networks around that number?</p>
 
-<p>The tutorial's answer is that real data lies near low-dimensional structure, and a good representation should make that structure compact within each class and spread out across classes. Part 1 builds the measuring stick they use, the <b>coding rate</b>, and the objective built from it, <b>maximal coding rate reduction (MCR²)</b>, up to what its optimum provably looks like.</p>
+<p>The tutorial's answer is that real data lies near low-dimensional structure, and a good representation should make that structure compact within each class and spread out across classes. Part 1 builds the measuring stick the speakers use, the <b>coding rate</b>, and the objective built from it, <b>maximal coding rate reduction (MCR²)</b>, up to what its optimum provably looks like.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -89,7 +89,7 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <dt>Speakers</dt><dd>Yi Ma (HKU and UC Berkeley), Peng Wang (University of Macau), Qing Qu (University of Michigan). Student organizers Xiao Li and Zekai Zhang.</dd>
 <dt>When</dt><dd>NeurIPS 2026 tutorial, Mon 7 Dec, 2 to 5 PM AEDT, Parkside 1, ICC Sydney</dd>
 <dt>Materials</dt><dd><a href="https://deepthink-umich.github.io/tutorial/neurips2026/">tutorial site</a> · slides for <a href="https://deepthink-umich.github.io/tutorial/neurips2026/assets/slides/Lecture-Ma.pdf">Lecture I (Ma)</a>, <a href="https://deepthink-umich.github.io/tutorial/neurips2026/assets/slides/Lecture-Wang.pdf">Lecture II (Wang)</a>, <a href="https://deepthink-umich.github.io/tutorial/neurips2026/assets/slides/Lecture-Qu.pdf">Lecture III (Qu)</a> · <a href="https://neurips.cc/virtual/2026/137741">NeurIPS page</a> · free book <a href="https://ma-lab-berkeley.github.io/deep-representation-learning-book/">Principles and Practice of Deep Representation Learning</a> (Buchanan, Pai, Wang, Ma). The recording was not posted yet when I checked on 9 Dec.</dd>
-<dt>Main claim</dt><dd>Learning is compression. A representation is good when it maximizes the coding rate of all features while minimizing the coding rate of each class, When the class subspaces fit in the ambient space, the maximizers of this objective put classes on mutually orthogonal low-dimensional subspaces, and (for a regularized version with features treated as free variables) every other critical point is a strict saddle.</dd>
+<dt>Main claim</dt><dd>Learning is compression. A representation is good when it maximizes the coding rate of all features while minimizing the coding rate of each class. When the class subspaces fit in the ambient space, the maximizers of this objective put classes on mutually orthogonal low-dimensional subspaces, and (for a regularized version with features treated as free variables) every other critical point is a strict saddle.</dd>
 </dl>
 </div>
 
@@ -148,9 +148,9 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <!-- ============ STEP 2 ============ -->
 <h2 id="sec2">2. Why entropy cannot measure it <span class="tag">tutorial</span></h2>
 
-<p>If learning means finding compact structure, we need a number for "how compact". The textbook number for how spread out a distribution is is entropy. For a continuous random vector it is the differential entropy $h(x)=-\int p(x)\log p(x)\,dx$.</p>
+<p>If learning means finding compact structure, we need a number for "how compact". Entropy is the textbook measure of how spread out a distribution is. For a continuous random vector it is the differential entropy $h(x)=-\int p(x)\log p(x)\,dx$.</p>
 
-<p>Here is the problem. Take the uniform distribution on a thin rectangle of length $1$ and width $\delta$ in the plane. Its density is $1/\delta$ on an area $\delta$, so</p>
+<p>Take the uniform distribution on a thin rectangle of length $1$ and width $\delta$ in the plane. Its density is $1/\delta$ on an area $\delta$, so</p>
 $$h=-\int \tfrac1\delta\log_2\tfrac1\delta\,dA=\log_2\delta .$$
 <p>For $\delta=0.01$ that is $-6.6$ bits. For $\delta=0.0001$ it is $-13.3$ bits. As the rectangle shrinks to a line segment, $h\to-\infty$. A line, a pair of lines, and a single point have no density at all, so their differential entropy is undefined, and it tends to $-\infty$ as you approach them. Entropy cannot tell apart exactly the objects we care about, because a low-dimensional set has zero volume.</p>
 
@@ -239,14 +239,14 @@ $$\dR(Z)=\Rr(Z,\epsilon)-\Rc(Z,\epsilon),\qquad \max_{\theta}\ \dR\big(f_\theta(
 <!-- ============ STEP 6 ============ -->
 <h2 id="sec6">6. What the optimum looks like, and why gradient ascent finds it <span class="tag">tutorial</span> <span class="tag">paper</span></h2>
 
-<p>Lecture II opens by listing three properties we want. <b>Compact</b>, each class lies in a low-dimensional subspace. <b>Discriminative</b>, different classes lie in subspaces that are far apart (ideally orthogonal). <b>Diverse</b>, each class spans as many dimensions as it is allowed. The question is whether maximizing $\dR$ actually gives these, and whether a local method like gradient ascent can get there.</p>
+<p>Lecture II opens by listing three properties we want. <b>Compact</b>, each class lies in a low-dimensional subspace. <b>Discriminative</b>, different classes lie in subspaces that are far apart (ideally orthogonal). <b>Diverse</b>, each class spans as many dimensions as it is allowed. The question is whether maximizing $\dR$ gives these, and whether a local method like gradient ascent can get there.</p>
 
 <h3>6a. The global optimum</h3>
 <p>The original MCR² paper proved, under a per-class norm constraint and a cap $d_k$ on each class's rank, that if the ambient dimension can hold every class's subspace side by side ($d\ge\sum_k d_k$, where $d_k$ is the dimension allowed for class $k$) and ε is small enough, the optimal classes are mutually orthogonal, and each one uses its full $d_k$ dimensions with equal singular values.</p>
 
 <p>Wang, Liu, Pai, Yu, Zhu, Qu and Ma (ICML 2024) analyzed the regularized version</p>
 $$F(Z)=\Rr(Z)-\Rc(Z)-\frac{\lambda}{2}\|Z\|_F^2$$
-<p>for a penalty weight $\lambda$ (unrelated to the eigenvalues $\lambda_i$ of Step 3) in an explicit range (it must be positive and below a bound that depends on $d$, $m$, the largest class size and ε). Here $Z$ is a free matrix, not the output of a network. They characterize every critical point, not only the global optimum. Their result, paraphrased:</p>
+<p>for a penalty weight $\lambda$ (unrelated to the eigenvalues $\lambda_i$ of Step 3) in an explicit range (it must be positive and below a bound that depends on $d$, $m$, the largest class size and ε). Here $Z$ is a free matrix, not the output of a network. They characterize every critical point, not only the global optimum. Here is their result, paraphrased.</p>
 <ul>
 <li>Every <b>local</b> maximizer has the form $Z_k=s_k U_kV_k^\top$, where $U_k$ ($d\times r_k$) and $V_k$ ($m_k\times r_k$) have orthonormal columns, $s_k>0$ is a scalar fixed by $\lambda$, ε and the class sizes, and $U_k^\top U_l=0$ for $k\ne l$. The rank $r_k$ can differ between classes. So each class sits on its own subspace with all singular values equal, and the subspaces are orthogonal.</li>
 <li><b>Global</b> maximizers have the same shape and additionally fill the space, $\sum_k r_k=\min\{m,d\}$. Local maximizers may leave some dimensions unused.</li>
@@ -285,7 +285,7 @@ $$F(Z)=\Rr(Z)-\Rc(Z)-\frac{\lambda}{2}\|Z\|_F^2$$
 <p>A caveat first. This toy keeps each feature on the unit sphere, which is the ReduNet setting, not the penalized $F$ the landscape theorem covers, so it illustrates the theory rather than tests it. With $\epsilon=0.5$ every run I tried ends at 2 dimensions per class with cross-class cosines of zero, the "fill the space with orthogonal blocks" optimum. With $K=4$ the 6 dimensions cannot be split evenly, and you get a split like 2, 2, 1, 1. That is consistent with the theory, where ranks only need to sum to the available dimension. At $\epsilon=2$ each class ends at a single direction. Coarse precision makes every extra direction inside a class cheap to drop and the compression term wins, which is why the original theorem needs ε small enough.</p>
 </div>
 
-<p class="take">Takeaway. For the regularized free-feature problem, every local maximizer puts each class on its own subspace orthogonal to the others (possibly not using every dimension), all other critical points are strict saddles, and so plain gradient ascent reaches this structure.</p>
+<p class="take">Takeaway. For the regularized free-feature problem, every local maximizer puts each class on its own subspace orthogonal to the others (possibly not using every dimension), all other critical points are strict saddles, so plain gradient ascent from a random start that converges reaches this structure.</p>
 
 <!-- ============ STEP 7 ============ -->
 <h2 id="sec7">7. Compared with cross-entropy, and the evidence <span class="tag">tutorial</span> <span class="tag">paper</span></h2>
@@ -296,7 +296,7 @@ $$F(Z)=\Rr(Z)-\Rc(Z)-\frac{\lambda}{2}\|Z\|_F^2$$
 
 <p><b>What the tutorial shows.</b> Lecture II compares ResNet-18 features on CIFAR-10 trained with each loss. MCR² features have a spread-out singular value spectrum, while cross-entropy features have a few large singular values and a fast decay. The slide has no numbers, only the plot.</p>
 
-<p><b>Evidence from the MCR² paper.</b> The original paper (Table 1) trains ResNet-18 on CIFAR-10 with a fraction of labels randomly flipped. Test accuracy:</p>
+<p><b>Evidence from the MCR² paper.</b> The original paper (Table 1) trains ResNet-18 on CIFAR-10 with a fraction of labels randomly flipped. The table gives test accuracy.</p>
 <div class="scroll"><table>
 <tr><th>label noise</th><th>0.1</th><th>0.2</th><th>0.3</th><th>0.4</th><th>0.5</th></tr>
 <tr><td>cross-entropy</td><td>90.91</td><td>86.12</td><td>79.15</td><td>72.45</td><td>60.37</td></tr>
@@ -304,7 +304,7 @@ $$F(Z)=\Rr(Z)-\Rc(Z)-\frac{\lambda}{2}\|Z\|_F^2$$
 </table></div>
 <p class="small">Yu et al., NeurIPS 2020, Table 1. MCR² is evaluated by assigning each test feature to the nearest learned class subspace, which is not the same kind of classifier as a softmax head. The baseline is plain cross-entropy, not a method designed for noisy labels, so this shows robustness relative to vanilla training, not state of the art.</p>
 
-<p><b>A modern use, SimDINO.</b> Lecture I's strongest empirical slide is SimDINO (Wu et al., 2025). DINO is a self-supervised method that uses several hand-tuned tricks (a huge prototype head, centering, sharpening) mainly to stop all features from collapsing to one point. SimDINO deletes those tricks and instead subtracts $\gamma\cdot\frac12\log\det(I+\frac{d}{\epsilon^2}\mathrm{Cov}[z])$, the coding rate of the batch features, from a simple alignment loss. Keeping the coding rate high is a direct way to say "do not collapse". ImageNet-1K, 100 epochs, from the paper's Table 1:</p>
+<p><b>A modern use, SimDINO.</b> Lecture I's strongest empirical slide is SimDINO (Wu et al., 2025). DINO is a self-supervised method that uses several hand-tuned tricks (a huge prototype head, centering, sharpening) mainly to stop all features from collapsing to one point. SimDINO deletes those tricks and instead subtracts $\gamma\cdot\frac12\log\det(I+\frac{d}{\epsilon^2}\mathrm{Cov}[z])$, the coding rate of the batch features, from a simple alignment loss. Keeping the coding rate high is a direct way to say "do not collapse". The table gives ImageNet-1K results at 100 epochs, from the paper's Table 1.</p>
 <div class="scroll"><table>
 <tr><th>method</th><th>model</th><th>k-NN</th><th>linear</th></tr>
 <tr><td>DINO</td><td>ViT-B</td><td>72.9</td><td>76.3</td></tr>
@@ -338,7 +338,7 @@ $$\mathbb E[x_0\mid x_t]=x_t+\sigma^2\nabla\log p_\sigma(x_t),$$
 <div>$\mathbb E[x_0\mid x_t,k]=\tfrac{1}{1+\sigma^2}U_kU_k^\top x_t$</div><div class="why">The Gaussian conditional mean $\Sigma_0(\Sigma_0+\sigma^2I)^{-1}x_t$, simplified with the inverse above.</div>
 <div>$\mathbb E[x_0\mid x_t]=\tfrac{1}{1+\sigma^2}\sum_k w_k(x_t)\,U_kU_k^\top x_t$</div><div class="why">Average over the posterior on $k$.</div>
 </div>
-<p>This matches the lemma on Lecture III's slides (there written with a general scaling $x_t=\alpha_tx_0+\beta_t n$). Read it in words. Score how strongly $x_t$ aligns with each subspace, take a softmax of those scores, and project onto the subspaces with those weights. A softmax over similarity scores, followed by a weighted combination, is loosely the shape of an attention layer. Here the softmax runs over subspaces, while in a transformer it runs over tokens. Lecture II turns that observation into the CRATE transformer, which is Part 2.</p>
+<p>This matches the lemma on Lecture III's slides (there written with a general scaling $x_t=\alpha_tx_0+\beta_t n$). In words, score how strongly $x_t$ aligns with each subspace, take a softmax of those scores, and project onto the subspaces with those weights. A softmax over similarity scores, followed by a weighted combination, is loosely the shape of an attention layer. Here the softmax runs over subspaces, while in a transformer it runs over tokens. Lecture II turns that observation into the CRATE transformer, which is Part 2.</p>
 
 <div class="fig">
 <p class="try"><b>Try this.</b> Drag the black noisy point and watch its posterior weights and its denoised position. Then raise $\sigma$. At small noise the softmax is nearly one-hot and the point snaps onto one line. At large noise it hedges between the lines and shrinks toward the origin. The gray cloud shows 300 noisy samples and their denoised versions, and the readouts show that denoising lowers the per-class coding rate. <span class="toy">MY TOY · two lines in 2D, exact optimal denoiser</span></p>
