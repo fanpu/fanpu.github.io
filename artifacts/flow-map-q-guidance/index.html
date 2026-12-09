@@ -78,9 +78,9 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <p class="small">NeurIPS 2026 poster explainer</p>
 <h1>How do you fine-tune a one-step robot policy with a critic, without searching over many samples?</h1>
 
-<p>Flow-matching policies can represent rich, multi-modal robot behavior, but each action costs many network calls. One-step versions fix the speed. They still lean on a crude trick to improve with reward, which is to sample many actions and keep the one the critic likes best.</p>
+<p>Flow-matching policies can represent rich, multi-modal robot behavior, but each action costs many network calls. One-step versions fix the speed. To improve with reward, they still lean on a crude trick. They sample many actions and keep the one the critic likes best.</p>
 
-<p>This paper asks what the best small change to a pretrained one-step policy is, if the critic is your only guide and you are not allowed to drift far from what the policy learned offline. The answer turns out to have a closed form, and it gives a cheap training target and a cheap search procedure.</p>
+<p>This paper asks what the best small change to a pretrained one-step policy is, if the critic is your only guide and you are not allowed to drift far from what the policy learned offline. The answer has a closed form, and it gives a cheap training target and a cheap search procedure.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -178,7 +178,7 @@ $$\mathcal L_{\text{CFM}}=\mathbb E\,\big\|v_t(a_t\mid s)-(a_1-a_0)\big\|_2^2 .$
 <!-- ============ STEP 3 ============ -->
 <h2 id="sec3">3. Flow maps. Jump instead of walk</h2>
 
-<p>Here is the idea behind every one-step generator. Rather than learn the velocity at one instant, learn where you end up. A <b>flow map</b> $X_{r,t}$ takes a point at time $r$ and returns where the ODE would carry it by time $t$, in a single network call.</p>
+<p>Every one-step generator rests on one idea. Rather than learn the velocity at one instant, learn where you end up. A <b>flow map</b> $X_{r,t}$ takes a point at time $r$ and returns where the ODE would carry it by time $t$, in a single network call.</p>
 
 <p>It is convenient to write the jump as "start plus duration times an average speed".</p>
 $$X_{r,t}(a_r\mid s)=a_r+(t-r)\,u_{r,t}(a_r\mid s),\qquad u_{r,t}=\frac{1}{t-r}\int_r^t v_\tau\,d\tau .$$
@@ -287,7 +287,7 @@ $$\ustar_{r,1}(a_r\mid s)=u^{\text{ref}}_{r,1}(a_r\mid s)+\eta\,\frac{\nabla_a \
 
 <p>The paper proves the same thing with KKT conditions, the Lagrange-multiplier recipe for constrained optimization. Because a strictly feasible point exists ($d=0$ when $\eta\gt0$), KKT is necessary and sufficient here. Stationarity gives multiplier $\lambda^*=\|g\|/\eta$, which is positive, so the constraint is active and $d^*$ sits on the boundary. My Cauchy-Schwarz route above reaches the same answer in fewer lines.</p>
 
-<p>Two honest remarks. First, the theorem is exact for the linearized critic, not the real one. If $\eta$ is big compared to how fast the critic curves, the step overshoots, which you can see in the figure. Second, the result is normalized gradient ascent with step size $\eta$. That is a familiar update, and its value here is in where it is applied, as a training target for a one-step generative policy.</p>
+<p>Two remarks. First, the theorem is exact for the linearized critic, not the real one. If $\eta$ is big compared to how fast the critic curves, the step overshoots, which you can see in the figure. Second, the result is normalized gradient ascent with step size $\eta$. That is a familiar update. What is new is where it is applied, as a training target for a one-step generative policy.</p>
 
 <p class="take">Takeaway. Under a linear critic and a ball constraint, the best change is always "move exactly η straight uphill", so the optimal velocity is the old velocity plus η times the unit critic gradient.</p>
 
@@ -330,7 +330,7 @@ $$\eta_{\text{eff}}=\frac{\eta}{1+\beta\,\tilde\delta},\qquad \beta=0.3 .$$
 </div>
 
 <h3>What the online policy can and cannot become</h3>
-<p>The target is anchored to the <b>frozen</b> offline velocity, not to the current online one. So if training converges, the online one-step action is the offline action plus one normalized-gradient step of length $\eta_{\text{eff}}\le\eta$. The policy stays within roughly $\eta$ of the offline policy however long you train, up to regression error. The paper says this directly, that the policy remains "safely constrained within the trust-region radius".</p>
+<p>The target is anchored to the <b>frozen</b> offline velocity, not to the current online one. So if training converges, the online one-step action is the offline action plus one normalized-gradient step of length $\eta_{\text{eff}}\le\eta$. The policy stays within roughly $\eta$ of the offline policy however long you train, up to regression error. The paper says directly that the policy remains "safely constrained within the trust-region radius".</p>
 
 <p>The paper's Figure 4 matches this. The distance between online and offline flow maps rises from zero and levels off at the adaptive radius. What keeps changing is the critic, which learns from new online data, so the direction of the step keeps improving. This is safe, but it also caps how far fine-tuning can take you. It works well when the offline policy is already close to good, as on most of these tasks.</p>
 
@@ -345,7 +345,7 @@ $$\eta_{\text{eff}}=\frac{\eta}{1+\beta\,\tilde\delta},\qquad \beta=0.3 .$$
 
 <p><b>Renoising</b> mixes the action with fresh noise $\varepsilon$, using the same straight-line mix as training.</p>
 $$a_{t'}=t'\,a_1+(1-t')\,\varepsilon,\qquad \tilde a_1=X_{t',1}(a_{t'}\mid s),\qquad t'=\frac{\mathrm{SNR}}{1+\mathrm{SNR}} .$$
-<p>A small $t'$ keeps little of the old action and explores widely. A large $t'$ makes a small local tweak. Here SNR is the signal-to-noise ratio $t'/(1-t')$, how much old action versus fresh noise is in the mix. The paper's setting is $\mathrm{SNR}=1.5$, so $t'=1.5/2.5=0.6$.</p>
+<p>Here SNR is the signal-to-noise ratio $t'/(1-t')$, the ratio of old action to fresh noise in the mix. A small $t'$ keeps little of the old action and explores widely. A large $t'$ makes a small local tweak. The paper's setting is $\mathrm{SNR}=1.5$, so $t'=1.5/2.5=0.6$.</p>
 
 <p><b>Q-guided beam search (QGBS)</b> borrows beam search from sequence decoding, where you keep only the top few candidates each round and expand each of them. It does the following. Draw $M$ actions from noise. Then for $K$ rounds, renoise each of the $M$ candidates $B$ times and complete each with the flow map, score all $M\cdot B$ with the critic, keep the top $M$, and give each the trust-region step $\eta\,\nabla_a Q/\|\nabla_a Q\|$. Finally return the best. The flow-map calls total $\mathrm{NFE}=M(1+KB)$. NFE stands for "number of function evaluations".</p>
 
@@ -378,7 +378,7 @@ $$a_{t'}=t'\,a_1+(1-t')\,\varepsilon,\qquad \tilde a_1=X_{t',1}(a_{t'}\mid s),\q
 <p>IQM, the interquartile mean, sorts all run scores, drops the bottom 25% and the top 25%, and averages the middle half. It comes from Agarwal et al. (NeurIPS 2021), who argued that RL papers with few seeds should report it with bootstrap confidence intervals. It is less noisy than the median and less swayed by a few outlier runs than the mean.</p>
 
 <div class="fig">
-<p class="try"><b>Try this.</b> Pick a method. The 12 per-task success rates are sorted, the shaded middle half is averaged. Compare with the plain mean, which a single failed task drags down. <span class="toy">approximation. The paper's IQM uses all 60 runs, this uses the 12 per-task means from Table 1</span></p>
+<p class="try"><b>Try this.</b> Pick a method. The 12 per-task success rates are sorted, and the shaded middle half is averaged. Compare with the plain mean, which a single failed task drags down. <span class="toy">approximation. The paper's IQM uses all 60 runs, while this uses the 12 per-task means from Table 1</span></p>
 <canvas id="cIQM" width="640" height="320"></canvas>
 <p class="small" style="margin:4px 0">Vertical axis is success rate (0 to 1). Each bar is one task.</p>
 <div class="ctl"><label>method <select id="mIQM"></select></label><button id="rIQM">Reset</button></div>
