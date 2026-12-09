@@ -12,6 +12,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Reusing stale rollouts with self-normalized importance sampling
+  url: /artifacts/snib-self-normalized-importance-sampling/
+  thumb: /assets/img/artifacts/snib-self-normalized-importance-sampling.webp
+  date: 2026-12-09
+  blurb: GRPO-style training takes several steps on each batch of answers, so the data soon come from an older policy. SNIB reweights each answer by its full-sequence probability ratio divided by the group average, then clips. The gains over GRPO and GSPO are small but consistent, and a lag-controlled test shows the advantage only appears once rollouts go stale. (NeurIPS 2026)
+
 - title: Attention that loops until it agrees with itself
   url: /artifacts/fixed-point-self-attention/
   thumb: /assets/img/artifacts/fixed-point-self-attention.webp
