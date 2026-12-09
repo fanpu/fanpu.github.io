@@ -150,7 +150,7 @@ print(res.x.reshape(n, m).round(3), round(res.fun, 3))
 
 <!-- ================= STEP 2 ================= -->
 <h2 id="step-2-sparse">2. Optimal plans are sparse</h2>
-<p>In the figure above, an optimal plan for $n=m=10$ never seems to use more than a small fraction of its 100 cells. That is not luck. It is a property of linear programs, and it is the fact that makes ToR-OT practical.</p>
+<p>In the figure above, an optimal plan for $n=m=10$ never seems to use more than a small fraction of its 100 cells. This follows from a property of linear programs, and that property is what makes ToR-OT practical.</p>
 
 <div class="fig" id="figB">
 <p class="try"><b>Pause and predict.</b> For $n=m=10$ bins, what is the largest number of nonzeros an optimal plan ever needs?</p>
@@ -178,7 +178,7 @@ print(res.x.reshape(n, m).round(3), round(res.fun, 3))
 <div>$\#\{\cpi_{ij}>0\}\le n+m-1$ at a vertex</div><div class="why">a vertex has at most rank-many nonzero variables</div>
 </div>
 <p>The poster states this as the sparsity property <span class="tag">Proved</span> (see Peyré and Cuturi, <i>Computational Optimal Transport</i>, 2019, ch. 3). For the paper's main setting $n=m=30$, that is at most 59 nonzeros out of 900 cells.</p>
-<p><b>Where this breaks.</b> The bound says an optimal plan <i>exists</i> with that few nonzeros. When there are ties, other optimal plans can be denser. The cost $|x-y|$ in 1D has many ties, This is one reason the paper scores ToR-OT against the optimal plan closest to its prediction, found by a second LP over all tied optimal plans.</p>
+<p><b>Where this breaks.</b> The bound says an optimal plan <i>exists</i> with that few nonzeros. When there are ties, other optimal plans can be denser. The cost $|x-y|$ in 1D has many ties. This is one reason the paper scores ToR-OT against the optimal plan closest to its prediction, found by a second LP over all tied optimal plans.</p>
 <p class="take">Takeaway. An exact optimal plan can always be written with at most $n+m-1$ nonzero entries, so it is a short list rather than a full matrix.</p>
 
 <!-- ================= STEP 3 ================= -->
@@ -222,7 +222,7 @@ print(res.x.reshape(n, m).round(3), round(res.fun, 3))
 $$\mathrm{OT}_{c,\ceps}(\mu,\nu)=\min_{\cpi\ge0,\;\cpi\mathbf 1=\ca,\;\cpi^\top\mathbf 1=\cb}\;\langle\cpi,\cC\rangle-\ceps H(\cpi),\qquad H(\cpi)=-\sum_{ij}\cpi_{ij}(\log\cpi_{ij}-1).$$
 <p>The solution has the form $\cpi_{ij}=e^{(f_i+g_j-\cC_{ij})/\ceps}$ for two vectors $f,g$ called dual potentials. Sinkhorn finds $f$ and $g$ by alternating updates. Remember this form, because the learned baselines in step 5 predict a dual potential (the other one then follows in closed form).</p>
 <p><b>Where this breaks.</b> An entropic plan is a different object from the exact plan. The paper therefore scores Meta OT and UNOT against the converged Sinkhorn plan at their own $\ceps$, not against the exact plan. The distance shown in the figure is <i>not</i> what the paper's numbers for those baselines measure.</p>
-<p class="take">Takeaway. Entropic OT trades sparsity and exactness for smoothness and speed, and the baselines in this paper live in that world.</p>
+<p class="take">Takeaway. Entropic OT trades sparsity and exactness for smoothness and speed, and the two amortized baselines in step 5 work in that setting.</p>
 <details><summary>Show code (log-domain Sinkhorn)</summary>
 <pre>import numpy as np
 from scipy.special import logsumexp
@@ -380,7 +380,7 @@ $$\mathcal L(\theta)=-\sum_{i=1}^{n}\sum_{k=1}^{L_i}\log p_\theta\big(t^{(i)}_k\
 
 <h2 id="critique">Critical read</h2>
 <ul>
-<li><b>It is a capability result, not a faster solver.</b> About 1 s per $30\times30$ plan on an A100 is several orders of magnitude slower than network simplex on a CPU. The runtime comparison is only against NeuralOT, which retrains per pair, which is the weakest possible reference for speed.</li>
+<li><b>It is a capability result, not a faster solver.</b> About 1 s per $30\times30$ plan on an A100 is several orders of magnitude slower than network simplex on a CPU. The runtime comparison is only against NeuralOT. It retrains per pair, so it is the weakest possible reference for speed.</li>
 <li><b>Half of the 1D benchmark has a closed-form greedy answer.</b> For the three convex costs a staircase plan from step 3 is optimal. The per-cost numbers do not split cleanly along this line, though. The concave $|x-y|^{1/2}$ and Canberra costs are learned about as well as the convex ones, and only the Gaussian cost is clearly harder. A breakdown by "has a staircase solution or not" would show what was actually learned.</li>
 <li><b>Different reference plans for different methods.</b> ToR-OT is scored against the closest of all tied optimal plans. Meta OT and UNOT are scored against their own Sinkhorn plan. Both are reasonable, but the numbers compare errors on two different tasks.</li>
 <li><b>No size extrapolation.</b> Training covered $n$ from 5 to 100 and the model breaks at 200. That suggests interpolation over the training distribution more than a learned algorithm.</li>
@@ -411,7 +411,7 @@ $$\mathcal L(\theta)=-\sum_{i=1}^{n}\sum_{k=1}^{L_i}\log p_\theta\big(t^{(i)}_k\
 <ul>
 <li><b>One-dimensional OT.</b> In 1D with convex costs, OT reduces to comparing quantile functions, and Wasserstein distances have closed forms. Sliced Wasserstein uses this to approximate high-dimensional OT with many 1D projections.</li>
 <li><b>Network flows.</b> Discrete OT is a min-cost flow problem. The network simplex and Hungarian algorithms come from this view, and so does the spanning-tree structure behind the $n+m-1$ bound.</li>
-<li><b>Neural algorithmic reasoning.</b> The CLRS benchmark (Veličković et al., 2022) and related work ask whether networks learn algorithms that generalize to bigger inputs. ToR-OT's failure at $n=200$ is exactly the classic issue there.</li>
+<li><b>Neural algorithmic reasoning.</b> The CLRS benchmark (Veličković et al., 2022) and related work ask whether networks learn algorithms that generalize to bigger inputs. ToR-OT's failure at $n=200$ is the classic failure studied there.</li>
 <li><b>Learning to optimize with sequence models.</b> Pointer networks (Vinyals et al., 2015) were trained on solver outputs to emit TSP tours, and attention models (Kool et al., 2019) were trained with reinforcement learning for routing problems. ToR-OT's pointer head is directly in this line, applied to an LP over real numbers.</li>
 <li><b>Differentiable OT in ML.</b> Sinkhorn is used inside models for matching, sorting and attention. A sparse learned solver would matter most where entropic blur is harmful.</li>
 </ul>
