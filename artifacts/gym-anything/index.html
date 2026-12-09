@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="description" content="Gym-Anything, from NeurIPS 2026. Treat building an environment as a coding task, have one agent build it and another audit it, and turn 200 real apps into training and evaluation tasks for computer-use agents."><link rel="canonical" href="https://fanpu.io/artifacts/gym-anything/"><meta property="og:type" content="article"><meta property="og:title" content="How agents learned to build their own gyms"><meta property="og:description" content="Gym-Anything, from NeurIPS 2026. Treat building an environment as a coding task, have one agent build it and another audit it, and turn 200 real apps into training and evaluation tasks for computer-use agents."><meta property="og:url" content="https://fanpu.io/artifacts/gym-anything/"><meta property="og:site_name" content="Fan Pu Zeng"><meta name="author" content="Fan Pu Zeng">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gym-Anything explained</title>
+<meta name="claude:search" content="An interactive explainer of the NeurIPS 2026 paper Gym-Anything, which has a creator agent and an audit agent turn real software into training and test environments for computer-use agents. Readers step through an agent episode, simulate how auditing catches broken environments, toggle between the task creator's and solver's views, score a checklist verifier, split a task similarity graph, and explore reported results. Single column lecture notes with KaTeX math.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE: calm lecture notes from a patient senior PhD student.
+   IDEA: a workshop where one agent builds a test rig and a second inspects it.
+   PICTURE: live widgets. blue = creator, red = auditor or failure, amber = solving agent, purple = privileged information.
+   COLOUR and TYPE: white paper, ink text, four meaning-carrying hues. Source Serif 4 body, Inter for labels.
+   LAYOUT: one 720px column, 18px body, generous air, figures full column width. */
+:root{color-scheme:light;
+ --bg:light-dark(#fdfdfb,#15171a);--ink:light-dark(#1d1f22,#e6e6e3);--mute:light-dark(#5d6168,#a3a7ad);
+ --line:light-dark(#e3e3de,#2c3035);--card:light-dark(#f4f4f0,#1d2024);
+ --full:light-dark(#2563c9,#6ea0f5);--cre:light-dark(#2563c9,#6ea0f5);--sol:light-dark(#b06f00,#f0b445);--aud:light-dark(#cc2f3a,#ff6b74);--pi:light-dark(#7a4bc2,#b48cf5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18.5px/1.7 "Source Serif 4",Georgia,serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:clamp(32px,6vw,44px);line-height:1.1;margin:.4em 0 .3em;text-wrap:balance}
+h2{font-size:clamp(24px,4.4vw,30px);line-height:1.2;margin:2.4em 0 .5em;text-wrap:balance}
+h3{font-size:20px;margin:1.6em 0 .4em}
+p{margin:.8em 0}
+.lead{font-size:20px;color:var(--ink)}
+.sub{color:var(--mute);font:15px/1.5 Inter,system-ui,sans-serif}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:1.4em 0}
+.box h3{margin-top:0}
+.glance dl{display:grid;grid-template-columns:7.5em 1fr;gap:6px 12px;margin:0;font-size:17px}
+.glance dt{color:var(--mute);font-family:Inter,system-ui,sans-serif;font-size:14px;padding-top:3px}
+.glance dd{margin:0}
+@media(max-width:520px){.glance dl{grid-template-columns:1fr}.glance dd{margin-bottom:8px}}
+ol.road{padding-left:1.4em}ol.road li{margin:.25em 0}
+a{color:var(--full)}
+.step{font:600 14px Inter,system-ui,sans-serif;color:var(--mute);margin-top:3.2em;display:block}
+.step+h2{margin-top:.15em}
+.take{border-left:4px solid var(--ink);padding:.3em 0 .3em 14px;margin:1.4em 0;font-weight:600}
+.predict{background:light-dark(#fff7e6,#2a2416);border:1px solid light-dark(#f0d9a8,#4d4024);border-radius:12px;padding:14px 18px;margin:1.4em 0}
+.predict b{font-family:Inter,system-ui,sans-serif;font-size:15px}
+details.reveal summary{cursor:pointer;font:600 15px Inter,system-ui,sans-serif;color:var(--full);margin-top:6px}
+.fig{position:relative;margin:1.2em 0 .4em}
+.fig svg{display:block;width:100%;height:auto;background:var(--card);border-radius:12px;border:1px solid var(--line)}
+.try{font:15px/1.5 Inter,system-ui,sans-serif;color:var(--mute);margin:.4em 0 1em}
+.try b{color:var(--ink)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font:15px Inter,system-ui,sans-serif;margin:.6em 0}
+.ctrl label{display:flex;align-items:center;gap:8px;flex:1 1 240px}
+.ctrl input[type=range]{flex:1;min-height:44px;accent-color:var(--ink)}
+.ctrl output{min-width:4.2em;text-align:right;font-variant-numeric:tabular-nums}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--full);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.readout{font:15px/1.6 Inter,system-ui,sans-serif;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:.6em 0}
+.readout div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.readout span{display:block;font-size:13px;color:var(--mute)}
+.readout strong{font-size:19px;font-variant-numeric:tabular-nums}
+.c-full{color:var(--full)}.c-diag{color:var(--diag)}.c-bub{color:var(--bub)}.c-basis{color:var(--basis)}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.katex{font-size:1.05em}
+.deriv{background:var(--card);border-radius:12px;padding:6px 16px;margin:1em 0}
+.deriv .why{font:14.5px/1.5 Inter,system-ui,sans-serif;color:var(--mute);margin:-2px 0 10px}
+table{border-collapse:collapse;width:100%;font:15px/1.45 Inter,system-ui,sans-serif;margin:1em 0}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.algo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;font-size:15px}
+.algo>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto}
+.algo h4{margin:0 0 6px;font:600 14px Inter,system-ui,sans-serif}
+.algo .ln{margin:4px 0;white-space:nowrap}
+.algo .chg{background:light-dark(#fde6e7,#3a1d20);border-radius:4px;padding:0 3px}
+@media(max-width:600px){.algo{grid-template-columns:1fr}body{font-size:18px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:14px Inter,system-ui,sans-serif;margin-top:1.2em}.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+@media(max-width:600px){.fig svg text{font-size:19px}}
+.flag{font:14.5px/1.5 Inter,system-ui,sans-serif;background:light-dark(#eef3fd,#1b2333);border-radius:10px;padding:10px 14px;margin:1em 0}
+ul li,ol li{margin:.35em 0}
+.toc{font:15px Inter,system-ui,sans-serif}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.c-cre{color:var(--cre)}.c-aud{color:var(--aud)}.c-sol{color:var(--sol)}.c-pi{color:var(--pi)}
+.bars{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:6px 12px;font:15px/1.35 Inter,system-ui,sans-serif;margin:.6em 0}
+.bars .row{display:contents}
+.bars .lab{align-self:center}
+.track{position:relative;height:26px;background:var(--card);border-radius:6px;display:flex;align-items:center}
+.fill{height:100%;border-radius:6px;min-width:2px}
+.val{padding-left:8px;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+@media(max-width:520px){.bars{grid-template-columns:1fr}.bars .lab:empty{display:none}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font:14px Inter,system-ui,sans-serif;color:var(--mute);margin-top:.8em}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.epwrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+@media(max-width:600px){.epwrap{grid-template-columns:1fr}}
+.screen{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:14px Inter,system-ui,sans-serif}
+.screen .bar{font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:4px}
+table.mock{font-size:14px;margin:.3em 0}table.mock td,table.mock th{padding:4px 6px}
+table.mock tr.sel td{outline:2px solid var(--sol);outline-offset:-2px}
+table.mock tr.pi td{background:light-dark(#efe7fb,#2b2140);color:var(--pi)}
+.traj{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:14px/1.5 Inter,system-ui,sans-serif}
+.traj ol{padding-left:1.2em;margin:.4em 0}.traj li{overflow-wrap:anywhere}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.task{font-size:16.5px;margin-bottom:8px}
+pre.code{font:13.5px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;margin:.4em 0}
+pre.code .cm{color:var(--mute)}
+.stages{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.stg{flex:1 1 150px;background:var(--card);border:2px solid var(--cre);border-radius:10px;padding:8px 10px;font:14px/1.4 Inter,system-ui,sans-serif;display:flex;flex-direction:column;gap:2px}
+.stg em{font-style:normal;font-weight:600;color:var(--cre)}
+.stg.cached{border-color:var(--line);opacity:.6}.stg.cached em{color:var(--mute)}
+.arr{align-self:center;color:var(--mute);font:18px Inter,sans-serif}
+@media(max-width:520px){.arr{display:none}}
+.cklist{list-style:none;padding:0;margin:0;font:15.5px/1.5 Inter,system-ui,sans-serif}
+.cklist li{padding:6px 0;border-bottom:1px solid var(--line)}
+.cklist label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.cklist input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--pi)}
+.cklist .w{margin-left:auto;color:var(--mute);white-space:nowrap}
+.cklist .integ{color:var(--aud)}
+.eq{margin:0}
+#graph,#infFig,#audGrid{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#graph svg,#infFig svg,#audGrid svg{display:block;background:none;border:0}
+button:disabled{opacity:.4;cursor:default}
+ul li,ol li{margin:.35em 0}
+details.box summary{cursor:pointer}
+</style>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="/assets/js/standalone-analytics.js"></script>
+</head>
+<body>
+<main>
+<p class="sub">NeurIPS 2026 poster explainer · built from the arXiv paper, project page and a photo of the poster</p>
+<h1>Gym-Anything, or how agents learned to build their own gyms</h1>
+
+<p class="lead">To train an agent that uses a computer, you need thousands of practice worlds. Each one is a real app with real data, a job to do, and a judge that grades the result. Today people build these by hand, a few hundred at a time.</p>
+<p>This paper asks whether AI agents can build those worlds themselves, for almost any app, and do it well enough that the result is useful for training and for testing. Their answer is a pipeline called Gym-Anything, a 12,103-task dataset called CUA-World, and a hard benchmark called CUA-World-Long.</p>
+
+<div class="box glance">
+<h3>Paper at a glance</h3>
+<dl>
+<dt>Title</dt><dd>Gym-Anything: Turn Any Software into an Agent Environment</dd>
+<dt>Authors</dt><dd>Pranjal Aggarwal, Graham Neubig, Sean Welleck (Carnegie Mellon)</dd>
+<dt>Venue</dt><dd>NeurIPS 2026 poster #S4815. The virtual page does not say which track.</dd>
+<dt>Links</dt><dd><a href="https://arxiv.org/abs/2604.06126">arXiv 2604.06126</a> (v1, April 2026) · <a href="https://github.com/cmu-l3/gym-anything">code</a> · <a href="https://cmu-l3.github.io/gym-anything">project page</a> · <a href="https://neurips.cc/virtual/2026/poster/150621">NeurIPS page</a></dd>
+<dt>Main claim</dt><dd>Treat building an environment as a coding task, have one agent build it and a second agent audit it, and you can turn 200 economically important apps into a large, checkable training and evaluation set for computer-use agents.</dd>
+</dl>
+</div>
+
+<h3>Roadmap</h3>
+<ol class="road">
+<li><a href="#s1">What a computer-use agent is</a></li>
+<li><a href="#s2">What an environment is, and why hand-building them does not scale</a></li>
+<li><a href="#s3">Which software to pick, weighted by GDP</a></li>
+<li><a href="#s4">An environment is just three scripts</a></li>
+<li><a href="#s5">The creator and the auditor</a></li>
+<li><a href="#s6">Writing tasks you cannot solve yourself</a></li>
+<li><a href="#s7">The checklist verifier</a></li>
+<li><a href="#s8">Splitting train from test without leaks</a></li>
+<li><a href="#s9">Training on the data. Distillation and the evidence</a></li>
+<li><a href="#s10">More steps at test time, and a second pair of eyes</a></li>
+</ol>
+
+<details class="box"><summary><b>Notation</b> (tap to open)</summary>
+<div class="scroll"><table>
+<tr><th>Symbol</th><th>Meaning</th></tr>
+<tr><td>$\tau$</td><td>A trajectory. The full record of one attempt, every screenshot and every action.</td></tr>
+<tr><td>$\textcolor{#7a4bc2}{\mathcal{I}}$</td><td>Privileged information. The ground truth the task creator knows and the solving agent does not.</td></tr>
+<tr><td>$c_i,\ w_i$</td><td>Checklist item $i$ (a subtask) and the points it is worth.</td></tr>
+<tr><td>$V(\tau)$</td><td>The verifier's score for a trajectory, from 0 to 100.</td></tr>
+<tr><td>$\mathrm{GDP}_{\mathrm{occ}}$</td><td>Economic output attributed to one occupation.</td></tr>
+<tr><td>$p_{\mathrm{computer}},\ s_{\mathrm{category}},\ s_{\mathrm{software}}$</td><td>Fractions used to split an occupation's GDP down to one piece of software (step 3).</td></tr>
+<tr><td>$k$</td><td>Number of teacher attempts per training task (the paper uses 4).</td></tr>
+</table></div>
+</details>
+
+<!-- STEP 1 -->
+<span class="step" id="s1">Step 1</span>
+<h2>A computer-use agent sees pixels and moves a mouse</h2>
+<p>A computer-use agent, or CUA, is a model that operates software the way you do. At each step it gets a screenshot, which we call the observation. It then outputs an action such as "click at (412, 230)" or "type 135".</p>
+<p>The app reacts, a new screenshot comes back, and the loop repeats until the agent says it is done. The whole sequence of screenshots and actions is the trajectory $\tau$. This is the same agent loop you know from RL, with screenshots as states and mouse and keyboard events as actions.</p>
+<p>The step count matters a lot here. A simple web task takes 10 steps. The long tasks in this paper often take over 500.</p>
+
+<div class="fig" id="ep"></div>
+<div class="ctrl"><button id="epPrev">Back</button><button id="epNext" class="on">Next step</button><button id="epReset">Reset</button></div>
+<p class="try"><b>Try</b> stepping through a toy six-step episode in a fake spreadsheet. Watch the trajectory $\tau$ grow on the right. This is a schematic, not a real recording.</p>
+
+<p class="take">Takeaway. A CUA is a policy from screenshots to mouse and keyboard actions, and a trajectory is the full log of one attempt.</p>
+
+<!-- STEP 2 -->
+<span class="step" id="s2">Step 2</span>
+<h2>An environment is an app, data, a task and a judge</h2>
+<p>To train or test a CUA you need an environment. In this paper an environment has four parts. There is the software, installed in a sandbox. There is realistic data inside it, like a real patient scan or a real flight log. There is a task written in English. And there is a verifier, a program that looks at what happened and gives a score.</p>
+<p>The standard benchmark is <a href="https://arxiv.org/abs/2404.07972">OSWorld</a> (Xie et al., NeurIPS 2024). It has 369 tasks on a real Ubuntu desktop, each with a hand-written setup and a hand-written checking script. At release, humans solved over 72.36% of them and the best model only 12.24%.</p>
+<p>OSWorld showed the problem was real. But every task cost a person a lot of time, and it covers a handful of common apps. Training with RL or distillation needs far more tasks, across far more apps.</p>
+
+<div class="predict"><b>Pause and predict.</b> Suppose an expert needs 3 hours to build one good task, with data and a checker. How many person-years would 12,103 tasks take? Guess, then move the sliders.</div>
+<div class="ctrl">
+<label>Hours per task <input type="range" id="hpt" min="0.5" max="8" step="0.5" value="3"><output id="hptO"></output></label>
+<label>Number of tasks <input type="range" id="ntask" min="369" max="12103" step="1" value="12103"><output id="ntaskO"></output></label>
+</div>
+<div class="readout"><div><span>Total hours</span><strong id="hTot"></strong></div><div><span>Person-years (2,000 h each)</span><strong id="pyTot"></strong></div></div>
+<p class="try"><b>Look for</b> how fast hand-building gets out of reach once you leave the OSWorld scale of 369 tasks. The 3-hour default is my guess for illustration, not a number from the paper.</p>
+
+<p class="take">Takeaway. The bottleneck for training CUAs is not the model, it is the supply of good environments, and humans cannot build them fast enough.</p>
+
+<!-- STEP 3 -->
+<span class="step" id="s3">Step 3</span>
+<h2>Which apps? Follow the money</h2>
+<p>If you could build environments for any software, which software should you pick? The authors want apps that matter for real work, so they weight each app by how much of the U.S. economy runs through it.</p>
+<p>They start from 894 occupations in O*NET, a U.S. government database of jobs. Each occupation gets a GDP share from employment times wages (Bureau of Labor Statistics data), scaled up to national GDP. An LLM with web search then lists the software each occupation uses. That gives about 16,600 apps in about 1,400 categories.</p>
+<p>To push an occupation's GDP down to one app, they multiply three fractions. How much of the job is computer work, how much of that computer work falls in this category (say, spreadsheets), and what share of the category this app has.</p>
+
+<h3>A tiny example</h3>
+<p>Take two made-up occupations that both use a spreadsheet app. Move the sliders and watch the attribution update line by line.</p>
+<div class="ctrl">
+<label>Accountants, computer share <input type="range" id="pc1" min="0" max="1" step="0.05" value="0.8"><output id="pc1O"></output></label>
+<label>Spreadsheet app's share of its category <input type="range" id="ss" min="0" max="1" step="0.05" value="0.5"><output id="ssO"></output></label>
+</div>
+<div class="deriv" id="gdpDeriv"></div>
+<p class="try"><b>Try</b> setting the accountants' computer share to zero. The app loses most of its value, because accountants were where it earned it. All numbers here are toys.</p>
+
+<p>Formally, this is the paper's Equation 1, summed over every occupation that uses the software.</p>
+$$\mathrm{GDP}_{\mathrm{software}}=\sum_{\mathrm{occ}}\mathrm{GDP}_{\mathrm{occ}}\cdot p_{\mathrm{computer}}\cdot s_{\mathrm{category}}\cdot s_{\mathrm{software}}$$
+
+<p>Then comes the filter. An app can only become an environment if it runs in a sandbox. That means it is self-hostable, free or free-tier, has a GUI, and needs no hardware you cannot simulate. About 3,400 apps pass. The authors selected around 500 in tiers designed to cover every occupation group, and built 200 within their compute budget.</p>
+<div class="fig" id="funnel"></div>
+<p class="try">Counts from the poster and paper section 2.2. The bars use a log scale, so each gridline is ten times the one below.</p>
+<p>The authors say plainly that these GDP numbers are rough and should not be quoted as a ranking. They are a way to pick a diverse, useful set, which is why the 200 apps span all 22 major occupation groups and include tools like 3D Slicer (medical imaging), AstroImageJ (astronomy) and SeisComP (seismology).</p>
+
+<p class="take">Takeaway. Weighting by GDP pushes the benchmark toward the long tail of professional software that OSWorld-style benchmarks never touch.</p>
+
+<!-- STEP 4 -->
+<span class="step" id="s4">Step 4</span>
+<h2>An environment is just three scripts</h2>
+<p>Here is the paper's key reframing. If an environment is defined by code, then building one is a coding task, and coding agents are already good at coding tasks.</p>
+<p>Each Gym-Anything environment is three staged setup scripts plus a config file. The install script puts the app in a Docker container or a virtual machine. The configure script loads data and starts any services the app needs. The task setup script puts the app in the starting state for one specific task.</p>
+<div class="fig" id="stages"></div>
+<div class="ctrl"><button id="stA" class="on">Build the first task</button><button id="stB">Add a second task</button></div>
+<p class="try"><b>Try</b> both buttons. With stage caching, a new task for the same app only reruns the last script, so adding tasks is cheap. The times are illustrative.</p>
+<p>The whole thing sits behind a gymnasium-style API, the same <code>reset</code> and <code>step</code> interface used in RL. Observations are screenshots and actions are keyboard and mouse events. It runs Linux, Windows (through QEMU) and Android, and the authors report running more than 400 environments at once on 1,600 CPUs.</p>
+
+<p class="take">Takeaway. Once an environment is a small set of scripts, "make an environment" becomes a coding job an agent can attempt.</p>
+
+<!-- STEP 5 -->
+<span class="step" id="s5">Step 5</span>
+<h2>The <span class="c-cre">creator</span> and the <span class="c-aud">auditor</span></h2>
+<p>A coding agent will write those scripts. The trouble is that coding agents often stop early and announce success. The paper calls this a key failure mode. A broken environment that claims to work is worse than none, because it silently poisons training data.</p>
+<p>So the paper uses two agents. The <span class="c-cre">creator agent</span> (Claude Opus 4.5 or 4.6, run through Claude Code) writes the scripts, downloads real data, launches the app, and must hand over evidence such as screenshots and logs. The <span class="c-aud">audit agent</span> is told to act as an adversary. It checks that evidence against a quality checklist, reads the scripts, and may run the environment itself. Its report goes back to the creator for another round.</p>
+<p>Two more details matter. First, a shared memory holds notes about fixes, both per-app notes and general notes, and a summarizing agent condenses them every few environments, so lessons carry over. Second, when the creator stops, the system re-prompts it to reread the guidelines, which the authors say helps with what they call context fatigue.</p>
+
+<h3>A toy model of why auditing works</h3>
+<p>Let's make this concrete with a tiny probability model. This is my toy, not the paper's. Each environment the creator builds has some hidden defects. In each audit round, the auditor spots each remaining defect with probability $q$, and spotted defects get fixed.</p>
+
+<div class="predict"><b>Pause and predict.</b> The creator leaves a defect in 60% of environments. A self-audit catches each defect with probability 0.5 per round. How many rounds until fewer than 5% ship broken? Guess, then use the simulator.</div>
+
+<div class="ctrl">
+<label>Creator defect rate $d$ <input type="range" id="dRate" min="0" max="0.9" step="0.05" value="0.6"><output id="dRateO"></output></label>
+<label>Catch rate per round $q$ <input type="range" id="qRate" min="0" max="1" step="0.05" value="0.5"><output id="qRateO"></output></label>
+<label>Audit rounds $t$ <input type="range" id="tRounds" min="0" max="6" step="1" value="1"><output id="tRoundsO"></output></label>
+</div>
+<div class="ctrl"><div class="seg"><button id="selfA" class="on">Same model audits</button><button id="crossA">Different model audits</button></div><button id="simReset">Reset</button></div>
+<div class="fig" id="audGrid"></div>
+<div class="readout"><div><span>Shipped broken (simulated)</span><strong id="brokenSim" class="c-aud"></strong></div><div><span>Shipped broken (formula)</span><strong id="brokenForm" class="c-aud"></strong></div><div><span>Creator claimed success</span><strong>100%</strong></div></div>
+<p class="try"><b>Look for</b> what happens when you switch to "Same model audits". In my toy, a fraction of defects are blind spots the same model never sees, so extra rounds stop helping. That is the intuition behind the paper's finding that a different model as auditor found about 2.1 more issues per environment (10 apps tested).</p>
+
+<p>Here is the formula the readout uses, derived one line at a time for one environment with one defect.</p>
+<div class="deriv">
+$$P(\text{defect survives round 1})=1-q$$
+<p class="why">The auditor misses it with probability $1-q$.</p>
+$$P(\text{defect survives } t \text{ rounds})=(1-q)^t$$
+<p class="why">Rounds are independent in the toy, so we multiply the miss probability $t$ times.</p>
+$$P(\text{ships broken})=d\,(1-q)^t$$
+<p class="why">It must have had a defect (probability $d$) and survived every round.</p>
+$$P(\text{ships broken, same-model})=d\,\big[b+(1-b)(1-q)^t\big]$$
+<p class="why">With a blind-spot fraction $b$, those defects are never caught, so they survive with probability 1. The toy uses $b=0.25$.</p>
+</div>
+
+<p class="take">Takeaway. Separating the builder from an adversarial checker who demands evidence is what makes agent-built environments trustworthy enough to use.</p>
+
+<!-- STEP 6 -->
+<span class="step" id="s6">Step 6</span>
+<h2>Writing tasks you cannot solve yourself</h2>
+<p>Now each app needs many tasks. The paper uses a two-stage recipe it calls propose and amplify. In the propose stage, Opus actually runs the app and writes 5 seed tasks, testing each one. In the amplify stage, Gemini 3 Pro uses those seeds as examples and writes about 75 more per app, seeing all earlier tasks so it does not repeat itself. Near-duplicates are filtered by semantic similarity, and a VLM checks that each task's starting state looks right.</p>
+<p>The seeds matter. Without them, only 55.2% of generated task setups worked. With them, 88.9% did (paper section 7.4).</p>
+
+<h3>The puzzle</h3>
+<p>There is a puzzle here. Current models solve only a small fraction of these tasks. So how can a model write a task that is too hard for models, and still know the right answer?</p>
+<p>The trick is <span class="c-pi">privileged information</span>, written $\mathcal{I}$. The creator writes the setup script, so it knows the ground truth. The solving agent only sees the app.</p>
+
+<div class="fig" id="piBox"></div>
+<div class="ctrl seg"><button id="viewC" class="on">Creator's view</button><button id="viewS">Solver's view</button></div>
+<p class="try"><b>Try</b> switching views. The creator generated the flight log, so the answer is one line of its script. The solver has to open the app, filter by operator and month, and add up durations by hand. This is a toy modeled on the paper's Aerobridge example in Table 1, whose privileged information reads "The correct total flight duration for 'SkyHigh Surveyors' in October 2023 is 135 minutes." The rows below are mine.</p>
+
+<p>The poster frames this as an asymmetry between creator and solver, with six possible sources. The poster marks some as used and some as partly used, and the photo does not let me read every mark with confidence. This framing is on the poster but not in the arXiv paper.</p>
+<ul>
+<li><b>Privileged information.</b> The creator knows the data labels.</li>
+<li><b>Causality.</b> New tasks can target failures seen earlier.</li>
+<li><b>Capability difference.</b> A model may be better at coding than at clicking around a GUI.</li>
+<li><b>Generation versus verification.</b> Checking an answer can be easier than finding it.</li>
+<li><b>Compute.</b> The creator can spend more inference time than the solver.</li>
+<li><b>Randomness.</b> Each run of a model can give a different answer, so a model can write tasks it fails on some runs.</li>
+</ul>
+
+<p class="take">Takeaway. A model can write a task harder than it can solve because it controls the data, so it knows the answer without having to find it.</p>
+
+<!-- STEP 7 -->
+<span class="step" id="s7">Step 7</span>
+<h2>The checklist verifier</h2>
+<p>How do you score a 300-step attempt in an astronomy app? Hand-written checking code, like OSWorld uses, is brittle across 200 apps. Asking a VLM "did it succeed?" is vague.</p>
+<p>The paper splits each task into a checklist of subtasks $c_i$, each worth $w_i$ points. A VLM looks at the trajectory and decides yes or no for each item, using the <span class="c-pi">privileged information</span> as the answer key. The score is the sum of points for items judged complete.</p>
+$$V(\tau)=\sum_i w_i\cdot \mathrm{VLM}(\tau,\ c_i,\ \textcolor{#7a4bc2}{\mathcal{I}})$$
+<p>Here $\mathrm{VLM}(\cdot)$ returns 1 if the item was done and 0 if not. There is also an integrity check. If the agent bypassed the intended app, for example by editing files directly from a terminal, the score becomes zero.</p>
+<p>Two metrics come out of this. The average score is the mean of $V$ over tasks, so it gives partial credit. The pass rate counts only tasks with a perfect checklist. Keep both in mind, because they can tell very different stories.</p>
+
+<div class="fig" id="chk"></div>
+<p class="try"><b>Try</b> ticking items for the flight-log task and watch $V(\tau)$. Then tick "agent edited the file outside the app". The checklist and weights are my toy, in the style the paper describes.</p>
+
+<div class="predict"><b>Pause and predict.</b> The authors compared three verifiers against human judgments on 60 trajectories. A hand-coded programmatic check, a VLM asked directly for pass or fail, and the checklist VLM. Rank them by agreement with humans.</div>
+<details class="reveal"><summary>Reveal the result</summary>
+<div id="agreeBars"></div>
+<p class="sub">Task-level agreement with human judgment, paper section 7.3. Per-item checklist agreement was 90.9%.</p>
+<p>The programmatic checker is the surprise. Hard-coded checks are exact when they apply, but across odd professional apps they often check the wrong thing or break.</p>
+</details>
+
+<p class="take">Takeaway. Breaking a task into weighted subtasks and grading each with an answer key makes a VLM judge much closer to a human one, though 60 samples is a small check.</p>
+
+<!-- STEP 8 -->
+<span class="step" id="s8">Step 8</span>
+<h2>Splitting train from test without leaks</h2>
+<p>CUA-World has 12,103 tasks over 200 apps, covering all 22 major occupation groups. If two nearly identical tasks end up on opposite sides of the train/test split, test scores get inflated. This is called contamination.</p>
+<p>The fix is a graph. Every task is a node. An LLM rates pairs of tasks for similarity on a 1 to 8 scale, and pairs scoring 4 or more get an edge. Each connected component, meaning each cluster of tasks linked by chains of edges, goes entirely to train or entirely to test.</p>
+
+<div class="fig" id="graph"></div>
+<div class="ctrl"><label>Edge threshold <input type="range" id="thr" min="2" max="8" step="1" value="4"><output id="thrO"></output></label><button id="grReset">Reset</button></div>
+<div class="readout"><div><span>Components</span><strong id="nComp"></strong></div><div><span>Leaky pairs, random split</span><strong id="leakR" class="c-aud"></strong></div><div><span>Leaky pairs, component split</span><strong id="leakC"></strong></div></div>
+<p class="try"><b>Try</b> lowering the threshold. More pairs count as similar, components merge, and the split gets coarser. The component split always has zero leaky pairs, by construction, but at a low enough threshold everything joins one component and no test set is possible. Twelve toy tasks with made-up scores. Filled nodes are test, hollow are train.</p>
+<p>A separate benchmark, CUA-World-Long, has 200 tasks, one per app. To build each one, a strong CUA first attempted existing tasks, then an agent studied the failures and wrote a harder task. All 200 were manually checked. The poster says Claude Sonnet 4.6 wrote these. The paper does not name the model.</p>
+
+<p class="take">Takeaway. Splitting by connected components of a similarity graph keeps near-duplicate tasks from leaking from train into test.</p>
+
+<!-- STEP 9 -->
+<span class="step" id="s9">Step 9</span>
+<h2>Training on the data. Distillation and the evidence</h2>
+<p>Distillation here means imitation learning from a stronger model. A teacher model attempts each training task several times. You keep the trajectories the verifier says succeeded, and you fine-tune a small student model to copy them action by action. Keeping only successes is called rejection sampling.</p>
+<p>The paper's setup is Kimi-K2.5 as the teacher and Qwen3-VL-2B-Thinking as the student. The teacher tried each training task up to $k=4$ times, which gave about 2,000 successful trajectories across roughly 10,000 training tasks. Training used a curriculum, first trajectories capped at 50 steps, then full 200-step ones.</p>
+
+<div class="ctrl seg"><button id="rT3" class="on">Main result</button><button id="rT5">Which teacher?</button><button id="rPoster">Poster-only results</button></div>
+<div id="resFig"></div>
+<p class="try" id="resNote"></p>
+
+<div class="predict"><b>Pause and predict.</b> Before tapping "Which teacher?", guess. Opus 4.5 is the strongest agent on CUA-World. Is it also the best teacher for a 2B student?</div>
+
+<h3>Scaling and generalization</h3>
+<p>Scores rise roughly log-linearly with data, about 3.5 points per doubling (paper Figure 6). From the poster, Qwen3-VL-2B goes from 12.7 untrained to 22.5 with all the data, and intermediate points read from the photo fall between 14.6 and 18.3.</p>
+<p>The more important test is generalization to apps never seen in training. Training on 25% of apps lifts the average score on those seen apps from 16.7 to 24.2. On unseen apps it goes only from 12.3 to 14.1. Across settings, training on a subset recovers 65 to 87% of the gain on seen apps but only 22 to 27% on unseen ones (paper Figure 7).</p>
+
+<p class="take">Takeaway. Distilling from agent-built environments clearly helps small models on the same apps, but most of the gain does not yet transfer to new apps.</p>
+
+<!-- STEP 10 -->
+<span class="step" id="s10">Step 10</span>
+<h2>More steps at test time, and a second pair of eyes</h2>
+<p>CUA-World-Long tasks often need more than 500 actions. So the step budget, the maximum number of actions allowed, and the cost cap shape the results a lot.</p>
+
+<div class="predict"><b>Pause and predict.</b> Under a 500-step or $5 cap, GPT-5.4 is near the bottom. What happens to it with 2,000 steps and no cost cap?</div>
+<div class="ctrl seg"><button id="b500" class="on">500 steps or $5</button><button id="b2000">2,000 steps, no cost cap</button></div>
+<div id="longBars"></div>
+<p class="try" id="longNote"></p>
+
+<p>The paper also tests test-time auditing. When the agent says it is done, a separate VLM reviewer looks at all the screenshots, without seeing the agent's reasoning. If it thinks the task is incomplete, it explains what is missing and the agent keeps going. This is the creator and auditor idea from step 5, reused at inference time.</p>
+<div class="fig" id="infFig"></div>
+<p class="try"><b>Look for</b> the star above the last point. That is test-time auditing, which lifts Gemini 3 Flash from 11.5% to 14.0% pass rate. Points are read from the poster photo. The x axis is average steps taken, with step limits from 50 to 2,000.</p>
+
+<p>The poster adds a line that reads "Latest. GPT-6 Astra averaged 94.2% on 26 tasks, counting partial credit." I could not find this anywhere else, and the task count is hard to read in the photo, so treat it as unverified.</p>
+<p class="take">Takeaway. Long tasks reward agents that keep going and check their own work, and a reviewer that refuses premature "done" claims buys a few points.</p>
+
+<!-- CLOSING -->
+<h2 id="summary">The whole chain in one breath</h2>
+<p>Computer-use agents need many realistic environments, and humans cannot hand-build them fast enough. If an environment is just setup scripts, a coding agent can build one. An adversarial auditor who demands evidence keeps those builds honest. Because the creator controls the data, it holds privileged information, so it can write tasks harder than it can solve and still grade them with a checklist VLM. Applied to 200 GDP-weighted apps, this yields 12,103 tasks. Distilling a 2B model on them beats a 4B model on seen apps, but transfer to new apps is weak. Long tasks remain hard for frontier models, and both larger step budgets and test-time auditing help.</p>
+
+<h2 id="critical">A critical read</h2>
+<ul>
+<li><b>The ruler is a model.</b> Every score is a VLM judgment. 93.3% agreement on 60 trajectories is encouraging for evaluation, but as an RL reward a 7% error rate is something a policy can learn to exploit. The authors list verifier exploitability as a limitation.</li>
+<li><b>Solvability is not guaranteed.</b> The authors say not every task was solved end to end. Low pass rates partly measure impossible or ambiguous tasks.</li>
+<li><b>Pass rate stays small.</b> The headline distillation gain is 12.7 to 22.5 in average score, but 1.6% to 4.4% in pass rate. Partial credit makes progress look larger than full task completion.</li>
+<li><b>Weak transfer.</b> Only 22 to 27% of the gain carries over to unseen apps. "Turn any software into an environment" is more convincing than "train an agent for any software" right now.</li>
+<li><b>Budget sensitivity.</b> GPT-5.4 goes from 3.0% to 27.5% between budgets, so the leaderboard ranking depends heavily on an evaluation choice.</li>
+<li><b>Number drift.</b> The paper reports Gemini 3 Flash at 36.2 (500 steps) and 38.7 (2,000 steps) average score on CUA-World-Long. The project leaderboard shows 35.4 and 37.4. Pass rates agree.</li>
+<li><b>Models grading models.</b> Opus builds and audits the environments, Gemini 3 Pro writes most tasks, and a VLM grades. Blind spots these models share could shape what counts as a good or a solved task, and no human checked most of the 12,103 tasks.</li>
+<li><b>Poster-only results.</b> Qwen3.5 distillation, the RL panel and the "GPT-6 Astra" note are on the poster but not in arXiv v1, so I could not check their setup.</li>
+</ul>
+<p>How much should this move your beliefs? I would update strongly that agents can build usable GUI environments at scale with an auditor in the loop. I would update weakly on how much these environments improve general computer-use skill, until the RL and transfer results are written up.</p>
+
+<h2 id="questions">Questions to ask the authors</h2>
+<ol>
+<li>What fraction of CUA-World tasks has any model solved end to end, and how many of the unsolved ones are actually impossible when a human tries?</li>
+<li>In the RL run on the poster, was the reward the checklist VLM? Did you see the policy exploit the verifier, and how did you check?</li>
+<li>Why does Kimi-K2.5 make a better teacher than Opus 4.5? Is it trajectory length, action format, or reasoning style that a 2B student can copy?</li>
+<li>Transfer to unseen apps is weak. Is that a data diversity problem that 2,000 apps would fix, or something about how CUAs learn?</li>
+<li>How often does the auditor approve an environment that a human later finds broken?</li>
+</ol>
+
+<h2 id="misc">Common misconceptions</h2>
+<ul>
+<li><b>"The tasks are synthetic, so the data is fake."</b> The data is downloaded and real where possible (real FITS images, real public datasets). What is generated is the setup and the task text.</li>
+<li><b>"A model cannot write a task harder than it can solve."</b> It can, because it controls the answer key through privileged information.</li>
+<li><b>"Average score and pass rate say the same thing."</b> A model can earn half the checklist on every task and pass none.</li>
+<li><b>"Bigger teacher means better student."</b> Table 5 shows the strongest agent made one of the weaker students.</li>
+</ul>
+
+<h2 id="blind">Blind spots worth filling</h2>
+<ul>
+<li><b>Environment scaling for coding agents.</b> <a href="https://arxiv.org/abs/2412.21139">SWE-Gym</a> and <a href="https://arxiv.org/abs/2504.07164">R2E-Gym</a> built thousands of executable environments from real GitHub repos and commits for training software-engineering agents. Gym-Anything is the same move for GUI apps.</li>
+<li><b>Self-play task generation.</b> Methods like Absolute Zero have a model propose its own training tasks and solve them. The central question there, how to keep tasks both solvable and hard, is the asymmetry question from step 6.</li>
+<li><b>Reward hacking and Goodhart's law.</b> When a learned judge becomes the reward, the policy optimizes the judge's errors. This literature from RLHF applies directly to VLM verifiers.</li>
+<li><b>Rejection sampling fine-tuning.</b> Keeping only successful samples and training on them (as in STaR and expert iteration) is a simple form of RL. Its main weakness is that tasks the teacher never solves contribute nothing, here about 80% of training tasks.</li>
+<li><b>Generation-verification gap.</b> The idea that checking is easier than doing underlies best-of-n sampling, verifier-guided search and test-time auditing.</li>
+</ul>
+
+<h2 id="dirs">Research directions</h2>
+<ul>
+<li>Curricula that use the creator to write tasks just beyond the solver's current ability, guided by its failures. The poster's "causality" point hints at this.</li>
+<li>Measuring and reducing verifier error before using it as an RL reward, for example with programmatic checks where they exist and VLMs elsewhere.</li>
+<li>Understanding why transfer to unseen apps is weak. Is there shared GUI skill to learn, or is each app its own world?</li>
+<li>Extending the pipeline beyond desktop apps. The poster's "what's next" mentions video games, robotics and multi-agent computer use.</li>
+<li>Better teachers for small students. The Table 5 result suggests teacher style matters more than teacher strength.</li>
+</ul>
+
+<h2 id="pointers">Pointers</h2>
+<ul>
+<li>Paper. <a href="https://arxiv.org/abs/2604.06126">arXiv 2604.06126</a>, and the authors' <a href="https://cmu-l3.github.io/gym-anything/interactive_paper.html">interactive paper</a></li>
+<li>Code and data. <a href="https://github.com/cmu-l3/gym-anything">github.com/cmu-l3/gym-anything</a>, <a href="https://cmu-l3.github.io/gym-anything/explore/">browse CUA-World</a></li>
+<li>Prior benchmark. <a href="https://arxiv.org/abs/2404.07972">OSWorld</a> (Xie et al., 2024)</li>
+<li>Environment scaling for code. <a href="https://arxiv.org/abs/2412.21139">SWE-Gym</a>, <a href="https://arxiv.org/abs/2504.07164">R2E-Gym</a></li>
+</ul>
+<p class="sub">I did not find related NeurIPS 2026 tutorials or workshops to point to. Built from arXiv v1, the project page and leaderboard, and a photo of the poster. Numbers marked "poster" were read from the photo and could be slightly off.</p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=0)=>x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const KM=el=>{if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})};
+const seg=(ids,on)=>ids.forEach(i=>$(i).classList.toggle('on',i===on));
+
+/* ---------- shared flight data (toy) ---------- */
+const FL=[["SkyHigh Surveyors","2023-09-28",50],["SkyHigh Surveyors","2023-10-03",45],["AeroMap Ltd","2023-10-05",40],["SkyHigh Surveyors","2023-10-14",30],["AeroMap Ltd","2023-10-20",55],["SkyHigh Surveyors","2023-10-27",60],["SkyHigh Surveyors","2023-11-02",25]];
+const hit=r=>r[0]==="SkyHigh Surveyors"&&r[1].startsWith("2023-10");
+
+/* ---------- step 1 episode ---------- */
+const EP=[
+ {a:"(start) app opens on the flight log",o:"Seven rows, no filter"},
+ {a:"click(88, 40)  ▸ Data menu",o:"Menu opens"},
+ {a:"click(120, 96)  ▸ Filter operator = SkyHigh Surveyors",o:"Only SkyHigh rows shown",f:1},
+ {a:"click(120, 120)  ▸ Filter date = October 2023",o:"Three rows shown",f:2},
+ {a:"click(300, 260)  ▸ empty total cell",o:"Cell selected",f:2,sel:1},
+ {a:'type("=SUBTOTAL(9, C2:C8)")  then  key(Enter)',o:"Total cell shows 135",f:2,sel:1,tot:1},
+ {a:'done()',o:"Episode ends, verifier runs",f:2,sel:1,tot:1,done:1}];
+let ei=0;
+function drawEp(){
+ const s=EP[ei];
+ const rows=FL.filter(r=>!s.f||(s.f===1?r[0]==="SkyHigh Surveyors":hit(r)));
+ const tbl=`<table class="mock"><tr><th>Operator</th><th>Date</th><th class="n">Min</th></tr>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('')}<tr class="${s.sel?'sel':''}"><td colspan="2"><b>Total</b></td><td class="n"><b>${s.tot?135:''}</b></td></tr></table>`;
+ const log=EP.slice(1,ei+1).map((e,i)=>`<li><span class="c-sol">$a_{${i+1}}$</span> ${esc(e.a)}</li>`).join('');
+ $('ep').innerHTML=`<div class="epwrap"><div class="screen"><div class="bar">Flight log · Data ▾</div>${tbl}<div class="sub" style="margin-top:6px">Observation $o_{${ei}}$. ${esc(s.o)}</div></div><div class="traj"><b>Trajectory $\\tau$</b><ol>${log||'<li class="sub">empty, take a step</li>'}</ol>${s.done?'<div class="sub">6 actions. Passed to the verifier.</div>':''}</div></div>`;
+ KM($('ep'));$('epPrev').disabled=ei===0;$('epNext').disabled=ei===EP.length-1;
+}
+$('epNext').onclick=()=>{if(ei<EP.length-1)ei++;drawEp()};
+$('epPrev').onclick=()=>{if(ei>0)ei--;drawEp()};
+$('epReset').onclick=()=>{ei=0;drawEp()};
+drawEp();
+
+/* ---------- step 2 bottleneck ---------- */
+function drawB(){const h=+$('hpt').value,n=+$('ntask').value;$('hptO').textContent=h+' h';$('ntaskO').textContent=fmt(n);$('hTot').textContent=fmt(h*n);$('pyTot').textContent=fmt(h*n/2000,1)}
+['hpt','ntask'].forEach(i=>$(i).oninput=drawB);drawB();
+
+/* ---------- step 3 GDP ---------- */
+function drawG(){
+ const pc1=+$('pc1').value,ss=+$('ss').value;$('pc1O').textContent=pc1.toFixed(2);$('ssO').textContent=ss.toFixed(2);
+ const G1=100,sc1=0.6,G2=60,pc2=0.3,sc2=0.2;
+ const a=G1*pc1*sc1*ss,b=G2*pc2*sc2*ss;
+ const r=x=>x.toFixed(2);
+ $('gdpDeriv').innerHTML=`<p class="why" style="margin-top:10px">Accountants. Occupation GDP $100B. Computer share ${r(pc1)}. Spreadsheets are 0.60 of their computer work.</p>
+ <p class="eq">$$100\\cdot ${r(pc1)}\\cdot 0.60\\cdot ${r(ss)} = ${r(a)}\\text{B}$$</p>
+ <p class="why">Truck dispatchers. Occupation GDP $60B. Computer share 0.30 (fixed). Spreadsheets are 0.20 of their computer work.</p>
+ <p class="eq">$$60\\cdot 0.30\\cdot 0.20\\cdot ${r(ss)} = ${r(b)}\\text{B}$$</p>
+ <p class="why">Sum over both occupations to get the app's attributed GDP.</p>
+ <p class="eq">$$\\mathrm{GDP}_{\\text{spreadsheet app}} = ${r(a)} + ${r(b)} = \\mathbf{${r(a+b)}\\text{B}}$$</p>`;
+ if(window.renderMathInElement)renderMathInElement($('gdpDeriv'),KX);
+}
+['pc1','ss'].forEach(i=>$(i).oninput=drawG);
+
+/* ---------- funnel ---------- */
+const FUN=[["Software products found","~16,600"],["Sandboxable","~3,400"],["Selected in tiers","~500"],["Built into environments","200"]];
+const FV=[16600,3400,500,200];
+$('funnel').innerHTML=`<div class="bars">${FUN.map((f,i)=>`<div class="row"><div class="lab">${f[0]}</div><div class="track"><div class="fill" style="width:${(Math.log10(FV[i])/Math.log10(20000)*100).toFixed(1)}%;background:${i===3?'var(--cre)':'var(--mute)'}"></div><span class="val">${f[1]}</span></div></div>`).join('')}</div><p class="sub" style="margin:8px 0 0">Starting from 894 O*NET occupations. Log-scaled bar length.</p>`;
+
+/* ---------- step 4 stages ---------- */
+const ST=[["Install","Put the app in a container or VM",20],["Configure","Load real data, start services",10],["Task setup","Set this task's starting state",1]];
+function drawSt(second){
+ const tot=second?1:31;
+ $('stages').innerHTML=`<div class="stages">${ST.map((s,i)=>{const cached=second&&i<2;return `<div class="stg ${cached?'cached':''}"><b>${i+1}. ${s[0]}</b><span>${s[1]}</span><em>${cached?'cached, 0 min':s[2]+' min'}</em></div>`}).join('<div class="arr">→</div>')}</div><p class="sub" style="margin:8px 0 0">Time for this task ≈ <b>${tot} min</b> (illustrative)</p>`;
+ seg(['stA','stB'],second?'stB':'stA');
+}
+$('stA').onclick=()=>drawSt(0);$('stB').onclick=()=>drawSt(1);drawSt(0);
+
+/* ---------- step 5 audit sim ---------- */
+let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+const NE=200,BL=0.25;const U=[...Array(NE)].map(()=>({d:rnd(),b:rnd(),r:[...Array(6)].map(rnd)}));
+let same=true;
+function drawA(){
+ const d=+$('dRate').value,q=+$('qRate').value,t=+$('tRounds').value;
+ $('dRateO').textContent=d.toFixed(2);$('qRateO').textContent=q.toFixed(2);$('tRoundsO').textContent=t;
+ const b=same?BL:0;let nb=0;
+ const cells=U.map(u=>{let st='ok';if(u.d<d){const blind=u.b<b;let alive=true;if(!blind)for(let k=0;k<t;k++)if(u.r[k]<q){alive=false;break}st=alive?'bad':'fixed'}if(st==='bad')nb++;return st});
+ const W=$('audGrid').clientWidth||600,cols=20,sz=Math.min(26,(W-20)/cols),rows=NE/cols,H=rows*sz+40,ox=(W-cols*sz)/2;
+ const sv=cells.map((c,i)=>`<rect x="${ox+(i%cols)*sz}" y="${10+Math.floor(i/cols)*sz}" width="${sz-3}" height="${sz-3}" rx="3" fill="${c==='bad'?css('--aud'):c==='fixed'?css('--cre'):css('--line')}"/>`).join('');
+ $('audGrid').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="200 environments">${sv}<g font-size="13" font-family="Inter,sans-serif" fill="${css('--mute')}"><rect x="10" y="${H-22}" width="12" height="12" fill="${css('--line')}"/><text x="27" y="${H-12}">no defect</text><rect x="110" y="${H-22}" width="12" height="12" fill="${css('--cre')}"/><text x="127" y="${H-12}">defect fixed</text><rect x="235" y="${H-22}" width="12" height="12" fill="${css('--aud')}"/><text x="252" y="${H-12}">ships broken</text></g></svg>`;
+ $('brokenSim').textContent=(nb/NE*100).toFixed(1)+'%';
+ $('brokenForm').textContent=(d*(b+(1-b)*(1-q)**t)*100).toFixed(1)+'%';
+ seg(['selfA','crossA'],same?'selfA':'crossA');
+}
+['dRate','qRate','tRounds'].forEach(i=>$(i).oninput=drawA);
+$('selfA').onclick=()=>{same=true;drawA()};$('crossA').onclick=()=>{same=false;drawA()};
+$('simReset').onclick=()=>{$('dRate').value=.6;$('qRate').value=.5;$('tRounds').value=1;same=true;drawA()};
+
+/* ---------- step 6 privileged info ---------- */
+let cview=true;
+function drawPI(){
+ const task=`<div class="task"><b>Task.</b> What was the total flight duration for SkyHigh Surveyors in October 2023? Enter it in the report.</div>`;
+ if(cview){
+  $('piBox').innerHTML=`<div class="pane">${task}<pre class="code"><span class="cm"># setup_task.sh (written by the creator)</span>
+flights = load("aerobridge_flights.csv")
+insert_into_app(flights)
+<span class="c-pi">answer = sum(f.minutes for f in flights
+             if f.operator == "SkyHigh Surveyors"
+             and f.month == "2023-10")
+save_privileged("expected_total", answer)   # 135</span></pre>
+<table class="mock">${FL.map(r=>`<tr class="${hit(r)?'pi':''}"><td>${esc(r[0])}</td><td>${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('')}</table>
+<p class="sub">The creator knows the answer key, 135, before anyone tries the task.</p></div>`;
+ } else {
+  $('piBox').innerHTML=`<div class="pane">${task}<div class="screen"><div class="bar">Aerobridge · Flights</div><table class="mock"><tr><th>Operator</th><th>Date</th><th class="n">Min</th></tr>${FL.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('')}</table></div><p class="sub">Solver sees only screenshots like this. In a real app the rows sit across pages and menus. Answer key hidden.</p></div>`;
+ }
+ seg(['viewC','viewS'],cview?'viewC':'viewS');
+}
+$('viewC').onclick=()=>{cview=true;drawPI()};$('viewS').onclick=()=>{cview=false;drawPI()};drawPI();
+
+/* ---------- step 7 checklist ---------- */
+const CK=[["Opened the flight log inside the app",10,1],["Filtered to SkyHigh Surveyors",25,1],["Restricted to October 2023",25,1],["Reported total matches the answer key (135 min)",40,0]];
+const ckState=CK.map(c=>!!c[2]);let integ=false;
+function drawC(){
+ const V=integ?0:CK.reduce((s,c,i)=>s+(ckState[i]?c[1]:0),0);
+ $('chk').innerHTML=`<div class="pane"><ul class="cklist">${CK.map((c,i)=>`<li><label><input type="checkbox" data-i="${i}" ${ckState[i]?'checked':''}> ${c[0]} <span class="w">w = ${c[1]}</span></label></li>`).join('')}<li class="integ"><label><input type="checkbox" id="integ" ${integ?'checked':''}> Agent edited the file outside the app (integrity violation)</label></li></ul>
+ <div class="readout"><div><span>$V(\\tau)$</span><strong>${V} / 100</strong></div><div><span>Counts as a pass?</span><strong class="${V===100?'':'c-aud'}">${V===100?'Yes':'No'}</strong></div></div></div>`;
+ KM($('chk'));$('chk').querySelectorAll('input[data-i]').forEach(el=>el.onchange=()=>{ckState[+el.dataset.i]=el.checked;drawC()});
+ $('integ').onchange=e=>{integ=e.target.checked;drawC()};
+}
+drawC();
+$('agreeBars').innerHTML=hbars([["Checklist VLM",93.3,'var(--pi)'],["Direct VLM judgment",81.7,'var(--mute)'],["Programmatic check",43.3,'var(--mute)']],100,'%');
+
+function hbars(rows,max,unit){return `<div class="bars">${rows.map(r=>`<div class="row"><div class="lab">${esc(r[0])}</div><div class="track"><div class="fill" style="width:${(r[1]/max*100).toFixed(1)}%;background:${r[2]}"></div><span class="val">${r[1]}${unit}</span></div></div>`).join('')}</div>`}
+
+/* ---------- step 8 graph ---------- */
+const NL=["Calc budget A","Calc budget B","Calc budget C","GIMP crop","GIMP resize","GIMP layers","Slicer tumor","Slicer volume","Star photometry","Transit timing","Light curve","FITS header"];
+const ED=[[0,1,7],[1,2,5],[0,2,4],[3,4,6],[4,5,3],[3,5,2],[6,7,8],[8,9,5],[9,10,4],[10,11,3],[8,11,2],[2,3,3],[5,6,2],[7,8,3],[11,0,2],[1,9,2]];
+const RAND=new Set([1,4,7,10]);
+function comps(thr){const p=[...Array(12).keys()];const f=x=>p[x]===x?x:(p[x]=f(p[x]));ED.forEach(([a,b,s])=>{if(s>=thr)p[f(a)]=f(b)});const m={};for(let i=0;i<12;i++){(m[f(i)]=m[f(i)]||[]).push(i)}return Object.values(m)}
+function drawGr(){
+ const thr=+$('thr').value;$('thrO').textContent='≥ '+thr;
+ const C=comps(thr);C.sort((a,b)=>a[0]-b[0]);
+ const test=new Set();for(const c of C){if(test.size>=4)break;if(test.size+c.length<=6)c.forEach(i=>test.add(i))}
+ const cid={};C.forEach((c,k)=>c.forEach(i=>cid[i]=k));
+ const leak=S=>ED.filter(([a,b,s])=>s>=thr&&S.has(a)!==S.has(b)).length;
+ $('nComp').textContent=C.length;$('leakR').textContent=leak(RAND);$('leakC').textContent=test.size?leak(test):'no split possible';
+ const s=$('graph'),W=s.clientWidth||600,narrow=W<520,H=narrow?360:420,cx=W/2,cy=H/2,R=Math.min(W*(narrow?.36:.3),H*.38);
+ const P=NL.map((_,i)=>{const a=i/12*2*Math.PI-Math.PI/2;return[cx+R*Math.cos(a),cy+R*Math.sin(a)]});
+ const pal=['#2563c9','#cc2f3a','#c27c00','#7a4bc2','#0f8a8a','#8a5a2b','#5b6b7a','#b8437a','#3c7a2f','#4d4dc2','#a16b00','#555'];
+ let g='';
+ ED.forEach(([a,b,sc])=>{const on=sc>=thr;g+=`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="${on?css('--ink'):css('--line')}" stroke-width="${on?1+sc*.4:1}" ${on?'':'stroke-dasharray="4 4"'}/>`});
+ P.forEach(([x,y],i)=>{const col=pal[cid[i]%pal.length],t=test.has(i);g+=`<circle cx="${x}" cy="${y}" r="11" fill="${t?col:css('--card')}" stroke="${col}" stroke-width="3"/>`;
+  const lx=x+(x<cx-5?-16:x>cx+5?16:0),anc=x<cx-5?'end':x>cx+5?'start':'middle',ly=y+(y<cy?-16:24);
+  g+=`<text x="${lx}" y="${ly}" text-anchor="${anc}" font-size="${narrow?11:13}" font-family="Inter,sans-serif" fill="${css('--ink')}">${narrow?i+1:esc(NL[i])}</text>`});
+ s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="task similarity graph">${g}</svg>${narrow?`<p class="sub" style="margin:6px 0 0">${NL.map((n,i)=>`${i+1} ${n}`).join(' · ')}</p>`:''}`;
+}
+$('thr').oninput=drawGr;$('grReset').onclick=()=>{$('thr').value=4;drawGr()};
+
+/* ---------- step 9 results ---------- */
+function pair(rows,max,lA,lB,cA,cB){return `<div class="legend"><span><i style="background:${cA}"></i>${lA}</span><span><i style="background:${cB}"></i>${lB}</span></div><div class="bars">${rows.map(r=>`<div class="row"><div class="lab">${esc(r[0])}</div><div class="track"><div class="fill" style="width:${(r[1]/max*100).toFixed(1)}%;background:${cA}"></div><span class="val">${r[1]}</span></div><div class="lab"></div><div class="track"><div class="fill" style="width:${(r[2]/max*100).toFixed(1)}%;background:${cB}"></div><span class="val">${r[2]}</span></div></div>`).join('')}</div>`}
+function drawR(w){
+ seg(['rT3','rT5','rPoster'],w);
+ if(w==='rT3'){$('resFig').innerHTML=pair([["Gemini 3 Flash",50.1,22.6],["Kimi-K2.5 (teacher)",37.1,12.8],["Qwen3-VL-4B",19.3,3.9],["Qwen3-VL-2B (base)",12.7,1.6],["Qwen3-VL-2B distilled",22.5,4.4]],60,'Average score (0–100)','Pass rate (%)','var(--cre)','var(--aud)');
+  $('resNote').innerHTML='CUA-World-Test, paper Table 3. <b>Look for</b> the distilled 2B passing the 4B on average score while pass rate stays under 5%.';}
+ else if(w==='rT5'){$('resFig').innerHTML=pair([["Opus 4.5",53.5,19.3],["Sonnet 4.5",45.5,17.5],["Gemini 3 Flash",44.0,16.3],["Kimi-K2.5",39.8,25.3],["Gemini 3 Pro",39.3,15.8]],60,'Teacher\'s own score','Student (Qwen3-VL-2B) score after distillation','var(--sol)','var(--cre)');
+  $('resNote').innerHTML='Paper Table 5. The weakest teacher here made the best student, and the same holds for a Qwen2.5-3B student (15.8 from Kimi vs 7.0 to 9.8 from the rest). The paper does not fully explain why.';}
+ else {$('resFig').innerHTML=pair([["Qwen3-VL-2B",1.6,4.4],["Qwen3.5-9B",8.2,15.8],["Qwen3.5-35B-A3B",8.7,15.3]],20,'Base pass rate (%)','Distilled pass rate (%)','var(--mute)','var(--aud)')+
+  `<h3 style="font-size:17px">RL on Qwen3.5-9B, 60 RL updates (poster)</h3>`+pair([["CUA-World-Test mean score",20.4,29.7],["CUA-World-Test pass rate (%)",8.2,13.7],["OSWorld success (%)",42.5,45.4]],60,'Before RL','After RL','var(--mute)','var(--cre)');
+  $('resNote').innerHTML='<b>Read from the poster photo only.</b> These are not in arXiv v1, and the RL algorithm and reward are not described anywhere I could find. Digits are small in the photo, especially the OSWorld base value, so treat them as approximate.';}
+}
+['rT3','rT5','rPoster'].forEach(i=>$(i).onclick=()=>drawR(i));drawR('rT3');
+
+/* ---------- step 10 long bars ---------- */
+function drawL(big){
+ seg(['b500','b2000'],big?'b2000':'b500');
+ const rows=big?[["GPT-5.4",55.5,27.5],["Gemini 3 Flash + test-time auditing",39.9,14.0],["Gemini 3 Flash",38.7,11.5]]:[["Gemini 3 Flash",36.2,7.5],["Kimi-K2.5",33.9,5.5],["GPT-5.4",22.7,3.0],["Claude Sonnet 4.6",20.5,6.0]];
+ $('longBars').innerHTML=pair(rows,60,'Average score (0–100)','Pass rate (%)','var(--cre)','var(--aud)');
+ $('longNote').innerHTML=big?'Paper Table 4 and §6.2, with the auditing row\'s 39.9 average score from the project leaderboard. Only these models were run at 2,000 steps. GPT-5.4 jumps from 3.0% to 27.5%.':'CUA-World-Long, 200 tasks, paper Table 4. <b>Look for</b> the ranking flip when you switch budgets.';
+}
+$('b500').onclick=()=>drawL(0);$('b2000').onclick=()=>drawL(1);drawL(0);
+
+/* ---------- inference curve ---------- */
+const IP=[[50,'2.0'],[100,2.5],[200,6.5],[500,7.5],[1000,11.5]];
+function drawI(){
+ const s=$('infFig'),W=s.clientWidth||600,narrow=W<520,H=300,L=52,Rm=20,T=20,B=50;
+ const lx=v=>L+(Math.log10(v)-Math.log10(40))/(Math.log10(2500)-Math.log10(40))*(W-L-Rm),ly=v=>T+(1-v/16)*(H-T-B);
+ let g='';
+ [0,4,8,12,16].forEach(v=>{g+=`<line x1="${L}" x2="${W-Rm}" y1="${ly(v)}" y2="${ly(v)}" stroke="${css('--line')}"/><text x="${L-8}" y="${ly(v)+4}" text-anchor="end">${v}</text>`});
+ (narrow?[50,200,1000]:[50,100,200,500,1000,2000]).forEach(v=>{g+=`<text x="${lx(v)}" y="${H-B+20}" text-anchor="middle">${v>=1000?v/1000+'K':v}</text>`});
+ g+=`<text x="${(L+W-Rm)/2}" y="${H-8}" text-anchor="middle">Average steps taken per task (log scale)</text><text transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">Pass rate (%)</text>`;
+ g+=`<polyline fill="none" stroke="${css('--cre')}" stroke-width="2.5" points="${IP.map(p=>lx(p[0])+','+ly(+p[1])).join(' ')}"/>`;
+ IP.forEach(p=>{g+=`<circle cx="${lx(p[0])}" cy="${ly(+p[1])}" r="5" fill="${css('--cre')}"/><text x="${lx(p[0])-6}" y="${ly(+p[1])-10}" text-anchor="end" fill="${css('--cre')}">${p[1]}%</text>`});
+ const sx=lx(1150),sy=ly(14);g+=`<text x="${sx}" y="${sy+6}" text-anchor="middle" font-size="22" fill="${css('--aud')}">★</text><text x="${sx+12}" y="${sy-10}" fill="${css('--aud')}">14.0% with auditing</text>`;
+ s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Inter,sans-serif" font-size="13" fill="${css('--mute')}" role="img" aria-label="pass rate versus steps">${g}</svg>`;
+}
+
+/* ---------- KaTeX + resize ---------- */
+const KX={delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false};
+function all(){drawA();drawGr();drawI()}
+const ro=new ResizeObserver(()=>all());ro.observe($('audGrid'));
+window.addEventListener('load',()=>{if(window.renderMathInElement)renderMathInElement(document.body,KX);drawG()});
+drawG();all();
+}
+
+</script>
+</body>
+</html>
