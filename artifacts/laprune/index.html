@@ -135,13 +135,13 @@ Then a summary, a critical read, questions for the authors, misconceptions, blin
 <!-- STEP 1 -->
 <h2 id="s1"><span class="stepno">1</span>Why decoding is limited by memory reads</h2>
 <p>You already know that a transformer generates one token at a time. At each step, every attention head compares the new token's query $\Q$ with the key $\kk_i$ of every earlier token. Recomputing those keys and values every step would be wasteful, so the model keeps them in a <b>KV cache</b>, one key vector and one value vector per token, per KV head, per layer.</p>
-<p>A GPU has two budgets. One is arithmetic, measured in FLOPs per second. The other is memory bandwidth, the bytes per second it can move from GPU memory (HBM) into the compute units. During decoding, the cache is read once per step and each number read is used for only a couple of multiply-adds. That ratio is so low that the arithmetic units sit idle waiting for data. We say decoding is <b>memory-bandwidth bound</b>, which means that step time is roughly bytes read divided by bandwidth.</p>
+<p>A GPU has two budgets. One is arithmetic, measured in FLOPs per second. The other is memory bandwidth, the bytes per second it can move from GPU memory (HBM) into the compute units. During decoding, the cache is read once per step and each number read is used for only a couple of multiply-adds. That ratio of arithmetic to bytes is so low that the arithmetic units sit idle waiting for data. We say decoding is <b>memory-bandwidth bound</b>, which means that step time is roughly bytes read divided by bandwidth.</p>
 <p>Here are concrete numbers for Llama-3.1-8B. It has 32 layers, 8 KV heads per layer (its 32 query heads share them in groups of 4, called grouped-query attention or GQA), and head dimension 128. In fp16, one token's cache entry is</p>
 <div class="deriv">
 <div>$$2 \times 32 \times 8 \times 128 \times 2\ \text{bytes} = 131{,}072\ \text{bytes} = 128\ \text{KiB}$$</div>
 <div class="why">K and V, times layers, times KV heads, times dimension, times 2 bytes per fp16 number.</div>
 </div>
-<p>At 128,000 tokens that is about 16.8 GB, read in full on every decode step. The model weights are about 16 GB, of which about 15 GB are read every step (the 1 GB input embedding table is only indexed). So at this length attention traffic is already larger than the weight traffic.</p>
+<p>At 128,000 tokens that is about 16.8 GB, read in full on every decode step. The model weights are about 16 GB, of which about 15 GB are read every step (the 1 GB input embedding table is only indexed). So at this length the KV-cache traffic is already larger than the weight traffic.</p>
 
 <div class="fig" id="fig1">
 <div class="try"><b>Try</b> moving the context length. Watch the orange KV-cache bar overtake the gray weight bar, and see how batch size multiplies only the orange part.</div>
@@ -154,7 +154,7 @@ Then a summary, a critical read, questions for the authors, misconceptions, blin
 <div class="readout" id="f1o"></div>
 </div>
 
-<div class="take"><b>Takeaway</b><br>At long context, each decode step is dominated by reading the KV cache, so reading fewer bytes per step is the whole game.</div>
+<div class="take"><b>Takeaway</b><br>At long context, each decode step is dominated by reading the KV cache, so the way to speed it up is to read fewer bytes per step.</div>
 
 <!-- STEP 2 -->
 <h2 id="s2"><span class="stepno">2</span>Top-k attention and the chicken-and-egg problem</h2>
@@ -173,7 +173,7 @@ Then a summary, a critical read, questions for the authors, misconceptions, blin
 <div class="readout" id="f2o"></div>
 </div>
 
-<p>Here is the problem. To find the top-k you need all $N$ logits, and computing $\Q^\top \kk_i$ for every $i$ means reading every key, which is half the cache. Exact top-k therefore saves at most the value reads. We need some way to rank tokens that is much cheaper than the real thing.</p>
+<p>The problem is that finding the top-k needs all $N$ logits, and computing $\Q^\top \kk_i$ for every $i$ means reading every key, which is half the cache. Exact top-k therefore saves at most the value reads. We need some way to rank tokens that is much cheaper than the real thing.</p>
 <div class="take"><b>Takeaway</b><br>Top-k attention with a small budget loses little, but finding the exact top-k costs nearly as much as dense attention.</div>
 
 <!-- STEP 3 -->
@@ -189,7 +189,7 @@ $$\mathrm{IoU}(A,B) = \frac{|A\cap B|}{|A\cup B|}.$$
 <h2 id="s4"><span class="stepno">4</span>Hashing proxies rank by angle, not by logit</h2>
 <p>The main prior proxies come from <b>locality-sensitive hashing</b> (LSH). The classic version is SimHash (Charikar, 2002). Draw $b$ random vectors $r_1,\dots,r_b$. A vector $x$ gets the bit string whose $j$-th bit is $1$ if $r_j^\top x \ge 0$ and $0$ otherwise. For two vectors at angle $\theta$, each bit agrees with probability $1-\theta/\pi$. So the number of matching bits between the query's hash and a key's hash estimates the angle between them. Counting matching bits is very cheap on a GPU, using XOR and popcount.</p>
 <p>Two papers built on this. <b>MagicPIG</b> (Chen et al., ICLR 2025) uses SimHash tables to <em>sample</em> tokens rather than take a top-k, and runs attention on the CPU. <b>Spotlight Attention</b> (Li et al., NeurIPS 2025) replaces random hyperplanes with a small learned MLP per head, $\mathrm{sign}(\mathrm{MLP}(x))$ with 128 bits, trained with a ranking loss so that the oracle's top-k tokens score high. Spotlight's own paper reports IoU of roughly 0.34 to 0.42 with the exact top-k after training, and the LAPrune poster measures Spotlight in the same range.</p>
-<p>Now the key observation. The logit is $\Q^\top \kk_i = \|\Q\|\,\|\kk_i\|\cos\theta_i$. The query norm is the same for every token, so it does not affect ranking, but the key norm $\|\kk_i\|$ does. A sign hash only sees which side of each hyperplane a vector lies on, which does not change when you scale the vector. So even a perfect SimHash on the raw vectors, with infinitely many bits, ranks by $\cos\theta_i$ and ignores key norms. (There are tricks that fold the norm into an extra coordinate so that hashing can do inner-product search, covered under blind spots below. MagicPIG and Spotlight as described do not rely on them.) <span class="tag mine">my analysis</span> Spotlight's learned hash can partly work around this, because its MLP is not scale-invariant before the sign. The poster's Figure 1 makes the same point visually.</p>
+<p>The logit is $\Q^\top \kk_i = \|\Q\|\,\|\kk_i\|\cos\theta_i$. The query norm is the same for every token, so it does not affect ranking, but the key norm $\|\kk_i\|$ does. A sign hash only sees which side of each hyperplane a vector lies on, which does not change when you scale the vector. So even a perfect SimHash on the raw vectors, with infinitely many bits, ranks by $\cos\theta_i$ and ignores key norms. (There are tricks that fold the norm into an extra coordinate so that hashing can do inner-product search, covered under blind spots below. MagicPIG and Spotlight as described do not rely on them.) <span class="tag mine">my analysis</span> Spotlight's learned hash can partly work around this, because its MLP is not scale-invariant before the sign. The poster's Figure 1 makes the same point visually.</p>
 
 <div class="predict" id="p4" data-right="1">
 <div class="q">Pause and predict. Key A points almost exactly along the query but is short. Key B is 40° off but three times longer. Which one has the larger logit?</div>
@@ -233,7 +233,7 @@ $$\mathrm{IoU}(A,B) = \frac{|A\cap B|}{|A\cup B|}.$$
 
 <!-- STEP 6 -->
 <h2 id="s6"><span class="stepno">6</span>The lookup-table trick</h2>
-<p>Here is why a sum of codewords is the right form for attention. The dot product is linear, so the dot product with a sum is the sum of dot products. All $N$ keys share the same codebooks, so you can precompute the query's dot product with every codeword once, and reuse those numbers for every key.</p>
+<p>A sum of codewords suits attention because the dot product is linear. The dot product with a sum is the sum of dot products. All $N$ keys share the same codebooks, so you can precompute the query's dot product with every codeword once, and reuse those numbers for every key.</p>
 <p>Line by line, for one query and one cached token $i$,</p>
 <div class="deriv">
 <div>$$\Lg_i = \Q^\top \kk_i$$</div><div class="why">The exact logit we want to rank by.</div>
@@ -295,7 +295,7 @@ $$\mathrm{IoU}(A,B) = \frac{|A\cap B|}{|A\cup B|}.$$
 
 <!-- STEP 8 -->
 <h2 id="s8"><span class="stepno">8</span>A toy race between the proxies</h2>
-<p>Before looking at the paper's numbers, let's see the effect for ourselves. The panel below runs a real experiment in your browser on synthetic 16-dimensional "keys" whose lengths vary from token to token, like real keys do. It fits residual codebooks with 16 codewords per stage on 3,000 training keys, then scores 1,000 fresh keys against 40 random queries. It reports the average IoU with the exact top-k for three proxies.</p>
+<p>Before the paper's numbers, the panel below runs a real experiment in your browser on synthetic 16-dimensional "keys" whose lengths vary from token to token, like real keys do. It fits residual codebooks with 16 codewords per stage on 3,000 training keys, then scores 1,000 fresh keys against 40 random queries. It reports the average IoU with the exact top-k for three proxies.</p>
 <ul class="tight">
 <li><span class="c-s">Codebook lookup</span>, the LAPrune-style proxy, using $M$ stages (4 bits per stage).</li>
 <li><span class="c-h">SimHash</span> with $b$ random bits, the MagicPIG-style hash. Not Spotlight's learned hash.</li>
@@ -321,7 +321,7 @@ $$\mathrm{IoU}(A,B) = \frac{|A\cap B|}{|A\cup B|}.$$
 </div>
 <div class="readout" id="f8o">Fitting codebooks…</div>
 </div>
-<p>In this toy, the codebook proxy with 32 bits beats SimHash even with 512 bits, and IoU keeps rising as stages are added. The absolute numbers mean nothing for real models. The shape of the comparison is the point.</p>
+<p>In this toy, the codebook proxy with 32 bits beats SimHash even with 512 bits, and IoU keeps rising as stages are added. The absolute numbers mean nothing for real models, so read only the shape of the comparison.</p>
 <div class="take"><b>Takeaway</b><br>A proxy that approximates the inner product itself improves steadily with more code bits, while an angle-based hash hits a ceiling set by the key-length information it throws away.</div>
 
 <!-- STEP 9 -->
@@ -372,7 +372,7 @@ $$\mathrm{IoU}(A,B) = \frac{|A\cap B|}{|A\cup B|}.$$
 
 <!-- STEP 10 -->
 <h2 id="s10"><span class="stepno">10</span>Where the speedup comes from</h2>
-<p>If 98% of tokens are skipped, why is the speedup 2× and not 50×? Let's count bytes per decode step, using the model from step 1. This is my back-of-envelope model, not the paper's. <span class="tag mine">my analysis</span></p>
+<p>If 98% of tokens are skipped, why is the speedup 2× and not 50×? Counting bytes per decode step, with the model from step 1, answers this. This is my back-of-envelope model, not the paper's. <span class="tag mine">my analysis</span></p>
 <ul class="tight">
 <li>Model weights are read every step regardless, about 15 GB (all weights except the input embedding table).</li>
 <li>Layers 0 and 1 read their full KV cache.</li>
@@ -449,7 +449,7 @@ $$\mathrm{IoU}(A,B) = \frac{|A\cap B|}{|A\cup B|}.$$
 
 <h2 id="blind">Blind spots worth filling</h2>
 <ul class="tight">
-<li><b>Maximum inner product search (MIPS) and vector databases.</b> LAPrune is MIPS over the KV cache. FAISS (Douze, Johnson, Jégou and others) and ScaNN (Guo et al., ICML 2020) are the reference systems. ScaNN's key insight is that for inner-product search, the part of the quantization error parallel to the data point matters more than the orthogonal part, so it trains with an "anisotropic" loss. That idea maps directly onto making codebooks truly logit-aligned. The hashing side has its own fix, asymmetric LSH (Shrivastava and Li, 2014, and Neyshabur and Srebro, 2015), which appends a norm-dependent coordinate so that angle search becomes inner-product search.</li>
+<li><b>Maximum inner product search (MIPS) and vector databases.</b> LAPrune is MIPS over the KV cache. FAISS (Douze, Johnson, Jégou and others) and ScaNN (Guo et al., ICML 2020) are the reference systems. ScaNN's main insight is that for inner-product search, the part of the quantization error parallel to the data point matters more than the orthogonal part, so it trains with an "anisotropic" loss. That idea maps directly onto making codebooks truly logit-aligned. The hashing side has its own fix, asymmetric LSH (Shrivastava and Li, 2014, and Neyshabur and Srebro, 2015), which appends a norm-dependent coordinate so that angle search becomes inner-product search.</li>
 <li><b>Static eviction versus dynamic retrieval.</b> StreamingLLM (Xiao et al., ICLR 2024) found "attention sinks," the first few tokens that soak up attention, which is why sparse methods keep them. H2O and SnapKV evict tokens permanently. Quest (Tang et al., ICML 2024) retrieves whole pages using per-page bounds. RetrievalAttention, ShadowKV, ClusterKV and InfiniGen are other retrieval-style designs, several of which offload the cache to CPU.</li>
 <li><b>KV cache quantization.</b> KIVI and KVQuant shrink the cache itself to 2 to 4 bits. That is orthogonal to LAPrune and could be combined with it.</li>
 <li><b>Sparse attention built into the model.</b> DeepSeek-V3.2 trains a small "lightning indexer" that scores tokens in FP8 and selects the top 2,048 for each query. Native Sparse Attention (NSA) trains block selection end to end. These solve the same selection problem with learned components and training, rather than as a plug-in for a frozen model.</li>
