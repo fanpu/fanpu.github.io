@@ -133,7 +133,7 @@ canvas.drag{touch-action:none;cursor:grab}
 <p>A reinforcement learning agent sees a state $s$, picks an action $a$ from its policy $\pi_\theta(a\mid s)$, gets a reward, and moves to a new state. The goal is to maximize the expected discounted return $J(\theta) = \mathbb{E}\big[\sum_t \gamma^t r_t\big]$, where $\gamma \lt 1$ makes later rewards count less.</p>
 <p>The <b>policy gradient theorem</b> says how to climb $J$ from samples. Raise the log-probability of each action in proportion to how much better than usual it turned out.</p>
 $$\nabla J(\theta) = \mathbb{E}\big[\nabla_\theta \log\pi_\theta(a\mid s)\ A(s,a)\big].$$
-<p>The <b>advantage</b> $A(s,a)$ is how much better action $a$ was than the policy's average in state $s$. A tiny example, a one-state problem with two actions. If $\pi = (0.5, 0.5)$, action 1 pays $1$ and action 2 pays $0$, the average is $0.5$. Sampling action 1 gives advantage $+0.5$ and pushes its probability up.</p>
+<p>The <b>advantage</b> $A(s,a)$ is how much better action $a$ was than the policy's average in state $s$. Take a one-state problem with two actions. If $\pi = (0.5, 0.5)$, action 1 pays $1$ and action 2 pays $0$, then the average is $0.5$. Sampling action 1 gives advantage $+0.5$ and pushes its probability up.</p>
 <p>An <b>actor-critic</b> method learns the advantage instead of waiting for whole episodes. The critic keeps a value estimate $V(s)$ and computes the TD error $\delta = r + \gamma V(s') - V(s)$, the gap between what happened and what it predicted. The actor uses $\delta$ in place of $A(s,a)$. With function approximation for $V$, the critic adds its own error and bias, which the theory has to track.</p>
 <p class="take">Takeaway. Policy gradients are expectations you estimate from samples, so every gradient in RL is noisy, and a critic reduces that noise at the cost of some bias.</p>
 
@@ -149,7 +149,7 @@ $$\nabla J(\theta) = \mathbb{E}\big[\nabla_\theta \log\pi_\theta(a\mid s)\ A(s,a
 </div>
 
 <p>The weighted objective $w J^1 + (1-w) J^2$ is linear in the policy's probabilities. A linear function over mixtures is maximized at a corner, so the trained softmax policy converges toward a single item. Mixed policies on the edges only appear at exact ties. In the RL literature a smallest set of policies that holds an optimal policy for every linear weighting is called the <b>convex coverage set</b> (CCS).</p>
-<p>There is an important caveat, and it differs from part 1. Here the front is convex, so every point on an edge is a mixture of two weighted-sum solutions. You could reach it by randomizing between, say, item A's policy and item B's policy. The same holds for general MDPs when you care about expected returns, because the achievable return vectors of stochastic policies form a convex set whose corners are deterministic policies. A weighted sum truly loses trade-offs when the policy class is deterministic, or when the utility is a nonlinear function of each episode's return. What Chebyshev adds below is getting a mixed point directly, as one trained policy, without that extra mixing step.</p>
+<p>This needs a caveat that part 1 did not. Here the front is convex, so every point on an edge is a mixture of two weighted-sum solutions. You could reach it by randomizing between, say, item A's policy and item B's policy. The same holds for general MDPs when you care about expected returns, because the achievable return vectors of stochastic policies form a convex set whose corners are deterministic policies. A weighted sum truly loses trade-offs when the policy class is deterministic, or when the utility is a nonlinear function of each episode's return. What Chebyshev adds below is getting a mixed point directly, as one trained policy, without that extra mixing step.</p>
 <p class="take">Takeaway. In MORL a weighted sum of rewards trains toward deterministic corner policies. The mixed policies between them are on the front but need an extra mixing step or a different scalarization.</p>
 
 <!-- STEP 3 -->
@@ -172,7 +172,7 @@ $$\nabla J(\theta) = \mathbb{E}\big[\nabla_\theta \log\pi_\theta(a\mid s)\ A(s,a
 <p>Now use sampled gradients. Each step draws a few actions from the policy, observes noisy rewards, and forms one REINFORCE estimate per objective. As in part 1, solving the MGDA problem on each noisy sample gives weights that jump around, and whose average is biased.</p>
 <p>The MORL papers' fix is a moving average on the weights. Solve the QP on the current estimates to get $\hat\lambda_t$, then blend.</p>
 $$\lambda_t = (1-\eta_t)\,\lambda_{t-1} + \eta_t\,\hat\lambda_t.$$
-<p>With $\eta_t = 1$ this is plain stochastic MGDA. With $\eta_t$ shrinking over time, $\lambda_t$ averages many noisy solutions and settles. It is a close cousin of MoCo's gradient tracking and the same as PSMGD's momentum in part 1. (The toy uses $\eta_t = 1/\sqrt t$; the MOAC paper's experiment uses $1/t$.)</p>
+<p>With $\eta_t = 1$ this is plain stochastic MGDA. With $\eta_t$ shrinking over time, $\lambda_t$ averages many noisy solutions and settles. It is a close cousin of MoCo's gradient tracking and the same as PSMGD's momentum in part 1. (The toy uses $\eta_t = 1/\sqrt t$. The MOAC paper's experiment uses $1/t$.)</p>
 
 <div class="pred" id="p2">
 <div class="q">Pause and predict. In the toy below, does momentum on $\lambda$ change where the policy ends up, or mostly how steady the weights are?</div>
@@ -209,12 +209,12 @@ $$\lambda_t = (1-\eta_t)\,\lambda_{t-1} + \eta_t\,\hat\lambda_t.$$
 <p class="src">Kuaishou is a short-video app. These are offline estimates from logged data (normalized capped importance sampling), not a live A/B test. The paper marks Dislike as lower-is-better. The PDPG, TSCAC and fixed-weight rows are not charted.</p>
 </div>
 <p>MOAC improves on behavior cloning in six of seven signals. The largest improvement is Dislike ($-35.5\%$), then Follow ($+10.0\%$), and only Forward gets worse. Against the other RL baselines the picture is mixed. TSCAC (a two-stage constrained actor-critic) beats MOAC on Click, Dislike and WatchTime, and PDPG (a Pareto-stationary deterministic actor-critic) has the best Dislike. The table also has a fixed-weight version of MOAC, a linear scalarization using the weights from its first QP, which MOAC beats on six of seven signals.</p>
-<p>Note that the experiment runs an off-policy variant with Adam and $\eta_t = 1/t$, which the theorem does not cover. MOCHA's paper uses the KuaiRand data and reports beating Behavior-Clone, TSCAC, SDMGrad and MOAC on Click, Like and WatchTime for one fixed preference. Its evidence for a wider spread of trade-offs when sweeping preferences is qualitative (radar plots).</p>
+<p>The experiment runs an off-policy variant with Adam and $\eta_t = 1/t$, which the theorem does not cover. MOCHA's paper uses the KuaiRand data and reports beating Behavior-Clone, TSCAC, SDMGrad and MOAC on Click, Like and WatchTime for one fixed preference. Its evidence for a wider spread of trade-offs when sweeping preferences is qualitative (radar plots).</p>
 <p class="take">Takeaway. The speakers' MORL methods are actor-critic MGDA with momentum, with sample complexity that matches single-objective actor-critic in the linear-critic setting, and offline gains that are real but mixed against other RL baselines.</p>
 
 <!-- STEP 6 -->
 <h2 id="sec6">6. Applications. Ranking, recommendation, alignment</h2>
-<p><span class="recon">reconstruction</span> Part V was Chaosheng Dong's. These are the application papers by him and the other speakers that fit the heading. I do not know which ones he presented.</p>
+<p><span class="recon">reconstruction</span> Part V was given by Chaosheng Dong. Below are the application papers by him and the other speakers that fit the heading. I do not know which ones he presented.</p>
 
 <h3>Learning to rank with several labels</h3>
 <p>Search ranking is trained on relevance labels, but "relevant" has several proxies, such as purchases, clicks, product quality and delivery speed. Mahapatra, Dong, Chen, Meng and Momma (<a href="https://arxiv.org/abs/2207.03060">"Multi-Label Learning to Rank through Multi-Objective Optimization", Amazon</a>) cast this as MOO. They compute one gradient per label, combine them with a MOO method, and feed the combined gradient to a gradient-boosted tree ranker.</p>
