@@ -245,14 +245,14 @@ $$\cl_{ij} = \log\frac{p(\cs_{ij}\mid \cf_{ij}=1)}{p(\cs_{ij}\mid \cf_{ij}=0)}$$
 
 <!-- ============ STEP 6 ============ -->
 <h2 id="sec6">6. Which label is worth buying? Entropy and information gain</h2>
-<p>Now the active-learning part. We have a posterior over the parameters $\theta$ given current data $D^{(t)}$. The paper represents it by $K$ posterior draws $\theta^{(1)},\dots,\theta^{(K)}$ produced by MCMC (Markov chain Monte Carlo, a family of algorithms whose samples are distributed like the posterior). The paper uses NUTS, an adaptive MCMC method popular in probabilistic programming. A review of clip $a$ reveals its true label $\cf_a$. We want the review that reduces our uncertainty the most.</p>
+<p>Now for the active-learning part. We have a posterior over the parameters $\theta$ given current data $D^{(t)}$. The paper represents it by $K$ posterior draws $\theta^{(1)},\dots,\theta^{(K)}$ produced by MCMC (Markov chain Monte Carlo, a family of algorithms whose samples are distributed like the posterior). The paper uses NUTS, an adaptive MCMC method popular in probabilistic programming. A review of clip $a$ reveals its true label $\cf_a$. We want the review that reduces our uncertainty the most.</p>
 <p><b>Entropy</b> measures uncertainty. For a distribution it is $H=-\sum_x p(x)\log p(x)$. A coin with $\Pr(\text{yes})=q$ has entropy $H_2(q)=-q\log q-(1-q)\log(1-q)$, which is largest at $q=0.5$ (about $0.693$ nats). A nat is the unit you get with the natural log, and $\ln 2$ nats equal one bit. For continuous parameters the sum becomes an integral (differential entropy), which can be negative but whose <i>differences</i> still measure information gained.</p>
 <p><b>Expected information gain</b> (paper Eq. 8) is the entropy now minus the entropy we expect after seeing the label, averaged over the label's two possible outcomes.</p>
 $$\mathrm{EIG}(a) = H\big[p(\theta\mid D^{(t)})\big] - \mathbb E_{\cf_a}\Big[H\big[p(\theta\mid D^{(t)},\cf_a)\big]\Big]$$
 <p>This is the mutual information $I(\cf_a;\theta)$. Mutual information is symmetric, so we can also write it from the label's side, which is much cheaper since the label is just a coin.</p>
 <div class="deriv">
 <div>$I(\cf_a;\theta) = H[\cf_a] - \mathbb E_{\theta}\,H[\cf_a\mid\theta]$</div><div class="why">Same quantity, swapped roles. Uncertainty about the label, minus the part that would remain even if we knew $\theta$.</div>
-<div>$= H_2\big(\bar q_a\big) - \tfrac1K\textstyle\sum_k H_2(q_{a,k})$</div><div class="why">With $K$ posterior draws $\theta^{(k)}$, $q_{a,k}=\Pr(\cf_a=1\mid\theta^{(k)},D)$ and $\bar q_a$ their mean. This is BALD, "Bayesian active learning by disagreement" (Houlsby et al., 2011), paper Eq. 10. High when draws disagree about the label.</div>
+<div>$= H_2\big(\bar q_a\big) - \tfrac1K\textstyle\sum_k H_2(q_{a,k})$</div><div class="why">With $K$ posterior draws $\theta^{(k)}$, $q_{a,k}=\Pr(\cf_a=1\mid\theta^{(k)},D)$ and $\bar q_a$ their mean. This is BALD, "Bayesian active learning by disagreement" (Houlsby et al., 2011), paper Eq. 10. It is high when draws disagree about the label.</div>
 </div>
 <p>A simpler policy called PPU just picks the clip with the largest label entropy $H_2(\bar q_a)$ (paper Eq. 11). It looks only at "how unsure am I about this label", not at whether the answer would teach anything.</p>
 
@@ -286,7 +286,7 @@ $$\mathrm{EIG}_{\cphi}(a) = H\big[p(\cphi\mid D^{(t)})\big]-\mathbb E_{\cf_a}\Bi
 <div>$w_k^{+}=\dfrac{q_{a,k}}{\sum_{k'}q_{a,k'}}$</div><div class="why">Draws are already samples from $p(\theta\mid D)$, so the new posterior is the same draws with weights proportional to $q_{a,k}$. This is importance reweighting.</div>
 <div>$w_k^{-}=\dfrac{1-q_{a,k}}{\sum_{k'}(1-q_{a,k'})}$</div><div class="why">Same for the "no" outcome.</div>
 </div>
-<p>Here $q_{a,k}$ is computed exactly like Step 4. It is $\Pr(\cz_i=1\mid\theta^{(k)},D)\times\Pr(\cf_a=1\mid \cz_i=1,\cs_a,\theta^{(k)})$. One detail from the official code. For acquisition, each MCMC draw is paired with each of the 8 calibration draws of $\eta$, using that draw's own $\cl$ instead of the averaged one, so the cloud of draws covers uncertainty in the score calibration too.</p>
+<p>Here $q_{a,k}$ is computed exactly like Step 4. It is $\Pr(\cz_i=1\mid\theta^{(k)},D)\times\Pr(\cf_a=1\mid \cz_i=1,\cs_a,\theta^{(k)})$. One detail comes from the official code. For acquisition, each MCMC draw is paired with each of the 8 calibration draws of $\eta$, using that draw's own $\cl$ instead of the averaged one, so the cloud of draws covers uncertainty in the score calibration too.</p>
 
 <h3>Trick 2. Gaussian entropy</h3>
 <p>The entropy of a weighted cloud of points has no closed form. ACORN fits a Gaussian to it. A $d$-dimensional Gaussian with covariance $\Sigma$ has entropy $\tfrac12\log\det(2\pi e\,\Sigma)$. The constant cancels in the difference, so only $\tfrac12\log\det\Sigma_w$ matters, where $\Sigma_w$ is the weighted covariance of the projected targets.</p>
@@ -372,7 +372,7 @@ $$\mathrm{EIG}_{\cphi}(a) = H\big[p(\cphi\mid D^{(t)})\big]-\mathbb E_{\cf_a}\Bi
 <h3>Other findings</h3>
 <ul>
 <li><b>Expert time (Section 5.2).</b> The paper's estimate is 217.0 hours to review all audio for a species (1 minute of listening per minute of audio) against 10.0 hours with ACORN. For camera traps it is 125.4 hours against 3.5, assuming 500 images per expert-hour. The text does not spell out which threshold the ACORN figures use. They imply about 60 recordings and 50 location-days. 60 matches ACORN's audio $\beta$-sign threshold and 50 its camera occupancy thresholds in Table 1, but that link is our inference.</li>
-<li><b>Where max-score is strong.</b> Positives are rare, and confirming a positive both settles a site and informs detection and covariate effects. That is why max-score is "a surprisingly strong baseline". Max-score even beats ACORN on audio detection-coefficient signs (35 vs 45 reviews).</li>
+<li><b>Where max-score is strong.</b> Positives are rare, and confirming a positive both settles a site and informs detection and covariate effects. The paper calls max-score "a surprisingly strong baseline" for this reason. Max-score even beats ACORN on audio detection-coefficient signs (35 vs 45 reviews).</li>
 <li><b>Stopping (Section 5.3).</b> The paper compares three stopping rules. They are MCMC convergence ($\hat R$, which compares chains and is near 1 when they agree), "expected gain has dropped", and "the posterior has stopped moving". The last two track scientific usefulness better. $\hat R$ only tells you the model fit is usable.</li>
 <li><b>Granularity (Appendix E).</b> Reviewing only the top-scoring window of each recording cuts audio listened to by about 120 times, while acoustic agreement at full review drops from 0.996 to 0.895.</li>
 <li><b>Covariate shift (Appendix G).</b> Under a shift in scores, decoupling improves recovery of the slopes but worsens site-level error.</li>
@@ -424,11 +424,11 @@ $$\mathrm{EIG}_{\cphi}(a) = H\big[p(\cphi\mid D^{(t)})\big]-\mathbb E_{\cf_a}\Bi
 <h3>Blind spots worth knowing</h3>
 <ul>
 <li><b>Prediction-powered inference</b> (Angelopoulos et al., Science 2023). A frequentist way to combine many model predictions with a few gold labels and still get valid confidence intervals for a downstream statistic. It is the closest cousin outside ecology.</li>
-<li><b>Active statistical inference</b> (Zrnic and Candès, ICML 2024). Chooses which points to label to shrink the confidence interval of a target statistic, which is the frequentist analogue of target EIG.</li>
+<li><b>Active statistical inference</b> (Zrnic and Candès, ICML 2024). It chooses which points to label to shrink the confidence interval of a target statistic, which is the frequentist analogue of target EIG.</li>
 <li><b>EPIG</b> (Bickford Smith et al., AISTATS 2023). "Expected predictive information gain" targets information about predictions you care about instead of all parameters, a fix for the same BALD failure mode. The ACORN code base also contains an EPIG implementation.</li>
-<li><b>Bayesian optimal experimental design.</b> The general theory behind EIG. Look up nested Monte Carlo EIG estimators and why they are biased, which explains why approximations like ACORN's Gaussian entropy are needed.</li>
+<li><b>Bayesian optimal experimental design.</b> This is the general theory behind EIG. Look up nested Monte Carlo EIG estimators and why they are biased, which explains why approximations like ACORN's Gaussian entropy are needed.</li>
 <li><b>False-positive occupancy models</b> (Royle and Link, 2006). The older approach, where detections from a thresholded classifier can be false alarms with their own probability. Katsis et al. (Scientific Reports 2025) compared these against continuous-score models and found results sensitive to thresholds and verification strategy.</li>
-<li><b>Active testing and active surveying.</b> A line of ML work on picking which test points to label to estimate a model's accuracy with few labels. The structure is the same, with a different target.</li>
+<li><b>Active testing and active surveying.</b> This line of ML work picks which test points to label to estimate a model's accuracy with few labels. The structure is the same, with a different target.</li>
 </ul>
 
 <h3>Research directions</h3>
@@ -437,7 +437,7 @@ $$\mathrm{EIG}_{\cphi}(a) = H\big[p(\cphi\mid D^{(t)})\big]-\mathbb E_{\cf_a}\Bi
 <li>Non-greedy batch selection, for example batch BALD style joint selection that avoids picking five clips that all answer the same question.</li>
 <li>Learning the score model with richer, more robust families (mixtures, flows) while keeping one-way information flow.</li>
 <li>Combining PPI-style frequentist guarantees with Bayesian targeted acquisition.</li>
-<li>Closing the loop. Use reviewed clips to also fine-tune the classifier, and decide between "review for inference" and "review for training".</li>
+<li>Closing the loop. Use reviewed clips to fine-tune the classifier as well, and decide between "review for inference" and "review for training".</li>
 <li>Same pattern beyond ecology. Any science pipeline that uses ML labels for a downstream estimate (cell counts, galaxy morphology, satellite land cover) could pick reviews this way.</li>
 </ul>
 
