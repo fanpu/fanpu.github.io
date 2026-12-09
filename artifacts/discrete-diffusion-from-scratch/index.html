@@ -192,7 +192,7 @@ $$\text{uniform:}\quad q(\mathbf z_t\mid\xc)=\mathrm{Cat}\big(\mathbf z_t;\ \aT\
 <!-- ============ STEP 3 ============ -->
 <h2 id="sec3">3. Running it backwards. The posterior by Bayes' rule <span class="src rec">reconstruction</span></h2>
 
-<p>Generation runs time backwards, from $t=1$ (all noise) to $t=0$. Each reverse step goes from $\mathbf z_t$ to a slightly cleaner $\mathbf z_s$ with $s\lt t$. The key object is the reverse step <i>if someone told you the clean token</i>, $q(\mathbf z_s\mid\mathbf z_t,\xc)$. It is computable exactly, and the network will only have to fill in the missing $\xc$.</p>
+<p>Generation runs time backwards, from $t=1$ (all noise) to $t=0$. Each reverse step goes from $\mathbf z_t$ to a slightly cleaner $\mathbf z_s$ with $s\lt t$. The object we need is the reverse step <i>if someone told you the clean token</i>, $q(\mathbf z_s\mid\mathbf z_t,\xc)$. It is computable exactly, and the network will only have to fill in the missing $\xc$.</p>
 
 <p>Intuition first, for masking. If $\mathbf z_t$ is already a real word, it must be the clean word, because masking never changes one word into another. So it stays. If $\mathbf z_t$ is [MASK], it was masked somewhere in $(0,t]$. Going back to time $s$, either it was already masked at $s$, or it got masked between $s$ and $t$, in which case at time $s$ it was still $\xc$.</p>
 
@@ -221,7 +221,7 @@ $$q(\mathbf z_s\mid\mathbf z_t,\xc)=\begin{cases}\mathrm{Cat}(\mathbf z_s;\mathb
 
 $$p_\theta(\mathbf z_s\mid\mathbf z_t)=\begin{cases}\mathrm{Cat}(\mathbf z_s;\mathbf z_t) & \mathbf z_t\neq\mk\\[4pt] \mathrm{Cat}\!\Big(\mathbf z_s;\ \dfrac{(1-\alpha_s)\,\mk+(\alpha_s-\aT)\,\xth(\mathbf z_t,t)}{1-\aT}\Big) & \mathbf z_t=\mk\end{cases}$$
 
-<p>MDLM builds two facts into the network's output, which it calls the <b>SUBS</b> parameterization. "Zero masking probabilities" means $\xth$ never predicts [MASK], done by setting the [MASK] logit to $-\infty$. "Carry-over unmasking" means an already revealed token is copied through unchanged. Both match what the true posterior does, so they remove things the network would otherwise have to learn.</p>
+<p>MDLM's <b>SUBS</b> parameterization builds two facts into the network's output. "Zero masking probabilities" means $\xth$ never predicts [MASK], done by setting the [MASK] logit to $-\infty$. "Carry-over unmasking" means an already revealed token is copied through unchanged. Both match what the true posterior does, so they remove things the network would otherwise have to learn.</p>
 
 <p>What is the best possible $\xth$? For each masked position, it is the conditional distribution of the clean token given everything visible, $\xth^\ell=\mathbb E[\mathbf x^\ell\mid\mathbf z_t]$. In the toy below there are only six training sentences, so this best denoiser can be computed exactly by Bayes' rule.</p>
 
@@ -266,7 +266,7 @@ $$p_\theta(\mathbf z_s\mid\mathbf z_t)=\begin{cases}\mathrm{Cat}(\mathbf z_s;\ma
 
 $$\mathcal L^{\infty}_{\text{NELBO}}=\mathbb E_q\!\int_0^1 \frac{\aT'}{1-\aT}\,\sum_{\ell:\ \mathbf z_t^\ell=\mk}\log\langle\xth^\ell(\mathbf z_t,t),\mathbf x^\ell\rangle\,dt$$
 
-<p>The sum over positions ($\ell$, MDLM Eq. 11) runs over masked tokens only, since visible tokens contribute zero by carry-over. With the linear schedule $\aT=1-t$ we get $\aT'=-1$ and $1-\aT=t$, so the weight is $-1/t$. The loss becomes very concrete.</p>
+<p>The sum over positions ($\ell$, MDLM Eq. 11) runs over masked tokens only, since visible tokens contribute zero by carry-over. With the linear schedule $\aT=1-t$ we get $\aT'=-1$ and $1-\aT=t$, so the weight is $-1/t$ and the loss reads as follows.</p>
 
 $$\mathcal L=\mathbb E_{t\sim\mathcal U[0,1]}\ \frac1t\ \mathbb E_{\mathbf z_t}\Big[\textstyle\sum_{\ell\ \text{masked}} -\log\langle\xth^\ell(\mathbf z_t,t),\mathbf x^\ell\rangle\Big]$$
 
@@ -293,7 +293,7 @@ $$\mathcal L=\mathbb E_{t\sim\mathcal U[0,1]}\ \frac1t\ \mathbb E_{\mathbf z_t}\
 
 <p>To generate, start with $L$ [MASK] tokens at $t=1$ and take $T$ reverse steps down to $t=0$. At each step, every masked position is revealed with probability $(\alpha_s-\aT)/(1-\aT)$ and, if revealed, its word is sampled from $\xth^\ell$. All positions are handled <b>independently</b> within a step. That is what makes a step parallel.</p>
 
-<p>Here is the catch. The true reverse step for the whole sequence does not factorize over positions. If two dependent positions are revealed in the same step, each is sampled from its own marginal and they can disagree. The classic example is sampling "New" and "Angeles" at once, each of which is plausible alone.</p>
+<p>The catch is that the true reverse step for the whole sequence does not factorize over positions. If two dependent positions are revealed in the same step, each is sampled from its own marginal and they can disagree. The classic example is sampling "New" and "Angeles" at once, each of which is plausible alone.</p>
 
 <p>With many steps, at most one token is revealed per step almost surely, and sampling becomes exact (it is a random-order AR model). With few steps, many tokens are revealed together and this <b>factorization error</b> grows. The number of steps $T$ is therefore a speed versus quality knob.</p>
 
@@ -352,7 +352,7 @@ $$q(\mathbf z_s=\mathbf k\mid\mathbf z_t,\xc)\ \propto\ \underbrace{q(\mathbf z_
 <!-- ============ STEP 8 ============ -->
 <h2 id="sec8">8. Duo. Uniform-state diffusion hiding inside Gaussian diffusion <span class="src tut">tutorial outline</span></h2>
 
-<p>The CVPR 2026 edition of this tutorial lists "the theory behind Diffusion Duality" under discrete diffusion, and Sahoo's Duo paper is the main uniform-state work by the speakers. Its observation is surprising and simple to state.</p>
+<p>The CVPR 2026 edition of this tutorial lists "the theory behind Diffusion Duality" under discrete diffusion, and Sahoo's Duo paper is the main uniform-state work by the speakers. Its observation is surprising, and simple to state.</p>
 
 <p>Take the one-hot clean token $\xc\in\mathbb R^K$. Run ordinary Gaussian diffusion on it, $\mathbf w_t\sim\mathcal N(\tilde\alpha_t\xc,\,(1-\tilde\alpha_t^2)\mathbf I_K)$, where $\tilde\alpha_t$ is the Gaussian schedule. Then read off a token by taking the largest coordinate, $\mathbf z_t=\arg\max(\mathbf w_t)$. Duo proves that $\mathbf z_t$ follows <b>exactly</b> the uniform-state process of step 7, with a discrete schedule $\aT=\mathcal T(\tilde\alpha_t)$.</p>
 
