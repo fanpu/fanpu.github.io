@@ -24,6 +24,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Generating text in one step with flow maps
+  url: /artifacts/gaussian-diffusion-flow-maps-text/
+  thumb: /assets/img/artifacts/gaussian-diffusion-flow-maps-text.webp
+  date: 2026-12-09
+  blurb: Treat each token as a one-hot vector, add Gaussian noise, and sample by following a velocity field from noise to text. One big step lands on the average sentence every time. A flow map learns where the curved path actually ends, so one to four steps can work. Covers the ODE basics, consistency models, MeanFlow and latent text diffusion. Part 3 of the diffusion LLM tutorial. (NeurIPS 2026)
+
 - title: Keep the AR model, add diffusion for speed
   url: /artifacts/diffusion-augmented-llms-uno/
   thumb: /assets/img/artifacts/diffusion-augmented-llms-uno.webp
