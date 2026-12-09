@@ -12,6 +12,48 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: What does a Bayes-filtered transformer believe?
+  url: /artifacts/bayes-filtered-transformer-beliefs/
+  thumb: /assets/img/artifacts/bayes-filtered-transformer-beliefs.webp
+  date: 2026-12-09
+  blurb: A transformer trained on sequences from hidden tasks predicts the next token as if it were doing Bayesian inference. But which prior did it start from, and what does it think the task is? Let it write many continuations, estimate the task from each one, and you get a sample from its implied posterior. (NeurIPS 2026)
+
+- title: Keeping conformal intervals honest after a distribution shift
+  url: /artifacts/branched-flow-conformal/
+  thumb: /assets/img/artifacts/branched-flow-conformal.webp
+  date: 2026-12-09
+  blurb: "A conformal interval's 90% promise is an average over inputs, and it breaks when the test data drifts away from the calibration data. This paper bounds how much per-input coverage you lose by a Wasserstein distance, then learns an invertible map that shrinks that distance. (NeurIPS 2026)"
+
+- title: Reasoning that reads well but is poor training data
+  url: /artifacts/cala-anti-distillation/
+  thumb: /assets/img/artifacts/cala-anti-distillation.webp
+  date: 2026-12-09
+  blurb: "A model's step-by-step reasoning is free training data for anyone who wants to copy it. CALA trains a small logit adapter on the frozen model so the traces stay readable and correct, while a student model learns less from them. (NeurIPS 2026)"
+
+- title: Pushing a Gaussian through a residual network exactly
+  url: /artifacts/exact-gaussian-moment-matching/
+  thumb: /assets/img/artifacts/exact-gaussian-moment-matching.webp
+  date: 2026-12-09
+  blurb: "Send a Gaussian cloud of inputs through a trained network. What cloud comes out? For common activations, a residual layer's output mean and covariance have closed forms at any cloud size, and chaining them layer by layer is much more accurate than the usual small-noise formula. (NeurIPS 2026 oral)"
+
+- title: Phases of Muon. When does Muon beat SignSGD?
+  url: /artifacts/phases-of-muon/
+  thumb: /assets/img/artifacts/phases-of-muon.webp
+  date: 2026-12-09
+  blurb: On matrix least squares you can work out the full loss curve of Muon and of SignSGD exactly. Which one wins depends on two numbers that describe the data, how fast the spectrum falls off and how much of the error sits in weak directions. (NeurIPS 2026)
+
+- title: Sparse autoencoders whose concepts say where
+  url: /artifacts/sparse-autoencoder-neural-operators/
+  thumb: /assets/img/artifacts/sparse-autoencoder-neural-operators.webp
+  date: 2026-12-09
+  blurb: "A normal sparse autoencoder gives one number per concept, so it can say a stroke is present but not where it is. SAE neural operators replace that number with a function over the input's domain. The concepts come out localized, you need fewer of them, and they carry across resolutions. (NeurIPS 2026)"
+
+- title: How big a step should a Schrödinger bridge sampler take?
+  url: /artifacts/trust-region-schrodinger-bridge/
+  thumb: /assets/img/artifacts/trust-region-schrodinger-bridge.webp
+  date: 2026-12-09
+  blurb: Some samplers learn a drift that steers noise into a target density, and each update silently jumps all the way to the new estimate. Limiting each update to a fixed KL distance turns the procedure into mirror descent with an automatic step size. The sampler then drops modes much less often. (NeurIPS 2026)
+
 - title: Fine-tuning an LLM over home internet
   url: /artifacts/anchor-priors/
   thumb: /assets/img/artifacts/anchor-priors.webp
