@@ -449,7 +449,7 @@ u_t&=\hat m_t/(\sqrt{\hat v_t}+\epsilon) &&\text{AdamW's proposed step}\\
 <p class="small">Sources. Semenov et al. Sections 4 and 5, Takeaways 1, 10. Wen et al. Sections 1 and 4.1, Figure 1. AlgoPerf. Kasimbeg et al. 2026, self-tuning leaderboard.</p>
 
 <h3>Why the benchmarks disagree</h3>
-<p><b>Batch size.</b> Semenov et al. use batches from about 16k tokens up to 1 to 2M. Wen et al. use at least 0.4M. Wen et al. explain the different rankings of AdEMAMix and MARS versus Muon mostly by this. Sign methods and MARS need large batches. Variance-reduction and long-memory methods help most where noise is high.</p>
+<p><b>Batch size.</b> Semenov et al. use batches from about 16k tokens up to 1 to 2M. Wen et al. use at least 0.4M. Semenov et al. find AdEMAMix and MARS ahead of Muon. Wen et al., who tested MARS but not AdEMAMix, attribute most of the difference from their own ranking to batch size. Sign methods and MARS need large batches. Variance-reduction and long-memory methods help most where noise is high.</p>
 <p><b>Scale.</b> Wen et al. find speedups over AdamW shrink with model size, from about 1.4x at 0.1B to about 1.1x at 1.2B for the best matrix-based methods, and below 1.2x on average for scalar methods like these five. "No method achieves 2x step-wise acceleration claimed in previous literature."</p>
 <p><b>Tuning protocol.</b> Every optimizer's best weight decay, warmup and schedule differ. Semenov et al. found that weight decay of 0.5 or more can matter a lot for short runs, that warmup length is optimizer-dependent, and that codebase details such as the final learning rate and z-loss can reorder rankings (Takeaway 9).</p>
 <p><b>Workload mix.</b> AlgoPerf scores a single hyperparameter-free recipe across vision, speech, translation, graph and recommendation workloads. Methods that need workload-specific tuning, like Lion or canonical AdEMAMix, lose there even if they win a tuned LLM benchmark.</p>
@@ -470,7 +470,7 @@ u_t&=\hat m_t/(\sqrt{\hat v_t}+\epsilon) &&\text{AdamW's proposed step}\\
 
 <h2 id="critical">A critical read</h2>
 <ul class="tight">
-<li><b>Weak baselines inflate headline claims.</b> Each paper tunes its own method more carefully than AdamW. The 2x-style claims (AdEMAMix's 95% token efficiency, MARS's 28B versus 50B) did not reappear under independent tuning. Wen et al. say so directly.</li>
+<li><b>Weak baselines inflate headline claims.</b> Each paper tunes its own method more carefully than AdamW. The 2x-style claims (AdEMAMix matching AdamW trained on 95% more tokens, MARS's 28B versus 50B) did not reappear under independent tuning. Wen et al. say directly that no method reaches the 2x speedups claimed in earlier papers.</li>
 <li><b>Small scale.</b> Independent LLM evidence stops around 1.2B parameters and short horizons by industry standards. Whether any gain survives at 10B to 100B plus is an open question, and the trend in Wen et al. points toward shrinking gains.</li>
 <li><b>Benchmark authorship.</b> One of the AdEMAMix authors also co-authored the Semenov benchmark where AdEMAMix wins. The protocol looks careful, but it is not fully independent.</li>
 <li><b>Hyperparameter cost is rarely counted.</b> AdEMAMix adds up to four knobs, Lion needs retuned learning rate and weight decay, ADOPT needs a smaller $\epsilon$. Benchmarks that tune everything hide the cost of finding those values, which is what AlgoPerf's self-tuning track measures, and there these methods do poorly.</li>
