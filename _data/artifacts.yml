@@ -12,6 +12,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Attention that loops until it agrees with itself
+  url: /artifacts/fixed-point-self-attention/
+  thumb: /assets/img/artifacts/fixed-point-self-attention.webp
+  date: 2026-12-09
+  blurb: A normal attention layer decides what to attend to once. FPSA loops attention inside each layer, recomputing queries and keys from its own output while the values stay fixed, until each token stops changing, and trains the loop with implicit gradients. The headline gain of 10 GLUE points is measured against a weak baseline, and against compute-matched deeper and wider models it shrinks to under a point. (NeurIPS 2026)
+
 - title: "GO-LoRA: rotating weight columns along the sphere"
   url: /artifacts/go-lora-geometry-aware-low-rank-adaptation/
   thumb: /assets/img/artifacts/go-lora-geometry-aware-low-rank-adaptation.webp
