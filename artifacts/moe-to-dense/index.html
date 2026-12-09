@@ -89,7 +89,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <p class="kick">NeurIPS 2026 oral · Sydney · Wednesday 9 December, 4:15 PM</p>
 <h1>Turning a mixture-of-experts model into a small dense model</h1>
 <p class="lede">Qwen3-30B-A3B does about 3B parameters of work per token, but you must keep all 30B parameters in memory to run it. Could you cut it down to a plain 3B dense model that keeps much of what the big one knows? This paper tries to build such a model by keeping a few experts per layer, gluing them into one wide feed-forward layer, and then training it to imitate the original.</p>
-<p>The reason anyone cares is deployment. A dense 3B model fits on one consumer GPU (or a phone, once quantized), runs with standard kernels, and needs no expert routing. The open question was which of the 128 experts per layer to keep, and whether the result beats the usual route of pruning a big dense model.</p>
+<p>The motivation is deployment. A dense 3B model fits on one consumer GPU (or a phone, once quantized), runs with standard kernels, and needs no expert routing. The open question was which of the 128 experts per layer to keep, and whether the result beats the usual route of pruning a big dense model.</p>
 
 <div class="box">
 <dl>
@@ -136,7 +136,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <!-- ================= STEP 1 ================= -->
 <h2 id="sec1">1. A feed-forward layer is a sum over its hidden units</h2>
 <p>Every transformer block has an attention part and a feed-forward part (FFN). Modern LLMs use a SwiGLU FFN. It projects the token vector up to a wider hidden layer twice, multiplies the two copies elementwise after passing one through a smooth gate, and projects back down.</p>
-<p>The fact this whole paper rests on is simple. The down projection adds up one column per hidden unit. So an FFN with 6 hidden units is exactly the sum of two FFNs with 3 hidden units each, if you split the units between them. Hidden units never talk to each other.</p>
+<p>The whole paper rests on one simple fact. The down projection adds up one column per hidden unit. So an FFN with 6 hidden units is exactly the sum of two FFNs with 3 hidden units each, if you split the units between them. Hidden units never talk to each other.</p>
 <p>Here is a tiny case. Say $d = 2$ and the hidden layer has 2 units with activations $h = (0.5, -1)$. If the down projection has columns $(1, 0)$ and $(2, 3)$, the output is $0.5 \cdot (1,0) + (-1)\cdot(2,3) = (-1.5, -3)$. Each unit contributes its own term to the sum.</p>
 <p>Formally, with $W_{\text{gate}}, W_{\text{up}} \in \mathbb{R}^{h \times d}$ and $W_{\text{down}} \in \mathbb{R}^{d \times h}$,</p>
 $$f(x) = W_{\text{down}}\big[\,\mathrm{SiLU}(W_{\text{gate}}\,x) \odot (W_{\text{up}}\,x)\,\big] = \sum_{j=1}^{h} \big[\mathrm{SiLU}(w_{\text{gate},j}^\top x)\,(w_{\text{up},j}^\top x)\big]\; w_{\text{down},j}$$
@@ -245,12 +245,12 @@ $$S^\star = \arg\max_{|S| = K}\; \log\det\!\big(\htmlClass{k-div}{\boldsymbol{\m
 <div>$$\log\det(\text{new}) - \log\det(A) = \log\big(c - b^\top A^{-1} b\big)$$</div>
 <div class="why">Take logs. The gain from adding $j$ is the log of what is left of $j$ after removing the part already explained by $S$.</div>
 <div>$$c - b^\top A^{-1} b \;\text{ can only shrink as } S \text{ grows}$$</div>
-<div class="why">$b^\top A^{-1} b$ is the (ridge-regularized) squared length of $j$'s projection onto the span of $S$. A bigger $S$ spans more, so it explains more of $j$ and leaves less. This is the diminishing return. We are sketching here, the paper's appendix has the full proof.</div>
+<div class="why">$b^\top A^{-1} b$ is the (ridge-regularized) squared length of $j$'s projection onto the span of $S$. A bigger $S$ spans more, so it explains more of $j$ and leaves less. This is the diminishing return. This is only a sketch. The paper's appendix has the full proof.</div>
 </div>
 <p>Eq. 4 itself is not monotone, since a gain $\log(c - b^\top A^{-1}b)$ is negative when the leftover is below 1. So the paper proves the guarantee for $\widetilde F(S) = \log\det(I + \lambda_{\text{reg}}^{-1}\htmlClass{k-div}{\boldsymbol{\mathcal{K}}}_S)$, whose gains are $\log(1 + \text{leftover}/\lambda_{\text{reg}}) \ge 0$. For a fixed $K$ the two differ by the constant $K \log \lambda_{\text{reg}}$, so greedy picks the same experts for both. The 63% bound is about $\widetilde F$, not about Eq. 4's raw value.</p>
 <h3>When diversity stops mattering (Theorem 3.3)</h3>
 <p>If experts are nearly orthogonal, the off-diagonal entries are small and the determinant is close to the product of the terms $\htmlClass{k-div}{\mathcal{K}}_{ee} + \lambda_{\text{reg}}$. Then log-det selection is the same as ranking by $\htmlClass{k-div}{\mathcal{K}}_{ee} = I_e \mathbf{G}_{ee}$, which is importance times output energy, with no diversity term. Theorem 3.3 makes this precise using the coherence $\mu = \max_{i \ne j} |\htmlClass{k-div}{\mathcal{K}}_{ij}| / \sqrt{\htmlClass{k-div}{\mathcal{K}}_{ii}\htmlClass{k-div}{\mathcal{K}}_{jj}}$, the largest absolute cosine similarity between two experts. If $(K-1)\mu \lt 1$, ranking by the diagonal loses at most $K \log\frac{1 + (K-1)\mu}{1 - (K-1)\mu}$ in the objective.</p>
-<p>The bound is a useful mental model. When a model's experts already look different from each other, diversity-aware selection (DO-ACP versus plain ACP) has less to add.</p>
+<p>The bound gives a useful mental model. When a model's experts already look different from each other, diversity-aware selection (DO-ACP versus plain ACP) has less to add.</p>
 <p class="take">Takeaway. The log-determinant rewards sets of experts that are important and point in different directions, and greedy selection has a $(1-1/e)$ guarantee on the monotone version of the objective.</p>
 
 <!-- ================= STEP 6 ================= -->
@@ -355,7 +355,7 @@ $$\mathcal{L}_{\text{KD}} = \mathrm{KL}\big(\htmlClass{k-moe}{p_T} \,\Vert\, \ht
 <li><b>"Keeping the most used experts is the safe choice."</b> Selection frequency was among the worst scorers. Popular experts tend to be redundant generalists.</li>
 <li><b>"Merging keeps more knowledge than pruning."</b> With good scorers, pure pruning wins here, in line with REAP's empirical finding. REAP's argument is about losing router control, which does not apply to a router-free student, so unaligned hidden units are the more likely mechanism here.</li>
 <li><b>"The good initialization is already a good model."</b> Pre-distillation perplexity is in the thousands. Usable quality appears only after distillation, though how much depends on the initialization.</li>
-<li><b>"3.3B dense equals Qwen3-4B class."</b> Parameter count matches roughly, quality does not. The student saw about 4B distillation tokens.</li>
+<li><b>"3.3B dense equals Qwen3-4B class."</b> The parameter counts roughly match, but the quality does not. The student saw about 4B distillation tokens.</li>
 </ul>
 
 <h2>Blind spots worth knowing</h2>

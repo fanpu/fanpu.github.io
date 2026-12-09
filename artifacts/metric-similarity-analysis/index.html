@@ -72,9 +72,9 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <p class="small">NeurIPS 2026 best paper explainer</p>
 <h1>Do two networks measure distance the same way?</h1>
 
-<p>Neuroscientists and ML researchers constantly ask whether two systems represent the world "in the same way". Two brain areas, a brain and a model, two seeds of one network, a transformer and an RNN. The standard tools for this (CKA, RSA, Procrustes) compare the cloud of activation vectors each system produces.</p>
+<p>Neuroscientists and ML researchers constantly ask whether two systems represent the world "in the same way". The two systems might be two brain areas, a brain and a model, two seeds of one network, or a transformer and an RNN. The standard tools for this question (CKA, RSA, Procrustes) compare the cloud of activation vectors each system produces.</p>
 
-<p>This paper argues that those tools look at the wrong thing. They compare how the representation sits inside activation space. The authors want to compare how the network stretches and squeezes distances <em>along</em> the set of inputs, which they call the intrinsic geometry. They build a measure for this, metric similarity analysis (MSA), and show cases where it disagrees sharply with the old tools.</p>
+<p>This paper argues that those tools look at the wrong thing. They compare how the representation sits inside activation space. The authors instead compare how the network stretches and squeezes distances <em>along</em> the set of inputs, which they call the intrinsic geometry. They build a measure for this, metric similarity analysis (MSA), and show cases where it disagrees sharply with the old tools.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -112,14 +112,14 @@ Then a summary, a critical read, questions for the authors, misconceptions, blin
 
 <p>Any sensible measure should ignore changes that carry no information. Neurons in a layer have no canonical order or orientation, so rotating activation space should not matter. Many measures also ignore an overall scale.</p>
 
-<p>Here are the three families you will meet at the poster, one line each.</p>
+<p>You will meet three families at the poster. Here is each in one line.</p>
 <ul>
 <li><b>Procrustes.</b> Center both clouds, scale them to unit size, find the orthogonal transformation (rotation or reflection) that best lines up $X$ with $Y$, and measure what is left over.</li>
 <li><b>RSA</b> (representational similarity analysis, from neuroscience). For each network, build an $N\times N$ table of distances between every pair of inputs. Then correlate the two tables.</li>
 <li><b>CKA</b> (centered kernel alignment, popular in deep learning). Build an $N\times N$ table of inner products (a kernel or Gram matrix) for each network, center it, and compute a normalized correlation between the two tables. CCA (canonical correlation analysis) is a close cousin that finds the best-correlated linear projections.</li>
 </ul>
 
-<p><b>Tiny example.</b> Network 1 maps four inputs to the points $(1,0),(-1,0),(0,2),(0,-2)$. Network 2 maps them to the same points rotated by 90 degrees and tripled in size. After centering, scaling and the best rotation, the two clouds match exactly. All three measures report perfect similarity.</p>
+<p><b>Tiny example.</b> Network 1 maps four inputs to the points $(1,0),(-1,0),(0,2),(0,-2)$. Network 2 maps them to the same points rotated by 90 degrees and tripled in size. After centering, scaling and the best rotation, the two clouds match exactly, so all three measures report perfect similarity.</p>
 
 <p>Formally, we use the normalized Procrustes similarity below. $X$ and $Y$ are centered (each column has mean zero), $\|\cdot\|_F$ is the Frobenius norm (square root of the sum of squared entries) and $\|\cdot\|_*$ is the nuclear norm (sum of singular values).</p>
 $$\sproc(X,Y)=\frac{\|X^\top Y\|_*}{\|X\|_F\,\|Y\|_F}\in[0,1],\qquad \dproc=\sqrt{1-\sproc^2}.$$
@@ -204,9 +204,9 @@ $$\mathcal{M}\xrightarrow{\;\psi\;}\mathbb{R}^{n_{\rm in}}\xrightarrow{\;\varphi
 <div class="deriv"><div>$=(J\delta)^\top(J\delta)=\delta^\top\big(J^\top J\big)\delta$</div><div class="why">Write the squared length as an inner product and regroup.</div></div>
 <div class="deriv"><div>$=\delta^\top G(p)\,\delta,\qquad G(p):=J(p)^\top J(p)$</div><div class="why">Name the $m\times m$ matrix in the middle.</div></div>
 
-<p>$G(p)$ is the <b>pullback metric</b>. "Metric" because it measures lengths of small steps, "pullback" because it is the ordinary Euclidean ruler of activation space pulled back onto the input manifold. In the example, $J=\mathrm{diag}(3,1)$, so $G=\mathrm{diag}(9,1)$. The step $(0.1,0)$ has squared length $0.09$, so length $0.3$, matching what we found by hand.</p>
+<p>$G(p)$ is the <b>pullback metric</b>. It is a metric because it measures lengths of small steps. It is a pullback because it is the ordinary Euclidean ruler of activation space pulled back onto the input manifold. In the example, $J=\mathrm{diag}(3,1)$, so $G=\mathrm{diag}(9,1)$. The step $(0.1,0)$ has squared length $0.09$, so length $0.3$, matching what we found by hand.</p>
 
-<p>Assigning a symmetric positive definite matrix like this to every point is exactly what a <b>Riemannian metric</b> is. $G(p)$ is positive definite when $J$ has full column rank, meaning no direction on the manifold gets crushed to zero. The paper calls such a map an immersion.</p>
+<p>A <b>Riemannian metric</b> is exactly this, a symmetric positive definite matrix assigned to every point. $G(p)$ is positive definite when $J$ has full column rank, meaning no direction on the manifold gets crushed to zero. The paper calls such a map an immersion.</p>
 
 <p><b>Lengths of curves and geodesics.</b> Add up the lengths of tiny steps along a path $p(t)$ and you get its length, $L=\int_0^1\sqrt{\dot p(t)^\top G(p(t))\,\dot p(t)}\,dt$, where $\dot p$ is the velocity. The shortest path between two points under this ruler is called a <b>geodesic</b>, and its length is the geodesic distance. The paper draws geodesic grids to visualize $G$, but MSA itself only uses $G$ pointwise.</p>
 
@@ -237,7 +237,7 @@ $$\mathcal{M}\xrightarrow{\;\psi\;}\mathbb{R}^{n_{\rm in}}\xrightarrow{\;\varphi
 <!-- ========== STEP 5 ========== -->
 <h2 id="sec5">5. Comparing two rulers at one point</h2>
 
-<p>Two networks give two rulers $\Ga$ and $\Gb$ at the same point $p$. When do they "agree"? A natural answer is that they agree when one is just the other in different units, say centimeters versus inches. Then every direction is stretched by the same factor.</p>
+<p>Two networks give two rulers $\Ga$ and $\Gb$ at the same point $p$. When do they "agree"? A natural answer is that they agree when one is just the other in different units, say centimeters versus inches. Then the two rulers differ by the same factor in every direction.</p>
 
 <p>So for each direction $v$, look at the ratio of squared lengths.</p>
 $$R(v)=\frac{v^\top \Ga v}{v^\top \Gb v}$$
@@ -271,7 +271,7 @@ $$\dsr(\Ga,\Gb)=1-\sqrt{\frac{\lambda_{\min}}{\lambda_{\max}}}$$
 <div class="deriv"><div>$\max R=\lambda_{\max}(M),\;\;\min R=\lambda_{\min}(M)$</div><div class="why">Standard fact. A Rayleigh quotient ranges between the smallest and largest eigenvalue.</div></div>
 <div class="deriv"><div>$Mu=\lambda u\iff\Ga v=\lambda\Gb v$</div><div class="why">Multiply both sides by $\Gb^{1/2}$ and substitute back $u=\Gb^{1/2}v$.</div></div>
 
-<p><b>Properties.</b> $\dsr$ is bounded in $[0,1]$. It is unchanged by a change of coordinates, because $\tilde\Ga=A^\top\Ga A$ and $\tilde\Gb=A^\top\Gb A$ have the same generalized eigenvalues as $\Ga,\Gb$. It ignores an overall scale of either network. And it satisfies the triangle inequality (Theorem 2.2), which makes it a <b>pseudodistance</b>. "Pseudo" because distance zero means "equal up to scale", not "equal".</p>
+<p><b>Properties.</b> $\dsr$ is bounded in $[0,1]$. It is unchanged by a change of coordinates, because $\tilde\Ga=A^\top\Ga A$ and $\tilde\Gb=A^\top\Gb A$ have the same generalized eigenvalues as $\Ga,\Gb$. It ignores an overall scale of either network. It also satisfies the triangle inequality (Theorem 2.2), which makes it a <b>pseudodistance</b>. It is only a pseudodistance because distance zero means "equal up to scale", not "equal".</p>
 
 <details><summary>Proof idea for the triangle inequality (our sketch, the full proof is the paper's Appendix A1.1)</summary>
 <p>The paper notes that $\dsr=1-e^{-d_H/2}$, where $d_H=\log(\lambda_{\max}/\lambda_{\min})$ is the Hilbert projective metric. Take three rulers $G_1,G_2,G_3$ and write $R_{ij}(v)$ for the ratio between $G_i$ and $G_j$.</p>
@@ -324,7 +324,7 @@ $$\pb_\varepsilon(x)=\Big(x_1+\varepsilon\cos^2\!\tfrac{x_1}{\varepsilon},\;\;x_
 
 <p>The natural ruler here is not "how far did the mean move". It is "how easy is it to tell $p_\pi$ apart from $p_{\pi+\delta}$ from samples". If nudging $\pi$ changes the distribution a lot, the step is long. That ruler is the <b>Fisher information</b>.</p>
 
-<p><b>Teaching Fisher information from scratch.</b> The <b>score</b> is the gradient of the log density with respect to the parameters, $s(x)=\nabla_\pi\log p_\pi(x)$. It says how the log probability of sample $x$ would change if you nudged $\pi$. Its average is zero. Its covariance is the Fisher information matrix.</p>
+<p><b>Fisher information from scratch.</b> The <b>score</b> is the gradient of the log density with respect to the parameters, $s(x)=\nabla_\pi\log p_\pi(x)$. It says how the log probability of sample $x$ would change if you nudged $\pi$. Its average is zero. Its covariance is the Fisher information matrix.</p>
 $$\FI(\pi)=\mathbb{E}_{x\sim p_\pi}\big[s(x)\,s(x)^\top\big]$$
 <p>Large $\FI$ in some direction means samples react strongly to that nudge, so that direction is easy to estimate. The <b>Cramér-Rao bound</b> makes this exact. Any unbiased estimator $\hat\pi$ from one sample has covariance at least $\FI^{-1}$.</p>
 
@@ -354,13 +354,13 @@ $$\FI(\pi)=\mathbb{E}_{x\sim p_\pi}\big[s(x)\,s(x)^\top\big]$$
 </div>
 </div>
 
-<p>Notice what changed between the two toggle settings. The coordinates did not matter (MSA is chart independent), but <em>which Laplace is paired with which Gaussian</em> did. MSA compares two maps out of the same manifold, so the correspondence between points is part of the question you are asking.</p>
+<p>Look at what changed between the two toggle settings. The coordinates did not matter (MSA is chart independent), but <em>which Laplace is paired with which Gaussian</em> did. MSA compares two maps out of the same manifold, so the correspondence between points is part of the question you are asking.</p>
 
 <p><b>What the number means here.</b> Appendix A1.9 gives MSA an estimation meaning. For any scalar quantity $f(\pi)$ you want to estimate, the ratio of the best achievable variances under the two families is a generalized Rayleigh quotient like $R(v)$ in Step 5. Lemma A6 bounds it.</p>
 $$\bar\lambda\,(1-\dsr)\;\le\;\frac{\nabla f^\top\FI_p^{-1}\nabla f}{\nabla f^\top\FI_q^{-1}\nabla f}\;\le\;\frac{\bar\lambda}{1-\dsr},$$
 <p>Here $\bar\lambda$ is the geometric mean of the smallest and largest value the ratio can take over directions $\nabla f$, and $\dsr$ is the spectral ratio between $\FI_p$ and $\FI_q$ (it is the same for their inverses).</p>
 <p>
-So a small $\dsr$ means that, after a rescaling by $\bar\lambda$, the two families let you estimate every quantity about equally well. Note that $\bar\lambda(\pi)$ is computed at each point and can vary across the manifold, which is exactly the factor MSA's conformal invariance ignores. The same bound holds for the asymptotic relative efficiency (ARE) of maximum-likelihood estimators. Averaging over $\mathcal{M}$ gives $\frac{1}{\mathrm{Vol}}\int \mathrm{ARE}_f/\bar\lambda\;d\mathrm{vol}\ge 1-\dmsa$.</p>
+So a small $\dsr$ means that, after a rescaling by $\bar\lambda$, the two families let you estimate every quantity about equally well. The factor $\bar\lambda(\pi)$ is computed at each point and can vary across the manifold. It is exactly the factor that MSA's conformal invariance ignores. The same bound holds for the asymptotic relative efficiency (ARE) of maximum-likelihood estimators. Averaging over $\mathcal{M}$ gives $\frac{1}{\mathrm{Vol}}\int \mathrm{ARE}_f/\bar\lambda\;d\mathrm{vol}\ge 1-\dmsa$.</p>
 
 <p class="take">Takeaway. On statistical manifolds, MSA compares Fisher rulers, and a small value means the two models make every quantity about equally estimable, up to a scale factor that can vary from point to point.</p>
 <!-- ========== STEP 8 ========== -->
@@ -370,7 +370,7 @@ So a small $\dsr$ means that, after a rescaling by $\bar\lambda$, the two famili
 
 <p>Both kinds of network can reach the same accuracy. The question is whether a similarity measure can tell their computations apart. The paper's task maps points of the square $[-1,1]^2$ to classes by angle, like slices of a pizza, through one hidden layer $z=\tanh(W_1x+b)$.</p>
 
-<p>Below, your browser trains that setup at small scale. It trains two rich networks and two lazy networks from different seeds, then compares every pair with both measures. If a measure sees the regime, rich-vs-lazy distances should clearly exceed the seed-to-seed distances within a regime.</p>
+<p>Below, your browser trains a small version of that setup. It trains two rich networks and two lazy networks from different seeds, then compares every pair with both measures. If a measure sees the regime, rich-vs-lazy distances should clearly exceed the seed-to-seed distances within a regime.</p>
 
 <div class="fig">
 <p class="try"><b>Try it.</b> Wait for training (a few seconds), then compare the ellipse fields. Look at which way the rich network's ellipses point relative to the center, and compare with the lazy one. Gray rays are the class boundaries. Then read the table.</p>
@@ -378,10 +378,10 @@ So a small $\dsr$ means that, after a rescaling by $\bar\lambda$, the two famili
 <div class="ctl"><span class="seg" id="k8"><button data-v="2">2 classes</button><button class="on" data-v="5">5 classes</button></span><button id="go8">Retrain</button><button id="reset8">Reset</button><span class="prog" id="p8"></span></div>
 <div class="scroll"><table id="t8"><tr><th>pair</th><th class="msa">MSA distance</th><th class="ext">Procrustes distance</th></tr></table></div>
 <div class="read"><div>rich, train accuracy<b id="r8a"></b></div><div>lazy, train accuracy<b id="r8b"></b></div><div>feature movement rich / lazy<b id="r8c"></b></div></div>
-<p class="small"><span class="toy">Toy.</span> 64 tanh units, 300 training points, full-batch gradient descent with cross-entropy, init scale 0.3 (rich) or 3 (lazy), applied to all weights and biases (readout also divided by √64), learning rate 2, 800 steps. MSA and Procrustes use a 20 by 20 grid of inputs. "Feature movement" is $\|W_1-W_1^{\rm init}\|_F/\|W_1^{\rm init}\|_F$. These are our choices, the paper's exact hyperparameters are in an appendix we could not read.</p>
+<p class="small"><span class="toy">Toy.</span> 64 tanh units, 300 training points, full-batch gradient descent with cross-entropy, init scale 0.3 (rich) or 3 (lazy), applied to all weights and biases (readout also divided by √64), learning rate 2, 800 steps. MSA and Procrustes use a 20 by 20 grid of inputs. "Feature movement" is $\|W_1-W_1^{\rm init}\|_F/\|W_1^{\rm init}\|_F$. These are our choices. The paper's exact hyperparameters are in an appendix we could not read.</p>
 </div>
 
-<p>Be honest about what this toy shows. With the default 5 classes, rich-vs-lazy MSA distances (about 0.31 to 0.36) sit well above rich-vs-rich (0.11) but only a little above lazy-vs-lazy (0.29). Procrustes separates the regimes at least as clearly. That is different from the paper's Figure 5, where Procrustes rates rich and lazy networks as nearly identical. The gap probably comes from setup details (width, init scheme, how lazy the lazy networks are), and our toy is far smaller. In particular, with first-layer weights of size about 3 many of our tanh units are partly saturated, which is a cruder way to get lazy-ish training than the usual output scaling. So treat the paper's Procrustes contrast as specific to its setup until you see the code.</p>
+<p>The toy does not fully match the paper. With the default 5 classes, rich-vs-lazy MSA distances (about 0.31 to 0.36) sit well above rich-vs-rich (0.11) but only a little above lazy-vs-lazy (0.29). Procrustes separates the regimes at least as clearly. That is different from the paper's Figure 5, where Procrustes rates rich and lazy networks as nearly identical. The gap probably comes from setup details (width, init scheme, how lazy the lazy networks are), and our toy is far smaller. In particular, with first-layer weights of size about 3 many of our tanh units are partly saturated, which is a cruder way to get lazy-ish training than the usual output scaling. So treat the paper's Procrustes contrast as specific to its setup until you see the code.</p>
 
 <p>The picture is the clearest part of the toy. The rich network's ellipses point around the circle. It stretches the angular direction, which decides the class, and squashes the radial direction, which does not. The stretching grows toward the center, where a small step changes the angle the most. Two rich seeds learn nearly the same ruler, so their MSA distance is small. The lazy network's ellipses point in more scattered directions inherited from its random first layer, so lazy seeds differ more from each other.</p>
 
@@ -405,9 +405,9 @@ So a small $\dsr$ means that, after a rescaling by $\bar\lambda$, the two famili
 <h3>Diffusion models (Section 3.3, Figures 9 and 10)</h3>
 <p>StableDiffusionXL is conditioned on a 2D manifold of text embeddings, $z(\pi)=\pi_1\pi_2v_1+(1-\pi_1)\pi_2v_2+\pi_1(1-\pi_2)v_3+(1-\pi_1)(1-\pi_2)v_4$, which blends four basis embeddings around the prompt "a leaf". Each $\pi$ gives a distribution over images, so the Fisher metric applies. MSA tracks how this information geometry changes across diffusion time and across guidance strengths $\gamma$, relative to no guidance ($\gamma=1$). The authors suggest this could help tune guidance. How the Fisher information of SDXL was estimated is in an appendix we could not read.</p>
 
-<p>Compute is modest. The toy and RNN experiments ran in a couple of hours on an RTX 4070, the diffusion and ResNet runs in under a day on an A100.</p>
+<p>Compute is modest. The toy and RNN experiments ran in a couple of hours on an RTX 4070, and the diffusion and ResNet runs took under a day on an A100.</p>
 
-<p class="take">Takeaway. The evidence is a set of well-chosen qualitative cases where MSA gives the "expected" answer and older measures do not, rather than a benchmark.</p>
+<p class="take">Takeaway. The evidence is a set of well-chosen qualitative cases, not a benchmark. In each case MSA gives the "expected" answer and older measures do not.</p>
 <h2 id="sum">Summary of the chain</h2>
 <ol>
 <li>Standard similarity measures compare point clouds in activation space, up to rotation and scale.</li>
@@ -450,7 +450,7 @@ So a small $\dsr$ means that, after a rescaling by $\bar\lambda$, the two famili
 
 <h2 id="blind">Blind spots worth knowing</h2>
 <ul>
-<li><b>Shape metrics</b> (Williams, Kunz, Kornblith, Linderman, NeurIPS 2021). They turned Procrustes and CCA style measures into proper metrics on the space of representations, so you can do clustering and embedding with them. MSA is in the same "build a real distance" tradition.</li>
+<li><b>Shape metrics</b> (Williams, Kunz, Kornblith, Linderman, NeurIPS 2021). This work turned Procrustes and CCA style measures into proper metrics on the space of representations, so you can do clustering and embedding with them. MSA is in the same "build a real distance" tradition.</li>
 <li><b>Stochastic shape metrics</b> (Duong et al., ICLR 2023). These extend shape metrics to noisy networks by comparing response distributions, for example with Wasserstein distance. They are an alternative way to handle the noise that the Fisher version of MSA handles.</li>
 <li><b>Similarity as decodability</b> (Harvey, Lipshutz, Williams, 2024). This work shows that CKA, CCA and Procrustes can be read as statements about how well linear decoders transfer between two representations. It is the best argument for why extrinsic geometry matters.</li>
 <li><b>Pullback metrics in generative models</b> (Arvanitidis, Hansen, Hauberg, "Latent space oddity", ICLR 2018). They use the same $J^\top J$ idea to define geodesics in VAE latent spaces, so this toolkit is already standard in geometric deep learning.</li>
