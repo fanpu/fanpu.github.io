@@ -208,7 +208,7 @@ ul{padding-left:1.2em}li{margin:6px 0}
 
 <h2 id="sec4">4. Counting with confidence (Clopper-Pearson)</h2>
 <p>The statistical side of the tutorial rests on one old tool. You draw $n$ independent samples, $k$ of them succeed, and you want an interval that contains the true success probability $p$ with probability at least $1-\delta$. The Clopper-Pearson interval (1934) does this exactly, with no normal approximation.</p>
-<p>Here is the idea in words. The upper end $p_u$ is the largest $p$ that still makes seeing $k$ or fewer successes reasonably likely. The lower end $p_l$ is the smallest $p$ that still makes $k$ or more reasonably likely. "Reasonably likely" means probability at least $\delta/2$.</p>
+<p>In words, the upper end $p_u$ is the largest $p$ that still makes seeing $k$ or fewer successes reasonably likely. The lower end $p_l$ is the smallest $p$ that still makes $k$ or more reasonably likely. "Reasonably likely" means probability at least $\delta/2$.</p>
 <p>A concrete case. LLMCert-C draws $n = 250$ prompts with $\delta = 0.05$. If $k = 200$ are answered correctly, the interval is about $[0.75,\ 0.85]$. The point estimate $0.80$ is in the middle, and the width tells you how much 250 samples can pin down.</p>
 
 <div class="pred" id="p2"><div class="q">Pause and predict. You test 300 random prompts and see zero failures. At 95% confidence (two-sided), what is the upper bound on the failure rate?</div>
@@ -232,7 +232,7 @@ $$\htmlClass{k-stat}{p_l} = \min\{\,p : \Pr_p[X \ge k] \ge \tfrac{\delta}{2}\,\}
 <div>$$p_u = 1 - (\delta/2)^{1/n}$$</div><div class="why">solve for $p_u$</div>
 <div>$$p_u \approx \frac{\ln(2/\delta)}{n} = \frac{3.69}{n}\ \text{ at } \delta = 0.05$$</div><div class="why">since $1 - e^{-a} \approx a$ for small $a$. With a one-sided bound you get the famous "rule of three", $3/n$</div>
 </div></details>
-<p>One thing to be careful about. The guarantee is about the procedure, not about this particular interval. If you compute many certificates and report only the ones you like, the 95% no longer holds. The same applies if you keep resampling until the interval looks good.</p>
+<p>The guarantee is about the procedure, not about this particular interval. If you compute many certificates and report only the ones you like, the 95% no longer holds. The same applies if you keep resampling until the interval looks good.</p>
 <p class="take">Takeaway. Clopper-Pearson turns "k out of n" into an interval that holds with a stated confidence, and its width shrinks only like $1/\sqrt{n}$ (or $1/n$ near zero).</p>
 
 <h2 id="sec5">5. Randomized smoothing</h2>
@@ -263,7 +263,7 @@ $$R = \sigma\, \Phi_{\mathcal N}^{-1}\big(\underline{p_A}\big),$$
 </div>
 <p>So the radius is exactly the distance to the boundary, measured through the noise. For any other base classifier with the same $p_A$, the half-space is the worst case, so the radius still holds.</p>
 </details>
-<p>Smoothing reached LLMs through methods like SmoothLLM and self-denoised smoothing, which perturb prompt characters or tokens and vote. A related method, erase-and-check (Kumar et al.), is deterministic instead. It runs a safety filter on every way of erasing up to a few tokens. The certificate is then about small edits to the prompt, which is a narrow notion of safety. The tutorial covers smoothing as a foundation, and the LLM methods in Parts II and III ask different questions.</p>
+<p>Smoothing reached LLMs through methods like SmoothLLM and self-denoised smoothing, which perturb prompt characters or tokens and vote. A related method, erase-and-check (Kumar et al.), is deterministic instead. It runs a safety filter on every way of erasing up to a few tokens. The certificate is then about small edits to the prompt, which is a narrow notion of safety. The tutorial covers smoothing as a foundation. The LLM methods in Parts II and III ask different questions.</p>
 <p class="take">Takeaway. Smoothing buys a robustness certificate for any classifier by averaging over noise, and pays with a statistical (not absolute) guarantee and a radius that is limited by how noisy you can afford to be.</p>
 
 <h2 id="sec6">6. Conformal prediction</h2>
@@ -293,7 +293,7 @@ $$R = \sigma\, \Phi_{\mathcal N}^{-1}\big(\underline{p_A}\big),$$
 
 <p class="part">Part II · Specifications and statistical certification</p>
 <h2 id="sec7">7. Specifications as programs that sample prompts</h2>
-<p>Part II starts with a hard question. What is the input set for an LLM property? "All prompts" is useless and "my benchmark" is too small. The group's answer is to write the input set as a probabilistic program. Running the program once draws one random prompt, and running it many times gives i.i.d. samples from a distribution $\mathcal{D}$ that you designed on purpose.</p>
+<p>Part II starts by asking what the input set for an LLM property should be. "All prompts" is useless and "my benchmark" is too small. The group's answer is to write the input set as a probabilistic program. Running the program once draws one random prompt, and running it many times gives i.i.d. samples from a distribution $\mathcal{D}$ that you designed on purpose.</p>
 <p>LLMCert-C (Chaudhary, Jain and Singh) does this for knowledge comprehension. It starts from a knowledge graph such as Wikidata5m. Each sample picks a random path in the graph, turns it into a multi-hop question using a random template and random aliases for each entity, and adds the supporting text as context. It can add distractor text about neighboring entities and shuffle the order. The correct answer is the last node of the path. The paper estimates $10^{12}$ to $10^{16}$ distinct prompts per subgraph, far too many to enumerate.</p>
 
 <div class="fig">
@@ -328,7 +328,7 @@ $$p = \Pr_{x \sim \mathcal{D}}\big[\, \text{response to } x \text{ satisfies } \
 <p class="src">Source. LLMCert-C (arXiv 2402.15929), Table 1, average certification bounds at 95% confidence with $n = 250$.</p>
 </div>
 
-<p>Two further findings from the paper are worth knowing. Quantizing to 4 bits lowered the bounds consistently, for example Llama 11B on Wikidata vanilla went from $[0.50, 0.63]$ to $[0.45, 0.57]$. And plain benchmark accuracy often sat at or above the certified upper bound, which the authors read as evidence that static benchmarks overstate performance on the wider distribution.</p>
+<p>The paper reports two more findings. Quantizing to 4 bits lowered the bounds consistently, for example Llama 11B on Wikidata vanilla went from $[0.50, 0.63]$ to $[0.45, 0.57]$. And plain benchmark accuracy often sat at or above the certified upper bound, which the authors read as evidence that static benchmarks overstate performance on the wider distribution.</p>
 <p>C3LLM applies the same machinery to multi-turn risk, also with Clopper-Pearson at 95%. It reports certified lower bounds on catastrophic risk as high as 70% for the worst model under some conversation distributions. Claude Sonnet 4 and Nova Premier came out safest, and Mistral-Large and DeepSeek-R1 the riskiest. I could read the abstract and an Amazon Science write-up, but not the full results tables, so treat these as headline claims.</p>
 <p>The limits are the ones Step 1 promised. With 250 samples the interval is about 0.1 wide, so you cannot certify a failure rate of 0.1%. And the certificate is only about $\mathcal{D}$ and $\Phi$. LLMCert-C's own text says its results "should be viewed as probabilistic bounds rather than absolute guarantees".</p>
 <p class="take">Takeaway. Statistical certification is "sample from a designed distribution, judge with an oracle, apply Clopper-Pearson", and its strength comes entirely from how well the distribution and oracle capture what you care about.</p>
@@ -399,18 +399,18 @@ $$P = \sum_{s \in \mathcal{C}} \mu_x(s)\ \mathbf{1}[\, s \models \htmlClass{k-sp
 
 <h2 id="sec12">12. Otter, reusing verification across prompts</h2>
 <p>BEAVER verifies one prompt at a time. A real audit has thousands of prompts that ask the same thing in different words, personas or system prompts. Otter (a preprint by Wadhwa and coauthors, listed on the reading list) reuses work between them.</p>
-<p>The key observation is that the oracle reads only the response. If the response "a b @" leaks an address under one prompt, it leaks under every prompt that uses the same oracle. (In the privacy task the oracle can depend on the prompt, for example on which address is the secret, so the grouping has to respect that.) So the explored trie's <i>shape</i> and its verdicts transfer, and only the probabilities need recomputing. Otter calls the probability-free trie a <b>constraint horizon</b>.</p>
+<p>Otter starts from one fact. The oracle reads only the response. If the response "a b @" leaks an address under one prompt, it leaks under every prompt that uses the same oracle. (In the privacy task the oracle can depend on the prompt, for example on which address is the secret, so the grouping has to respect that.) So the explored trie's <i>shape</i> and its verdicts transfer, and only the probabilities need recomputing. Otter calls the probability-free trie a <b>constraint horizon</b>.</p>
 <p>To verify a new prompt, Otter instantiates the horizon. It runs each maximal path of the horizon through the model in one batched prefill, which returns the new prompt's probabilities for every prefix on that path at once. Then it continues BEAVER's Max-μ expansion from there and merges any new exploration back into the horizon. The bounds remain sound whatever the grouping or prompt order (their Theorem 4.7), because every probability is still computed under the new prompt.</p>
 
 <div class="fig">
-<p class="try"><span class="toy">toy</span> <b>Try</b> sliding the leak tendency. Prompt B is a different prompt with the same structural biases as A, so its next-token probabilities differ by a random amount at every prefix. The bar shows forward passes to verify B from scratch versus reusing A's horizon, where each maximal path counts as one pass. That is the toy's cost convention, and a long prefill costs more compute than one decode step, so read the bar as a count of model calls. Prefixes at the length cap are free in both counts, since the response must end there.</p>
+<p class="try"><span class="toy">toy</span> <b>Try</b> sliding the leak tendency. Prompt B is a different prompt with the same structural biases as A, so its next-token probabilities differ by a random amount at every prefix. The bar shows forward passes to verify B from scratch versus reusing A's horizon, where each maximal path counts as one pass. This is the toy's cost convention. A long prefill costs more compute than one decode step, so read the bar as a count of model calls. Prefixes at the length cap are free in both counts, since the response must end there.</p>
 <canvas id="f12c" height="150"></canvas>
 <div class="ctl"><label>leak tendency <span id="f12lv"></span><input type="range" id="f12l" min="0" max="2" step="0.05" value="0.4"></label><button id="f12r">reset</button></div>
 <div class="read" id="f12o"></div>
 </div>
 
 <p class="src"><span class="real">paper</span> Otter reports up to 5.35× fewer forward passes on privacy (10,000 Enron prompts, Qwen3-4B) and 1.2 to 1.9× on secure code. On AgentDojo prompt-injection prompts it gets 1.35 to 2.21× for Qwen models, but about 1.3× <i>more</i> passes for Llama-3.1-8B. Certified risk matched the per-prompt baseline within about 0.2 points on privacy.</p>
-<p>The reuse idea has a history the group knows well. Earlier work on incremental verification of classifiers reused proofs when a network is fine-tuned or quantized (proof transfer, incremental randomized smoothing). Otter applies the same instinct to many prompts instead of many models.</p>
+<p>The group has used this reuse idea before. Earlier work on incremental verification of classifiers reused proofs when a network is fine-tuned or quantized (proof transfer, incremental randomized smoothing). Otter applies the same instinct to many prompts instead of many models.</p>
 <p class="take">Takeaway. Because the oracle judges responses, not prompts, the explored response tree can be reused across similar prompts, and only the probabilities have to be recomputed.</p>
 
 <p class="part">Part IV · Hands-on</p>
@@ -421,7 +421,7 @@ $$P = \sum_{s \in \mathcal{C}} \mu_x(s)\ \mathbf{1}[\, s \models \htmlClass{k-sp
 <li><a href="https://github.com/uiuc-focal-lab/Beaver">BEAVER</a> and its <a href="https://beaverframework.pages.dev/">project page</a>, which has a risk leaderboard across open models.</li>
 <li><a href="https://github.com/uiuc-focal-lab/Revelio">Revelio</a>, which searches for combinations of scene concepts where a vision-language model consistently fails. It is a failure-discovery tool, not a certifier.</li>
 </ul>
-<p>A good first exercise is to take one property you care about at work, write its oracle as code, and write the prompt distribution as a short sampler. If you can't write the oracle, no method on this page can help yet, and that is useful to know.</p>
+<p>A good first exercise is to take one property you care about at work, write its oracle as code, and write the prompt distribution as a short sampler. If you can't write the oracle, no method on this page can help yet.</p>
 
 <h2 id="close">Summary of the chain</h2>
 <ol>
