@@ -191,7 +191,7 @@ img.ph{display:block;width:100%;border-radius:8px}
 <div class="read" id="gRead"></div></div>
 
 <p>Because $\lambda_t\lt 1$ and $V_t\ge-1$, the factor $1+\lambda_tV_t$ is always positive. You can never go broke, and wealth is a product of positive factors.</p>
-<p>The test is the simplest rule imaginable. <b>Reject the null the first time your wealth reaches $1/\alpha$.</b> For $\alpha=0.05$ that means turning 1 into 20.</p>
+<p>The test itself is a simple rule. <b>Reject the null the first time your wealth reaches $1/\alpha$.</b> For $\alpha=0.05$ that means turning 1 into 20.</p>
 <p class="take">Takeaway. A sequential test can be run as a betting game, where the critic decides which way to bet, the bet decides how much, and rejection means your wealth hit $1/\alpha$.</p>
 
 <h2 id="sec3">3. Why wealth counts as evidence</h2>
@@ -224,7 +224,7 @@ img.ph{display:block;width:100%;border-radius:8px}
 <p class="take">Takeaway. Under the null, wealth is a nonnegative martingale, so by Ville's inequality "reject when wealth reaches $1/\alpha$" has false alarm rate at most $\alpha$ no matter how the bets are chosen.</p>
 
 <h2 id="sec4">4. How much to bet, and the e-power</h2>
-<p>Validity is free. Power is not. When the null is false, a good bettor reaches $1/\alpha$ quickly and a bad one slowly or never. So the question becomes how to size the bet when the game is tilted in your favour.</p>
+<p>Validity holds for any bets, but power depends on them. When the null is false, a good bettor reaches $1/\alpha$ quickly and a bad one slowly or never. So the question becomes how to size the bet when the game is tilted in your favour.</p>
 <p>Wealth is a product, so its logarithm is a sum.</p>
 $$\log\mathcal W_T=\sum_{t=1}^T\log(1+\lambda_tV_t)$$
 <p>If the payoffs were i.i.d. and the bet a constant $\lambda$, the law of large numbers says this sum is close to $T$ times the average term, $\mathbb E[\log(1+\lambda V)]$. This average is the growth rate of your wealth per round. In the testing literature the expected log growth of one round is called the <b>e-power</b>. The time to reach $1/\alpha$ is roughly $\log(1/\alpha)$ divided by it.</p>
@@ -395,7 +395,7 @@ $$\lambda_{t+1}\in\left[0,\ \min\left\{1,\ \frac{\alpha_{\mathrm r}\sqrt{2K}\ \w
 <p>The critic's mean payoff is a raw average divided by the normalizer, $\mathbb E[V_{t+1}\mid\text{past}]=\frac{1}{\sqrt{2K}\,\widehat{\mathrm{MMD}}_b}\cdot\frac1t\sum_{i\le t}g(Z_i)$, where $g(z')=\mathbb E_Z[h(Z,z')]$ is the true witness difference at a past pair.</p>
 <p>The raw average is a mean of $t$ i.i.d. bounded terms. Each has mean $\mathrm{MMD}^2$ and variance $\zeta$. Bennett's inequality says it falls below its mean by more than the width term with probability at most $\delta_0$. The paper's Proposition 8 is this lower-tail bound.</p>
 <p>Replace the unknown $\mathrm{MMD}^2$ and $\zeta$ by their confidence bounds, at a cost of $\delta_1+\delta_2$ more failure probability. The result is a high-probability lower bound $-b$ on the mean payoff, with $b=[\text{width}-\widetilde{\mathrm{MMD}}{}^2]_+/(\sqrt{2K}\,\widehat{\mathrm{MMD}}_b)$. The cap is $\alpha_{\mathrm r}/b$, which is the fraction in the theorem. I have not checked the constants (the $\tfrac14$ and the 16), which come from the paper's appendix.</p></details>
-<p>The behaviour matches the intuition. At small $t$ the width is large, so the cap is small. Under the alternative the width shrinks to zero while the MMD lower bound becomes positive, so the bracket reaches zero and the interval opens up to $[0,1)$.</p>
+<p>At small $t$ the width is large, so the cap is small. Under the alternative the width shrinks to zero while the MMD lower bound becomes positive, so the bracket reaches zero and the interval opens up to $[0,1)$.</p>
 <p><b>FLOE-R</b> computes the FLOE bet and clips it to this interval. The version used in the experiments makes two simplifications. It replaces $\phi_+^{-1}(u)$ with the simpler upper bound $u/3+\sqrt{2u}$ (the paper names this function $h^{-1}$, which has nothing to do with the pair kernel $h$), and it leaves the variance estimate unpenalized (no $\epsilon^{(2)}$). The paper says plainly that dropping the variance penalty gives up the finite-sample guarantee of the theorem. The defaults are $\alpha_{\mathrm r}=\delta_0=\delta_1=0.1$.</p>
 <p>Keep the guarantee in proportion. A tolerance of $0.1$ allows an expected loss of a tenth of your wealth in one round, which is large next to a growth rate near $0.006$ per round on this problem. The probability statement holds at each step separately, not for all steps at once. And the bound is on the mean payoff, while the damage from overbetting a critic with a positive edge (step 4) comes from variance, which the cap only limits as a side effect of keeping bets small. In practice the cap works as a data-driven way to shrink early bets.</p>
 
