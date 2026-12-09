@@ -105,11 +105,11 @@ body{overflow-x:hidden}
 <!-- STEP 1 -->
 <h2 id="step-1"><span class="stepno">1</span>Weight decay is a weighted average</h2>
 <p>Start from something you already use. AdamW and friends apply <em>decoupled weight decay</em>. Each step first shrinks the weights by a small factor and then adds the optimizer's update. The shrink factor is the learning rate times a weight-decay coefficient.</p>
-<p>Here is the trick that the whole paper rests on. You can rewrite "shrink, then step" as "move a small fraction of the way toward some other point". That other point is what the paper calls a <span class="c-z">proposal</span>.</p>
+<p>The whole paper rests on one rewrite. "Shrink, then step" is the same as "move a small fraction of the way toward some other point". That other point is what the paper calls a <span class="c-z">proposal</span>.</p>
 
 <h3>A tiny example</h3>
 <p>Take a single weight <span class="math">$\X^k = 2$</span>, learning rate <span class="math">$\eta = 0.1$</span>, weight decay <span class="math">$w = 0.5$</span>, and an update direction <span class="math">$u = 1$</span>. The usual rule gives <span class="math">$\X^{k+1} = 2 - 0.1\,(1 + 0.5 \cdot 2) = 1.8$</span>.</p>
-<p>Now set <span class="math">$\lambda = \eta w = 0.05$</span> and a proposal <span class="math">$\Z = -u/w = -2$</span>. Moving 5% of the way from 2 toward −2 gives <span class="math">$0.95 \cdot 2 + 0.05 \cdot (-2) = 1.8$</span>. Same number.</p>
+<p>Now set <span class="math">$\lambda = \eta w = 0.05$</span> and a proposal <span class="math">$\Z = -u/w = -2$</span>. Moving 5% of the way from 2 toward −2 gives <span class="math">$0.95 \cdot 2 + 0.05 \cdot (-2) = 1.8$</span>, the same number.</p>
 
 <h3>Formal statement</h3>
 <div class="deriv">
@@ -143,7 +143,7 @@ body{overflow-x:hidden}
 
 <h3>The spectral case (Muon and Scion)</h3>
 <p>For a weight matrix, Muon and Scion use the ball of the <em>spectral norm</em>, the largest singular value. The corner of that ball in the direction of a matrix <span class="math">$M = U\Sigma V^\top$</span> is <span class="math">$-\rho\,UV^\top$</span>. In words, keep the singular vectors and set every singular value to 1. Muon approximates <span class="math">$UV^\top$</span> with a few Newton–Schulz iterations, and the paper writes it as <span class="math">$\mathrm{msign}(M)$</span>.</p>
-<p>A concrete case. The matrix <span class="math">$\begin{pmatrix}3&amp;1\\1&amp;1\end{pmatrix}$</span> has singular values <span id="sv-a" class="math"></span> and <span id="sv-b" class="math"></span>. Its <span class="math">$\mathrm{msign}$</span> is the identity matrix, because the matrix is symmetric positive definite, so <span class="math">$U = V$</span>. Both directions now get the same step size, which is the whole point of Muon.</p>
+<p>For a concrete case, take the matrix <span class="math">$\begin{pmatrix}3&amp;1\\1&amp;1\end{pmatrix}$</span>, with singular values <span id="sv-a" class="math"></span> and <span id="sv-b" class="math"></span>. The matrix is symmetric positive definite, so <span class="math">$U = V$</span> and its <span class="math">$\mathrm{msign}$</span> is the identity matrix. Both directions now get the same step size, which is what Muon is built to do.</p>
 
 <h3>Formal statement</h3>
 <p>For a convex <span class="math">$h$</span>, the proposal is</p>
@@ -212,7 +212,7 @@ $$\lambda_k = \lambda \;\Rightarrow\; \X^k = (1-\lambda)^k \Z^0 + \sum_{j=1}^{k}
 
 <!-- STEP 5 -->
 <h2 id="step-5"><span class="stepno">5</span>Optimism, or Nesterov as a guess</h2>
-<p>Optimism comes from online learning (Rakhlin and Sridharan, 2013). The idea is simple. Before the next gradient arrives, you place your bet using a <em>guess</em> of it. If the guess is good, you lose less. The natural guess for the next gradient is the most recent one.</p>
+<p>Optimism comes from online learning (Rakhlin and Sridharan, 2013). Before the next gradient arrives, you place your bet using a <em>guess</em> of it. If the guess is good, you lose less. The natural guess for the next gradient is the most recent one.</p>
 <p>SODA builds the guess by mixing a little of the fresh gradient back into the momentum, <span class="math">$\Mb^{k+1} = (1-\bar\alpha_k)\M^{k+1} + \bar\alpha_k\G^k$</span>. Momentum alone lags behind a moving target, because it averages old gradients. Adding <span class="math">$\bar\alpha$</span> of the newest gradient cuts the lag, but it also lets more noise through.</p>
 <p>This is exactly Nesterov momentum as Muon implements it. With buffer weight <span class="math">$\alpha$</span>, Muon steps along <span class="math">$\beta\M^{k+1} + (1-\beta)\G^k$</span>, which is <span class="math">$\bar\alpha = \alpha$</span>.</p>
 
@@ -243,7 +243,7 @@ $$\lambda_k = \lambda \;\Rightarrow\; \X^k = (1-\lambda)^k \Z^0 + \sum_{j=1}^{k}
 <div>$$= \eta\big[(k+1)\M^{k+1} + \G^k\big]$$</div><div class="why">The factor <span class="math">$k+2$</span> cancels.</div>
 <div>$$= \eta\Big[\textstyle\sum_{j=0}^{k}\G^j + \G^k\Big]$$</div><div class="why">From step 4, <span class="math">$(k+1)\M^{k+1}$</span> is the sum of all gradients.</div>
 </div>
-<p>So the optimistic proposal is dual averaging where the newest gradient is counted twice. That is the classic optimistic dual averaging update, with the last gradient as the guess for the next one. In theory, this extra term lets the regret depend on how much consecutive gradients change instead of on their size, which is what makes smooth problems faster (step 7).</p>
+<p>So the optimistic proposal is dual averaging where the newest gradient is counted twice. That is the classic optimistic dual averaging update, with the last gradient as the guess for the next one. In theory, this extra term lets the regret (the online-learning loss gap defined in step 7) depend on how much consecutive gradients change instead of on their size. That is what makes smooth problems faster.</p>
 <div class="take"><b>Takeaway</b><br>Optimism adds a fraction <span class="math">$\bar\alpha$</span> of the newest gradient to the momentum, trading lag for noise, and Nesterov momentum is the case <span class="math">$\bar\alpha = \alpha$</span>.</div>
 
 <!-- STEP 6 -->
@@ -282,7 +282,7 @@ $$\begin{aligned}
 
 <!-- STEP 7 -->
 <h2 id="step-7"><span class="stepno">7</span>What the theory proves</h2>
-<p>So far everything was rewriting. The theory is where the paper earns a prescription. It proves a convergence rate for SODA on convex problems and reads off the parameter choices that achieve it. Those choices are what the wrapper copies.</p>
+<p>The steps so far only rewrote existing optimizers. The theory is what gives the paper a prescription. It proves a convergence rate for SODA on convex problems and reads off the parameter choices that achieve it. Those choices are what the wrapper copies.</p>
 
 <h3>Two ideas from online learning</h3>
 <p><em>Regret</em> is the gap between the total loss of your sequence of guesses and the total loss of the best fixed point in hindsight. An algorithm is good if its regret grows slower than the number of steps.</p>
@@ -325,7 +325,7 @@ $$\mathbb E\big[f(\X^{n-1}) - f(x^\star)\big] = O\!\left(\frac{(\rho+1)\,L R_\st
 </div>
 
 <h3>Where this breaks</h3>
-<p>The proof needs a strongly convex <span class="math">$h$</span>. The norm-ball indicators behind Lion, Signum, Scion and Muon are flat inside the ball, so they are not strongly convex and the corollary does not cover them directly. The paper's workaround adds a small <span class="math">$\tau\psi$</span> with <span class="math">$\psi$</span> strongly convex, which keeps the <span class="math">$1/\sqrt n$</span> dependence but costs a factor <span class="math">$1/\sqrt\tau$</span>. And of course neural network losses are not convex.</p>
+<p>The proof needs a strongly convex <span class="math">$h$</span>. The norm-ball indicators behind Lion, Signum, Scion and Muon are flat inside the ball, so they are not strongly convex and the corollary does not cover them directly. The paper's workaround adds a small <span class="math">$\tau\psi$</span> with <span class="math">$\psi$</span> strongly convex, which keeps the <span class="math">$1/\sqrt n$</span> dependence but costs a factor <span class="math">$1/\sqrt\tau$</span>. Neural network losses are also not convex.</p>
 <div class="take"><b>Takeaway</b><br>For convex smooth problems, SODA with uniform primal averaging <span class="math">$\lambda_k = 1/(k+2)$</span> and a stepsize growing like <span class="math">$k+2$</span> reaches the optimal noisy rate, and that parameter choice is the seed of the wrapper.</div>
 
 <!-- STEP 8 -->
