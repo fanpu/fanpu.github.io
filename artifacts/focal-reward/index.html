@@ -286,7 +286,7 @@ $$\Pr\big(L\,\mathbf a^\top \mathbf D \le 0\big) \le \exp\!\Big(-\tfrac12\,\Xi(\
 <div>$$\le \exp\!\big(-\lambda\nu + \tfrac12\lambda^2\,\mathbf a^\top\Sigma\mathbf a\big)$$</div><div class="why">Sub-Gaussian assumption with $\mathbf u = -\lambda\mathbf a$.</div>
 <div>$$= \exp\!\Big(-\frac{\nu^2}{2\,\mathbf a^\top\Sigma\mathbf a}\Big)$$</div><div class="why">Choose the best $\lambda = \nu / \mathbf a^\top\Sigma\mathbf a$, which minimizes the quadratic in the exponent.</div>
 </div>
-<p>So weights with a higher SNR $\Xi$ provably misassign credit less often. The paper allows the noise matrix to depend on $L$ and takes the worse of the two, hence the $\max_\ell$ in its statement.</p>
+<p>So weights with a higher SNR $\Xi$ get a smaller upper bound on the chance of misassigning credit. It is a bound, not the exact rate, so it does not prove that a higher-$\Xi$ weighting always errs less often. The paper allows the noise matrix to depend on $L$ and takes the worse of the two, hence the $\max_\ell$ in its statement.</p>
 
 <h3>Theorem 2. The best weights are headroom-weighted</h3>
 <p>Which $\mathbf a$ maximizes $\Xi$? With isotropic noise, $\Sigma = \sigma^2 I$ (same noise on every criterion, no correlations), we get $\Xi(\mathbf a) = (\mathbf a^\top\boldsymbol\eta)^2 / (\sigma^2\|\mathbf a\|^2)$. By Cauchy-Schwarz, $(\mathbf a^\top\boldsymbol\eta)^2 \le \|\mathbf a\|^2\|\boldsymbol\eta\|^2$, with equality when $\mathbf a \propto \boldsymbol\eta$. So the best weights point along the signal itself.</p>

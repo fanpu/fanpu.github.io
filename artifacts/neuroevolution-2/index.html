@@ -157,7 +157,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 
 <p>Tiny example, minimizing both cases and cost. $A=(10,\,5)$, $B=(12,\,5)$, $C=(4,\,9)$. $A$ dominates $B$ (fewer cases, same cost). Neither $A$ nor $C$ dominates the other, so the front is $\{A, C\}$.</p>
 
-<p><b>NSGA-II</b> (Deb et al., 2002) is the standard GA for this, and every decision-making system in steps 1 to 4 uses it. It sorts the population into layers, first the non-dominated front, then the front of what remains, and so on, and selects by layer. When only part of a layer fits in the next population, it keeps the points in sparse regions of the front (a "crowding distance"), so the population spreads along the whole trade-off curve.</p>
+<p><b>NSGA-II</b> (Deb et al., 2002) is the standard GA for this, and the systems in steps 1, 3 and 4 use it (Tutum et al. evolved the Context+Skill networks of step 1 with it). It sorts the population into layers, first the non-dominated front, then the front of what remains, and so on, and selects by layer. When only part of a layer fits in the next population, it keeps the points in sparse regions of the front (a "crowding distance"), so the population spreads along the whole trade-off curve.</p>
 
 <p class="take">Takeaway. With two competing goals, evolution returns a whole Pareto front of compromises, and NSGA-II is the usual way to get it.</p>
 
