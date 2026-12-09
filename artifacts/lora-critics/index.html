@@ -91,7 +91,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <p class="kick">NeurIPS 2026 poster · Sydney</p>
 <h1>Training a critic through a keyhole: LoRA as a regularizer for off-policy RL</h1>
 <p class="lede">Off-policy RL agents learn a critic, a network that predicts how good an action is. Bigger critics should predict better, yet they tend to fit the noise in their own replay data and drift. This paper asks a simple question. What if a big critic keeps its random initial weights frozen and is only allowed to change through a thin low-rank update?</p>
-<p>The answer they report is that this "LoRA from scratch" critic scores higher than both the plain dense critic and a pruned sparse critic on hard locomotion and robot-hand tasks. The idea is cheap to try, and it turns a fine-tuning trick into a training-time regularizer. That makes it worth understanding carefully, including where the evidence is thin.</p>
+<p>The authors report that this "LoRA from scratch" critic scores higher than both the plain dense critic and a pruned sparse critic on hard locomotion and robot-hand tasks. The idea is cheap to try, and it turns a fine-tuning trick into a training-time regularizer. That makes it worth understanding carefully, including where the evidence is thin.</p>
 
 <div class="box">
 <dl>
@@ -175,7 +175,7 @@ $$\mathcal L(\theta)=\mathbb E_{(s,a,R,s')}\Big[\big(Q_\theta(s,a)-y\big)^2\Big]
 <p>In supervised learning, bigger networks usually help. In deep RL that was long not true for critics. Naively widening a SAC critic often made learning unstable, partly because of the compounding above and partly because RL networks lose <b>plasticity</b>, their ability to keep fitting new targets as training goes on (Lyle et al., Nikishin et al.). A line of 2024 to 2025 work found architectures that do scale. Three matter here.</p>
 <p><b>SimbaV2</b> (Lee et al., ICML 2025) builds the critic from residual blocks and keeps everything on the unit sphere. Features are normalized to unit length, and after every optimizer step each weight row is projected back to unit length, $w \leftarrow w/\lVert w\rVert_2$. Blocks mix old and new features with a learned interpolation (called LERP), and learned per-channel scalers restore magnitude. Constraining lengths this way keeps effective learning rates steady as the network grows.</p>
 <p><b>BRC</b>, "Bigger, Regularized, Categorical" (Nauman et al., NeurIPS 2025), uses a wide residual MLP with LayerNorm (the BroNet backbone, $d_h=4096$ here), weight decay and a categorical critic. It is a strong recipe for very large critics.</p>
-<p><b>Static sparsity</b> (Ma et al., ICML 2025, "Network sparsity unlocks the scaling potential of deep RL"). Randomly prune most weights once at initialization and never change the mask. The surprise was that this simple step let critics scale further. The pruning pattern here is Erdős–Rényi, which keeps a fraction of weights in each layer that depends on the layer's shape. This is the paper's main baseline, called <span class="c-sparse">Sparse</span>, tuned to have about as many trainable parameters as the LoRA critic.</p>
+<p><b>Static sparsity</b> (Ma et al., ICML 2025, "Network sparsity unlocks the scaling potential of deep RL"). It randomly prunes most weights once at initialization and never changes the mask. The surprise was that this simple step let critics scale further. The pruning pattern here is Erdős–Rényi, which keeps a fraction of weights in each layer that depends on the layer's shape. This is the paper's main baseline, called <span class="c-sparse">Sparse</span>, tuned to have about as many trainable parameters as the LoRA critic.</p>
 <p>The common thread is that a big critic needs some <em>structure</em> that limits how it can change. Sparsity limits which weights exist. This paper limits the directions in which the weights can move.</p>
 <p class="take">Takeaway. Big critics work when something structurally restrains them, and static sparsity was the simplest such restraint before this paper.</p>
 
@@ -198,7 +198,7 @@ $$\Weff \;=\; \Wz \;+\; \frac{\alpha_{\text{lora}}}{r}\,\BA,\qquad \alpha_{\text
 <div class="read" id="f2o"></div>
 </div>
 
-<p>The fact behind the widget is <b>rank subadditivity</b>. For any matrices of the same shape, $\operatorname{rank}(X+Y)\le\operatorname{rank}(X)+\operatorname{rank}(Y)$. Derivation, one line at a time.</p>
+<p>The fact behind the widget is <b>rank subadditivity</b>. For any matrices of the same shape, $\operatorname{rank}(X+Y)\le\operatorname{rank}(X)+\operatorname{rank}(Y)$. Here is the derivation, one line at a time.</p>
 <div class="deriv">
 <div>$$\operatorname{col}(X+Y)\subseteq \operatorname{col}(X)+\operatorname{col}(Y)$$</div><div class="why">Each column of $X+Y$ is a column of $X$ plus a column of $Y$, so it lies in the span of both column spaces.</div>
 <div>$$\operatorname{rank}(X+Y)\le \operatorname{rank}(X)+\operatorname{rank}(Y)$$</div><div class="why">A span of two subspaces has dimension at most the sum of their dimensions.</div>
@@ -223,7 +223,7 @@ $$\Weff \;=\; \Wz \;+\; \frac{\alpha_{\text{lora}}}{r}\,\BA,\qquad \alpha_{\text
 <div class="deriv">
 <div>$$\lVert w+s\delta\rVert_2^2=1$$</div><div class="why">The condition we want, squared so it is a polynomial.</div>
 <div>$$\lVert w\rVert^2+2s\langle w,\delta\rangle+s^2\lVert\delta\rVert^2=1$$</div><div class="why">Expand the dot product $(w+s\delta)\cdot(w+s\delta)$.</div>
-<div>$$\lVert\delta\rVert^2 s^2+2\langle w,\delta\rangle s+(\kappa-1)=0$$</div><div class="why">Move the 1 over and write $\kappa=\lVert w\rVert^2$. A quadratic in $s$.</div>
+<div>$$\lVert\delta\rVert^2 s^2+2\langle w,\delta\rangle s+(\kappa-1)=0$$</div><div class="why">Move the 1 over and write $\kappa=\lVert w\rVert^2$. This is a quadratic in $s$.</div>
 <div>$$s_+\,s_-=\frac{\kappa-1}{\lVert\delta\rVert^2}$$</div><div class="why">For $as^2+bs+c=0$ the two roots multiply to $c/a$.</div>
 <div>$$\kappa<1\ \Rightarrow\ s_+s_-<0$$</div><div class="why">A negative product means the roots are real and have opposite signs, so exactly one root is positive.</div>
 <div>$$s_j=\frac{-\langle w,\delta\rangle+\sqrt{\langle w,\delta\rangle^2-\lVert\delta\rVert^2(\kappa-1)}}{\lVert\delta\rVert^2}$$</div><div class="why">The quadratic formula, taking the $+$ root. The paper clamps the denominator with a small $\varepsilon$.</div>
@@ -299,7 +299,7 @@ $$\Weff \;=\; \Wz \;+\; \frac{\alpha_{\text{lora}}}{r}\,\BA,\qquad \alpha_{\text
 <li>Off-policy methods reuse a replay buffer many times, so the critic can fit the buffer's quirks.</li>
 <li>Bootstrapping compounds small per-transition errors into large value errors, so restraint pays off more than in supervised learning.</li>
 <li>Big critics only scale with structural restraint, such as SimbaV2's unit-norm weights, BRC's recipe or static sparsity.</li>
-<li>LoRA from scratch is a new restraint. The forward pass uses a full-rank random matrix plus a low-rank learned update, so the forward pass keeps high rank while the change from the base is confined to rank $r$.</li>
+<li>LoRA from scratch is a new restraint. The forward pass uses a full-rank random matrix plus a low-rank learned update, so the effective weight keeps high rank while the change from the base is confined to rank $r$.</li>
 <li>With SimbaV2, a quadratic rescaling keeps each row on the unit sphere without touching the base, which works because the base rows have squared length below 1 (0.5 in the paper).</li>
 <li>Across 13 tasks the large LoRA critics beat dense and parameter-matched sparse critics on average, with the clearest wins on DMC dog and humanoid tasks.</li>
 </ol>
@@ -308,9 +308,9 @@ $$\Weff \;=\; \Wz \;+\; \frac{\alpha_{\text{lora}}}{r}\,\BA,\qquad \alpha_{\text
 <ul>
 <li><b>No mechanism is measured.</b> The paper argues by analogy that a low-rank update is a regularizer, but it does not measure anything that would distinguish explanations. Candidates include implicit regularization of the optimizer path, slower effective learning rate, preserved plasticity, or reduced feature-rank collapse. The authors themselves say they do not separate low-rank parameterization from constrained optimization.</li>
 <li><b>Baselines are thin on the regularization side.</b> Sparse is the right structural baseline. But there is no matched sweep of plain weight decay strength, no dense critic narrowed to the same trainable count at the same depth, no spectral-norm regularizer, and dropout is tested on only two tasks.</li>
-<li><b>Statistics.</b> Five seeds with sizeable error bars. Several per-task gaps over Sparse are within one standard deviation (dog-walk, dog-stand, Velocity-Flat-H1). No aggregate interval statistics such as IQM with bootstrap confidence intervals are given, which the RL community increasingly expects (Agarwal et al. 2021).</li>
+<li><b>Statistics.</b> There are five seeds with sizeable error bars. Several per-task gaps over Sparse are within one standard deviation (dog-walk, dog-stand, Velocity-Flat-H1). No aggregate interval statistics such as IQM with bootstrap confidence intervals are given, which the RL community increasingly expects (Agarwal et al. 2021).</li>
 <li><b>Tuning budget.</b> LoRA brings its own weight decay, rank and initialization choices. The paper does not say whether the baselines received a comparable tuning budget.</li>
-<li><b>Scope.</b> State-based continuous control only. No pixels, no offline RL, no discrete actions. Whether the gain grows with UTD, where overfitting is worst, is untested.</li>
+<li><b>Scope.</b> The experiments cover state-based continuous control only, with no pixels, no offline RL and no discrete actions. Whether the gain grows with UTD, where overfitting is worst, is untested.</li>
 <li><b>How much to update.</b> I would treat this as a credible, cheap trick that probably helps large critics a bit, roughly in the same family as sparsity. I would not yet believe that low-rank updates are special compared with other ways of slowing a critic down.</li>
 </ul>
 
