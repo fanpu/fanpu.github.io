@@ -219,7 +219,7 @@ $$\U_{\text{PPL}}(\ystar,x)=-\frac{1}{L}\sum_{l=1}^{L}\log P(y^*_l\mid y^*_{\lt 
 
 <p>Before comparing scores we need to know what "good" means. The main use in the tutorial is <b>selective generation</b>. If the score is below a threshold $\tau$, show the answer. Otherwise say "I don't know". A good score makes the answers we keep much more accurate, while refusing as few as possible.</p>
 
-<p>Tiny example from Panov's slides. A model is right 80% of the time. With a threshold that keeps 70% of the answers, accuracy on the kept ones rises to 95%. So we trade 30% coverage for a fifth of the errors.</p>
+<p>Tiny example from Panov's slides. A model is right 80% of the time. With a threshold that keeps 70% of the answers, accuracy on the kept ones rises to 95%. So we give up 30% coverage, and the error rate on the answers we keep falls from 20% to 5%, a quarter of what it was.</p>
 
 <p>To evaluate a score over a whole dataset, sweep the threshold. Sort the answers from most to least uncertain and reject them one by one. After each rejection, record the average quality of what's left. This gives a <b>rejection curve</b>. Two reference curves bracket it. A random score gives a flat line at the dataset's average quality. An oracle that knows the true quality rejects the worst answers first and climbs as fast as possible.</p>
 
