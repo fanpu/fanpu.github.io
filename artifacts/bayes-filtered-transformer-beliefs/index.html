@@ -128,7 +128,7 @@ button.right{background:#e7f4ea;border-color:var(--ok)}button.wrong{background:#
 <p class="kick">NeurIPS 2026 · poster #S208 · explainer</p>
 <h1>What does a Bayes-filtered transformer believe?</h1>
 <p class="lede">Train a transformer on sequences that each come from a hidden task, and it learns to predict the next token as if it were doing Bayesian inference. But a prediction is only the output of an inference. What prior did the model start from, and what does it think the hidden task is after reading the prompt?</p>
-<p>This matters because two models can give the same prediction while holding different beliefs. The standard example is in-context linear regression, where researchers ask whether a model has memorized its training tasks or learned the general rule. Until now that question was answered by comparing predictions. This paper gives a way to pull out the model's implied prior and posterior, using nothing but the model's ability to generate.</p>
+<p>This matters because two models can give the same prediction while holding different beliefs. The standard example is in-context linear regression, where researchers ask whether a model has memorized its training tasks or learned the general rule. Until now that question was answered by comparing predictions. This paper gives a way to pull out the model's implied prior and posterior, using nothing but the model's ability to generate. On in-context linear regression, the recovered beliefs switch from memorizing to generalizing at a larger task pool than the predictions do.</p>
 
 <div class="box">
 <dl>
@@ -206,7 +206,7 @@ button.right{background:#e7f4ea;border-color:var(--ok)}button.wrong{background:#
 <div>$$= \int_0^1 \theta\; p(\theta\mid y_{1:n})\,d\theta$$</div><div class="why">Given $\theta$, the chance of heads is $\theta$.</div>
 <div>$$= \frac{1+k}{2+n}$$</div><div class="why">This is the mean of $\text{Beta}(1+k,1+n-k)$.</div>
 </div>
-<p>Notice what was lost. The posterior is a whole curve. The prediction for a coin flip is one number, the mean of that curve. Many different curves share the same mean. Hold on to this, because it is the heart of the paper.</p>
+<p>Notice what was lost. The posterior is a whole curve. The prediction for a coin flip is one number, the mean of that curve. Many different curves share the same mean. The whole paper is built on this gap between a posterior and its summary.</p>
 <p class="take">Takeaway. A next-step prediction is a summary of the posterior, and a summary can be the same for different posteriors.</p>
 
 <h2 id="sec3">3. The Bayes-filtered transformer</h2>
@@ -292,7 +292,7 @@ $$\htmlClass{k-gen}{\Pi^{\text{gen}}(\cdot\mid c)=\mathcal N\Big(\hat w_{\text{r
 <p class="take">Takeaway. Equal point predictions at a prompt do not imply equal beliefs, so the memorize-or-generalize question should be asked in the space of tasks.</p>
 
 <h2 id="sec6">6. Beliefs are imagined futures</h2>
-<p>The transformer has no slot labelled "posterior over $w$". All it can do is output the next-token distribution. Here is the idea that gets around this. For the coin, your belief about $\theta$ is the same thing as your belief about the long-run fraction of heads in flips you have not seen yet.</p>
+<p>The transformer has no slot labelled "posterior over $w$". All it can do is output the next-token distribution. The way around this starts from the coin. There, your belief about $\theta$ is the same thing as your belief about the long-run fraction of heads in flips you have not seen yet.</p>
 <p>So you can sample from the posterior without ever writing it down.</p>
 <ol>
 <li>Use your predictive rule to draw the next flip.</li>
@@ -431,7 +431,7 @@ $$\Delta_{\text{MSE}} = \mathbb E_{c\sim P}\Big[\frac1\ell\sum_{k=1}^{\ell}\big(
 </div>
 
 <p>Three things to notice. At $M=32$ the posterior is a narrow bump on the memorized task. At $M=256$ it has the width of the generalizing Gaussian, though for this prompt its center sits about $0.08$ to one side. At $M=128$ it is centered on the memorized task but is wider than at $M=32$, and far narrower than the Gaussian.</p>
-<p>Now a point the figure makes that I have not seen stated on the poster. At $M=32$ and $N=223$ the bump has standard deviation $0.031$. Suppose the model generated every response from one fixed $w$ plus noise. Least squares over the 255 pairs would still vary from rollout to rollout, by about $\sqrt{0.25\cdot 223}/255\approx0.029$ per coordinate (the 32 prompt pairs are shared by all rollouts and add no spread). So the bump's width is about what you would get from estimation noise alone. The model's implied posterior there may be a point mass, as the memorizing reference says, and the width you see is the finite rollout. This is my calculation, not the paper's.</p>
+<p>The figure also shows something I have not seen stated on the poster. At $M=32$ and $N=223$ the bump has standard deviation $0.031$. Suppose the model generated every response from one fixed $w$ plus noise. Least squares over the 255 pairs would still vary from rollout to rollout, by about $\sqrt{0.25\cdot 223}/255\approx0.029$ per coordinate (the 32 prompt pairs are shared by all rollouts and add no spread). So the bump's width is about what you would get from estimation noise alone. The model's implied posterior there may be a point mass, as the memorizing reference says, and the width you see is the finite rollout. This is my calculation, not the paper's.</p>
 
 <h3>The task-diversity threshold, in both spaces</h3>
 <div class="fig">
@@ -455,7 +455,7 @@ $$\Delta_{\text{MSE}} = \mathbb E_{c\sim P}\Big[\frac1\ell\sum_{k=1}^{\ell}\big(
 </table></div>
 <p class="src">Linear regression, in-distribution prompts. Bold marks the closer reference.</p>
 
-<p><b>The direction of the gap is not the same everywhere.</b> In balls and urns the order flips. The posterior switches between $M=2^7$ and $2^8$, and the predictions only between $2^9$ and $2^{10}$. So the general lesson is that the two spaces can disagree about where the threshold is. It is not that beliefs always lag predictions.</p>
+<p><b>The direction of the gap is not the same everywhere.</b> In balls and urns the order flips. The posterior switches between $M=2^7$ and $2^8$, and the predictions only between $2^9$ and $2^{10}$. So the general lesson is that the two spaces can disagree about where the threshold is, in either direction. Beliefs do not always lag predictions.</p>
 <p><b>Out-of-distribution prompts.</b> For linear regression with small $M$, the recovered posterior on new tasks is far from both references. At $M=32$ the two energy distances are $3.6$ and $3.7$, against values below $0.3$ in distribution. The arXiv version says the authors cannot yet explain this. By $M=512$ the posterior is close to the generalizing reference, with an energy distance of about $0.03$.</p>
 <p><b>The prior.</b> With an empty prompt, PMC at small $M$ recovers the discrete pool prior. You can see this in the figure above by choosing "Prior" at $M=32$. At large $M$ the pool prior and the Gaussian prior are nearly the same distribution, so the two distances converge.</p>
 
