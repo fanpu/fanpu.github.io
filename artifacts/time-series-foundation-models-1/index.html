@@ -100,8 +100,8 @@ svg text{font-family:"IBM Plex Sans",sans-serif}
 <p class="kick">NeurIPS 2026 · Tutorial (Paris) · Explainer series, Part 1 of 3</p>
 <h1>Time series foundation models, Part 1. How one pretrained model forecasts any series</h1>
 
-<p class="lede">A forecasting team used to fit one model per dataset. Sales got one model, server load got another, and each needed its own history and tuning. Time series foundation models (TSFMs) promise something different. One network, pretrained once on billions of points, forecasts a series it has never seen, with no training at all. This is called <b>zero-shot</b> forecasting.</p>
-<p>That raises real questions. How do you feed numbers of any scale and frequency into one network? What should it output when the future is uncertain? And how would you know it actually beats a one-line baseline? This page builds the answers from scratch. It is Part 1 of a series for the NeurIPS 2026 tutorial below, covering the forecasting half.</p>
+<p class="lede">A forecasting team used to fit one model per dataset. Sales got one model, server load got another, and each needed its own history and tuning. Time series foundation models (TSFMs) promise to replace all of that with one network. Pretrained once on billions of points, it forecasts a series it has never seen, with no training at all. This is called <b>zero-shot</b> forecasting.</p>
+<p>This raises three questions. How do you feed numbers of any scale and frequency into one network? What should it output when the future is uncertain? And how would you know it actually beats a one-line baseline? This page builds the answers from scratch. It is Part 1 of a series for the NeurIPS 2026 tutorial below, covering the forecasting half.</p>
 
 <div class="box">
 <dl>
@@ -189,7 +189,7 @@ $$\textcolor{15803d}{\hat y_h} = x_{\,C - m + 1 + ((h-1) \bmod m)}, \qquad h = 1
 
 <!-- ================= STEP 2 ================= -->
 <h2 id="sec2">2. Putting every series on one scale</h2>
-<p>One network has to read hourly kilowatts in the thousands and daily temperatures near zero. If you feed raw numbers, the network's weights would need to work for both, which is hopeless. So every TSFM first divides each series by a <b>scale</b> $s$ computed from its own context, forecasts in those units, and multiplies back at the end.</p>
+<p>One network has to read hourly kilowatts in the thousands and daily temperatures near zero. If you fed it raw numbers, its weights would have to work at both scales at once, which is hopeless. So every TSFM first divides each series by a <b>scale</b> $s$ computed from its own context, forecasts in those units, and multiplies back at the end.</p>
 <p>Chronos uses <b>mean scaling</b>. It sets $s$ to the average absolute value of the context and divides every value by it.</p>
 $$s = \frac{1}{C}\sum_{i=1}^{C} |x_i|, \qquad \tilde x_i = \frac{x_i}{s}.$$
 <div class="series"><span class="label">Tiny example</span>
@@ -224,7 +224,7 @@ $$s = \frac{1}{C}\sum_{i=1}^{C} |x_i|, \qquad \tilde x_i = \frac{x_i}{s}.$$
 
 <p>Formally, the bin centers and the token of a scaled value $\tilde x$ are</p>
 $$c_i = -15 + (i-1)\frac{30}{B-1}, \qquad \text{token}(\tilde x) = \arg\min_i |\tilde x - c_i|.$$
-<p>Two prices come with this choice. Values more than 15 times the context's mean absolute value get clipped. And the loss treats bin 2001 and bin 2002 as just as different as bin 1 and bin 4000, because cross-entropy has no notion of distance between classes. The model has to learn from data that nearby bins mean nearby numbers.</p>
+<p>This choice has two costs. Values more than 15 times the context's mean absolute value get clipped. And the loss treats bin 2001 and bin 2002 as just as different as bin 1 and bin 4000, because cross-entropy has no notion of distance between classes. The model has to learn from data that nearby bins mean nearby numbers.</p>
 <p class="take">Takeaway. Chronos makes forecasting look like language modeling by rounding scaled values into 4094 bins, at the cost of clipping and of a loss that ignores numeric distance.</p>
 
 <!-- ================= STEP 4 ================= -->
@@ -240,7 +240,7 @@ $$c_i = -15 + (i-1)\frac{30}{B-1}, \qquad \text{token}(\tilde x) = \arg\min_i |\
 </div>
 
 <p>TimesFM (Das et al., ICML 2024) is a decoder-only transformer built on this idea, with 200M parameters and 20 layers. Each input token is a patch of 32 steps, and each output step predicts the next <em>128</em> values at once. Longer outputs mean fewer autoregressive steps, so errors have fewer chances to compound. It trains with mean squared error on a corpus the paper describes as on the order of 100 billion time points.</p>
-<p>Patches won. Chronos-Bolt (a faster patch-based successor of Chronos) and Chronos-2 from the Chronos team, and Moirai from Salesforce, all use patches rather than one token per value.</p>
+<p>Later models moved to patches. Chronos-Bolt (a faster patch-based successor of Chronos) and Chronos-2 from the Chronos team, and Moirai from Salesforce, all use patches rather than one token per value.</p>
 <p class="take">Takeaway. Non-overlapping patching cuts attention cost by a factor of $P^2$ and gives each token a local shape to describe, which is why almost every current TSFM uses it.</p>
 
 <!-- ================= STEP 5 ================= -->
@@ -270,18 +270,18 @@ $$\rho_q(y, \hat y) = \begin{cases} q\,(y - \hat y) & \text{if } y \ge \hat y \q
 <div>$$L'(\hat y) = F(\hat y) - q$$</div><div class="why">Expand and cancel the $qF$ terms.</div>
 <div>$$L'(\hat y^\star) = 0 \iff F(\hat y^\star) = q$$</div><div class="why">The minimizer has exactly a fraction $q$ of outcomes below it. That is the definition of the $q$-quantile.</div>
 </div>
-<p>Chronos gets quantiles differently, by sampling many paths and sorting them. TimesFM's original release trained on squared error, which targets the mean. Moirai outputs the parameters of a mixture of distributions and trains by likelihood. Same goal, three routes.</p>
+<p>Chronos gets quantiles differently, by sampling many paths and sorting them. TimesFM's original release trained on squared error, which targets the mean. Moirai outputs the parameters of a mixture of distributions and trains by likelihood.</p>
 <p class="take">Takeaway. Pinball loss at level $q$ is minimized by the true $q$-quantile, so training one output head per level targets the right quantiles. Whether the bands are calibrated on new data still has to be checked.</p>
 
 <!-- ================= STEP 6 ================= -->
 <h2 id="sec6">6. Pretraining data, real and synthetic</h2>
-<p>A foundation model is only as general as what it saw. Public time series are scarce compared with text, and each dataset covers one domain. The big models therefore mix large real corpora with synthetic series.</p>
+<p>A foundation model can only generalize to the kinds of series it saw in pretraining. Public time series are scarce compared with text, and each dataset covers one domain. The big models therefore mix large real corpora with synthetic series.</p>
 <ul>
 <li><b>Chronos</b> trained on public datasets plus two augmentations. <b>TSMixup</b> takes a random convex combination of 1 to 3 real series. <b>KernelSynth</b> draws synthetic series from Gaussian processes.</li>
 <li><b>TimesFM</b> used Google Trends, Wikipedia pageviews, synthetic series and public benchmarks.</li>
 <li><b>Moirai</b> introduced LOTSA, an open archive of over 27 billion observations across nine domains.</li>
 </ul>
-<p>To understand KernelSynth you need one new idea. A <b>Gaussian process</b> (GP) is a way to sample random functions. You choose a <b>kernel</b> $k(t, t')$ that says how similar the values at times $t$ and $t'$ should be. Then you draw the vector of values at all times from a multivariate Gaussian whose covariance matrix is $K_{ij} = k(t_i, t_j)$.</p>
+<p>KernelSynth samples series from a <b>Gaussian process</b> (GP), which is a way to draw random functions. You choose a <b>kernel</b> $k(t, t')$ that says how similar the values at times $t$ and $t'$ should be. Then you draw the vector of values at all times from a multivariate Gaussian whose covariance matrix is $K_{ij} = k(t_i, t_j)$.</p>
 <p>The kernel controls the shape. A periodic kernel makes values one period apart nearly equal, so samples repeat. An RBF kernel makes nearby values similar, so samples are smooth wiggles. A linear kernel gives straight trends. Adding two kernels overlays the two behaviours, and multiplying them modulates one by the other, for example a seasonal pattern whose amplitude drifts.</p>
 <div class="series"><span class="label">Tiny example</span>
 <b>Periodic kernel with period 12.</b> Times $t = 3$ and $t' = 15$ are one period apart, so $k(3, 15) = 1$, the maximum. The covariance forces $x_3$ and $x_{15}$ to be almost equal in every sample, which is exactly what "seasonal with period 12" means.
@@ -302,7 +302,7 @@ $$\rho_q(y, \hat y) = \begin{cases} q\,(y - \hat y) & \text{if } y \ge \hat y \q
 <h2 id="sec7">7. Many variables at once</h2>
 <p>Real problems are often multivariate. A building's power load moves with temperature, and you may know tomorrow's temperature forecast. Such side information is called a <b>covariate</b>. Models differ in how, and whether, variables can see each other.</p>
 <ul>
-<li><b>Channel independence</b> (PatchTST, original Chronos, TimesFM). Each variable is forecast alone by the same model. It is simple and robust, but load cannot learn from temperature.</li>
+<li><b>Channel independence</b> (PatchTST, original Chronos, TimesFM). Each variable is forecast alone by the same model. It is simple and robust, but the load forecast cannot use temperature.</li>
 <li><b>Any-variate attention</b> (Moirai). All variables' patches are flattened into one long sequence, and the model gets extra information telling it which variable each token belongs to. Every token attends to every other.</li>
 <li><b>Group attention</b> (Chronos-2). Layers alternate between attention along time within each series and attention across the series of a group at the same time position. A group can be the variables of one problem, or a target plus its covariates.</li>
 </ul>
@@ -347,7 +347,7 @@ $$\mathrm{wQL}_q = \frac{2\sum_h \rho_q(y_h, \hat y_h^{(q)})}{\sum_h |y_h|}, \qq
 <div class="read" id="o8"></div>
 </div>
 <p>The geometric mean treats "twice as good" and "twice as bad" symmetrically, because $\log 0.5 = -\log 2$. The arithmetic mean lets one bad dataset dominate.</p>
-<p class="take">Takeaway. Benchmarks score each dataset relative to seasonal naive and combine with a geometric mean, so "better than 1" is the bar that matters.</p>
+<p class="take">Takeaway. Benchmarks score each dataset relative to seasonal naive and combine with a geometric mean, so a ratio below 1 is the bar that matters.</p>
 
 <!-- ================= STEP 9 ================= -->
 <h2 id="sec9">9. The evidence, leakage, and how to use these models</h2>
@@ -360,7 +360,7 @@ $$\mathrm{wQL}_q = \frac{2\sum_h \rho_q(y_h, \hat y_h^{(q)})}{\sum_h |y_h|}, \qq
 <h3>Leakage, the main caveat</h3>
 <p>A TSFM is pretrained on huge scraped corpora. If a benchmark's test series were in that corpus, "zero-shot" accuracy is inflated. GIFT-Eval found partial overlap between its test data and the pretraining data of TimesFM, Chronos and Moirai, and that leakage helped more at longer horizons. It released a separate leak-free pretraining set. Since August 2025 the public leaderboard marks each submission for test-data leakage and tags truly zero-shot models.</p>
 <p>A NeurIPS 2025 workshop paper, <em>How Foundational are Foundation Models for Time Series Forecasting?</em> (Karaouli et al.), adds a second caveat. Zero-shot quality depended heavily on which domains the model was pretrained on. On unseen real-world data, fine-tuned foundation models often did not clearly beat much smaller task-specific models.</p>
-<p>The tutorial's speakers have pushed on this too. Their SAMformer paper (Ilbert, ..., Redko, ICML 2024) reports that a shallow transformer trained with sharpness-aware minimization and attention across channels matches Moirai with far fewer parameters on standard long-horizon benchmarks.</p>
+<p>The tutorial's speakers have made a similar point. Their SAMformer paper (Ilbert, ..., Redko, ICML 2024) reports that a shallow transformer trained with sharpness-aware minimization and attention across channels matches Moirai with far fewer parameters on standard long-horizon benchmarks.</p>
 
 <h3>A practical checklist</h3>
 <p><span class="recon">reconstruction</span> This list is my synthesis of the evidence above, not material from the tutorial.</p>
@@ -383,8 +383,8 @@ $$\mathrm{wQL}_q = \frac{2\sum_h \rho_q(y_h, \hat y_h^{(q)})}{\sum_h |y_h|}, \qq
 <li>Pinball loss at level $q$ is minimized by the $q$-quantile, so models output uncertainty directly.</li>
 <li>Pretraining mixes large real corpora with synthetic GP series.</li>
 <li>Newer models attend across variables, which makes covariates usable zero-shot.</li>
-<li>MASE and WQL make errors unit-free, ratios to seasonal naive are combined by geometric mean.</li>
-<li>Results are strong but leakage and domain mismatch can inflate them.</li>
+<li>MASE and WQL make errors unit-free, and ratios to seasonal naive are combined by geometric mean.</li>
+<li>Results are strong, but leakage and domain mismatch can inflate them.</li>
 </ol>
 
 <h2 id="sec11">Critical read</h2>
@@ -393,7 +393,7 @@ $$\mathrm{wQL}_q = \frac{2\sum_h \rho_q(y_h, \hat y_h^{(q)})}{\sum_h |y_h|}, \qq
 <li><b>Aggregate scores hide failures.</b> A geometric mean over 97 configurations can mask a model that fails badly on the one frequency you care about. Look at per-domain and per-frequency breakdowns.</li>
 <li><b>Baselines matter.</b> GIFT-Eval's own paper found a supervised PatchTST at the top of the average score, and SAMformer and Karaouli et al. show small task-specific models remain competitive. Claims of "state of the art" depend on which baselines were tuned.</li>
 <li><b>Calibration is under-reported.</b> WQL rewards sharp and calibrated quantiles together. A model can score well and still have 90% bands that cover far less than 90% on a given dataset.</li>
-<li><b>How much to update.</b> Strong evidence that TSFMs are good default zero-shot forecasters for low-frequency univariate series. Weaker evidence that they beat tuned task-specific models when you have plenty of in-domain history.</li>
+<li><b>How much to update.</b> There is strong evidence that TSFMs are good default zero-shot forecasters for low-frequency univariate series. There is weaker evidence that they beat tuned task-specific models when you have plenty of in-domain history.</li>
 </ul>
 
 <h2 id="sec12">Questions to ask the speakers</h2>
@@ -417,17 +417,17 @@ $$\mathrm{wQL}_q = \frac{2\sum_h \rho_q(y_h, \hat y_h^{(q)})}{\sum_h |y_h|}, \qq
 <ul>
 <li><b>Classical statistical forecasting.</b> Exponential smoothing (ETS), ARIMA and Theta remain strong baselines and won or placed well in the M competitions (M4, M5). Knowing them helps you judge TSFM claims.</li>
 <li><b>Linear models for long horizons.</b> DLinear (Zeng et al., AAAI 2023) showed a single linear layer beating many transformer forecasters on popular long-horizon benchmarks, which reset how the field reports baselines.</li>
-<li><b>Reversible instance normalization.</b> RevIN (Kim et al., ICLR 2022) normalizes each input and undoes it at output, the supervised ancestor of the scaling in step 2.</li>
+<li><b>Reversible instance normalization.</b> RevIN (Kim et al., ICLR 2022) normalizes each input and undoes it at output. It is the supervised ancestor of the scaling in step 2.</li>
 <li><b>LLMs as forecasters.</b> LLMTime and Time-LLM feed series to text LLMs. A NeurIPS 2024 study (Tan et al., "Are Language Models Actually Useful for Time Series Forecasting?") found removing the LLM often did not hurt.</li>
 <li><b>Conformal prediction.</b> A model-agnostic way to wrap any point forecaster in intervals with coverage guarantees, useful when a TSFM's own quantiles are miscalibrated.</li>
-<li><b>Tabular foundation models.</b> TabPFN-style models trained only on synthetic data from priors have been adapted to forecasting, a close cousin of the synthetic-data story in step 6.</li>
+<li><b>Tabular foundation models.</b> TabPFN-style models trained only on synthetic data from priors have been adapted to forecasting. This is a close cousin of the synthetic-data story in step 6.</li>
 </ul>
 
 <h2 id="sec15">Research directions</h2>
 <ul>
 <li>Leak-free, time-split evaluation protocols and benchmarks built from data newer than every model's training cutoff.</li>
 <li>Better synthetic priors. Which generators (GPs, causal graphs, simulators) transfer, and can synthetic-only pretraining match real data for forecasting as CauKer suggests for classification?</li>
-<li>Covariates and multivariate structure. Group attention is a first step, and how to handle many covariates or irregular sampling is open.</li>
+<li>Covariates and multivariate structure. Group attention is a first step. How to handle many covariates or irregular sampling is still open.</li>
 <li>Calibration and adaptation of quantile outputs on a new domain with little data.</li>
 <li>One model for forecasting and classification. The speakers' own work suggests the two tasks want different features, so a shared backbone is not obvious.</li>
 </ul>
