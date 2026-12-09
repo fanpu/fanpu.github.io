@@ -97,7 +97,7 @@ tr.hl td{background:#fdf1ea}
 <main>
 <p class="kick">NeurIPS 2026 poster · Sydney · explainer</p>
 <h1>Trajectory-consistent dropout. One mask per rollout</h1>
-<p class="lede">A Hamiltonian neural network predicts how a physical system moves by learning its energy function. People want error bars on those predictions, and the cheapest way to get them is to leave dropout switched on at test time. This paper points out that ordinary dropout quietly breaks the one property that made the physics-based model worth using.</p>
+<p class="lede">A Hamiltonian neural network predicts how a physical system moves by learning its energy function. People want error bars on those predictions, and the cheapest way to get them is to leave dropout switched on at test time. This paper points out that ordinary dropout breaks long-run energy conservation, the property that made the physics-based model worth using.</p>
 <p>The question it answers is how to sample from a dropout network so that every sample is still a legal physical simulation. The answer is one line of code. Pick one dropout mask and keep it for the whole simulated trajectory. Once every sample is a legal simulation, you can also split the uncertainty into "the model is unsure" and "the starting point is unsure".</p>
 
 <div class="box">
@@ -202,7 +202,7 @@ $$\dot q=\frac{\partial H}{\partial p},\qquad \dot p=-\frac{\partial H}{\partial
 <p>The answer is one of the nicest ideas in numerical analysis, and it goes by the name <b>backward error analysis</b>. The usual question is "how far is my numerical answer from the true answer to my problem". Backward analysis flips it and asks "is my numerical answer the <i>exact</i> answer to some slightly different problem". For a symplectic integrator it very nearly is. Leapfrog's trajectory conserves, to extremely high accuracy, a slightly different energy function called the <b>modified Hamiltonian</b> $\tilde H$, which sits within order $\Delta t^2$ of the real one. Why area preservation leads to a conserved nearby energy is the deep part of the theory, and I do not derive it here. The spring shows it concretely.</p>
 <p><b>The spring makes this exact.</b> For $H=\tfrac12p^2+\tfrac12q^2$, the kick-drift-kick leapfrog conserves</p>
 $$\tilde H(p,q)=\tfrac12p^2+\tfrac12q^2\left(1-\frac{\Delta t^2}{4}\right)$$
-<p>to machine precision, forever (for any $\Delta t$ below 2, beyond which leapfrog on the spring is unstable). With $\Delta t=0.1$ and the start $q=1,\ p=0$ this is $\tilde H=0.5\times0.9975=0.49875$. After the one step we computed, $\tilde H=\tfrac12(0.09975^2)+\tfrac12(0.995^2)(0.9975)=0.49875$. Same number.</p>
+<p>to machine precision, forever (for any $\Delta t$ below 2, beyond which leapfrog on the spring is unstable). With $\Delta t=0.1$ and the start $q=1,\ p=0$ this is $\tilde H=0.5\times0.9975=0.49875$. After the one step we computed, $\tilde H=\tfrac12(0.09975^2)+\tfrac12(0.995^2)(0.9975)=0.49875$, the same number.</p>
 <p class="small">A fine point. For the spring, the modified Hamiltonian in the textbook sense is this conserved quantity times a constant close to 1. The distinction does not matter for the argument, since a constant multiple of a conserved quantity is conserved.</p>
 <details><summary>Check it yourself. One leapfrog step leaves $\tilde H$ unchanged</summary>
 <p class="small">Write $h=\Delta t$. One kick-drift-kick step on the spring is a linear map. Working through the three moves gives</p>
@@ -225,7 +225,7 @@ $$\tilde H(p,q)=\tfrac12p^2+\tfrac12q^2\left(1-\frac{\Delta t^2}{4}\right)$$
 <p>For a general smooth separable Hamiltonian the same thing holds in a slightly weaker form. There is a modified Hamiltonian</p>
 $$\tilde H=H+\Delta t^2\,H_2+\Delta t^4\,H_4+\dots$$
 <p>whose correction terms $H_2,H_4,\dots$ are built from derivatives of $T$ and $V$. In general the infinite series does not converge, so the precise statement is about the series cut off after finitely many terms. Leapfrog conserves that cut-off series up to an error that shrinks exponentially fast as $\Delta t$ gets small, over a number of steps that grows exponentially fast as $\Delta t$ gets small. This needs $H$ to be analytic (equal to its Taylor series, as $\tanh$ and $\sin$ are and ReLU is not), $\Delta t$ to be small enough, and the trajectory to stay in a bounded region. The practical consequence is that the error in $H$ stays of size $O(\Delta t^2)$ for a very long time. This is a classical result (Hairer, Lubich and Wanner, <i>Geometric Numerical Integration</i>, chapter IX). I state it here without proof.</p>
-<p>Read the statement again and notice what it assumes. The integrator is applied to <b>one fixed</b> $H$ at every step. The whole argument is about a single energy function and its single modified twin. Step 7 is about what happens when that assumption fails.</p>
+<p>The statement assumes that the integrator is applied to <b>one fixed</b> $H$ at every step. The whole argument is about a single energy function and its single modified twin. Step 7 is about what happens when that assumption fails.</p>
 <p class="take">Takeaway. Leapfrog on a fixed $H$ very nearly conserves a nearby energy $\tilde H=H+O(\Delta t^2)$ (exactly, for the spring), so the energy error stays bounded instead of growing.</p>
 
 <!-- ============ 4 ============ -->
@@ -257,7 +257,7 @@ $$\tilde H=H+\Delta t^2\,H_2+\Delta t^4\,H_4+\dots$$
 <p>For a random prediction $y$ that depends on a random model $m$ and a random start $i$,</p>
 $$\mathrm{Var}(y)=\underbrace{\mathbb E_i\big[\mathrm{Var}_m(y\mid i)\big]}_{\htmlClass{k-epi}{\text{spread across models, start fixed}}}+\underbrace{\mathrm{Var}_i\big(\mathbb E_m[y\mid i]\big)}_{\htmlClass{k-alea}{\text{spread across starts, models averaged}}}.$$
 <p>The formula is symmetric, and the order matters. You could instead hold the model fixed first and call the variance of the per-model means the epistemic part. In the table that gives the variance of $1.5$ and $1.8$, which is $0.0225$ and not $0.025$. The paper holds the start fixed first, as written here. That choice puts any interaction between model and start into the epistemic term, so it gives the larger of the two possible epistemic numbers.</p>
-<p>One thing to hold on to for later. The formula needs each prediction $y$ to be a definite function of the pair (model, start). You must be able to say "this is what model $m$ predicts from start $i$".</p>
+<p>Hold on to one requirement for later. The formula needs each prediction $y$ to be a definite function of the pair (model, start). You must be able to say "this is what model $m$ predicts from start $i$".</p>
 <p class="take">Takeaway. Sample models and starts in a grid, and the law of total variance splits the spread exactly into a model part and a start part.</p>
 
 <!-- ============ 6 ============ -->
@@ -303,7 +303,7 @@ $$\htmlClass{k-fresh}{\text{Fresh-mask MC}}\quad H_k(z)=H_\theta(z;\,b_k),\qquad
 </div>
 
 <p>Two things show up in the toy, and both also show up in the paper's real numbers in step 10.</p>
-<p>First, the <span class="c-fresh">fresh-mask</span> error keeps climbing with the horizon, roughly like the square root of the number of steps, while the <span class="c-fix">fixed-mask</span> error levels off. Second, at short horizons the fixed-mask error is the <i>larger</i> one. That second point is easy to miss. A fixed mask simulates a slightly wrong pendulum, and the true energy along a wrong pendulum's orbit oscillates by a fixed amount from the first swing onward. It is a bias that shows up at once and then stops growing.</p>
+<p>First, the <span class="c-fresh">fresh-mask</span> error keeps climbing with the horizon, roughly like the square root of the number of steps, while the <span class="c-fix">fixed-mask</span> error levels off. Second, at short horizons the fixed-mask error is the <i>larger</i> one. A fixed mask simulates a slightly wrong pendulum, and the true energy along a wrong pendulum's orbit oscillates by a fixed amount from the first swing onward. It is a bias that shows up at once and then stops growing.</p>
 <p class="take">Takeaway. With a new mask at every sub-step the integrator never sees the same energy function twice, so the conservation argument has nothing to hold on to and energy errors accumulate.</p>
 
 <!-- ============ 8 ============ -->
@@ -324,7 +324,7 @@ $$\tilde H_m=H_m+O(\Delta t^2),$$
 <li><b>Uniformity.</b> The hidden constant in $O(\Delta t^2)$ depends on bounds on the size of $H_m$ and its derivatives near the trajectory. There are only $M$ masks, so you can take the largest of the $M$ constants and it works for all of them. This is the one place the <i>finite</i> bank is used. With infinitely many possible masks you would need a separate argument that the constants stay bounded.</li>
 </ol>
 <p>I have sketched all three parts from the poster's one-sentence statement and the classical theory. I have not seen the paper's own proof, so the exact assumptions (how smooth, how small a $\Delta t$, over how many steps) are unverified here.</p>
-<p>Note what the corollary does and does not say. It says each sampled rollout nearly conserves <i>its own</i> energy $H_m$. It says nothing about the true physical energy, which depends on how close $H_m$ is to the real system. And it says nothing about whether the spread across masks is a good measure of model uncertainty.</p>
+<p>The corollary says that each sampled rollout nearly conserves <i>its own</i> energy $H_m$. It says nothing about the true physical energy, which depends on how close $H_m$ is to the real system. And it says nothing about whether the spread across masks is a good measure of model uncertainty.</p>
 <p class="take">Takeaway. Fix the mask for the whole rollout and each sample becomes the simulation of one coherent Hamiltonian $H_m$, so the classical leapfrog guarantee applies to every sample.</p>
 
 <!-- ============ 9 ============ -->
@@ -383,7 +383,7 @@ $$\mathrm{Var}_{\text{total}}=\underbrace{\mathbb E_{i}\,\mathrm{Var}_m[y_{m,i}]
 
 <p><b>How to read it.</b> On point accuracy (MSE) the methods are close. Fixed-mask MC is significantly best among the four stochastic arms on the spring chain and not distinguishable on the pendulum. The large differences are in the uncertainty columns.</p>
 <p><b>The fitted-noise story.</b> The data were generated with $\sigma=0.1$. When each method is allowed to fit its own $\hat\sigma$ on validation data, Fresh-mask MC fits 0.331 on the pendulum and 0.483 on the spring chain (use the buttons above the table to switch). Its masks produce almost no spread, which is consistent with the averaging effect in the toy, so the only way it can widen its error bars to cover its mistakes is to pretend the start state was noisier than it was. Fixed-mask MC fits 0.250 and 0.130. On the spring chain that is the closest to the truth, and on the pendulum it is the closest of the dropout methods. On the spring chain this matters for the ranking. Fresh-mask MC has the best OOD G-NLL at its own inflated $\hat\sigma$ (4.78) but is far worse at the true $\sigma$ (33.84). Fixed-mask MC barely moves (11.78 and 11.55). At the true noise scale Fixed-mask MC has the best G-NLL of the stochastic arms on both systems, in and out of distribution.</p>
-<p>Note that 0.250 on the pendulum is still 2.5 times the true value. Fixed masks reduce the problem and do not remove it.</p>
+<p>Even so, 0.250 on the pendulum is still 2.5 times the true value. Fixed masks reduce the problem and do not remove it.</p>
 
 <h3>Does the epistemic share respond to a physics shift?</h3>
 <div class="fig">
