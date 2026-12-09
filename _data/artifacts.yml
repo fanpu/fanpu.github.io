@@ -12,6 +12,84 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: LLMs build belief-state geometry in context
+  url: /artifacts/llm-belief-state-geometry/
+  thumb: /assets/img/artifacts/llm-belief-state-geometry.webp
+  date: 2026-12-09
+  blurb: Show a pretrained LLM a long stream from a small hidden Markov model and it learns to predict the next token almost optimally. Across six open models, a linear map from the activations recovers the Bayesian belief state, and writing a target belief into that subspace moves the predictions toward it. (NeurIPS 2026)
+
+- title: How general are tabular foundation models?
+  url: /artifacts/beyond-iid-tabular-foundation-models/
+  thumb: /assets/img/artifacts/beyond-iid-tabular-foundation-models.webp
+  date: 2026-12-09
+  blurb: "Tabular foundation models beat tuned trees on the standard leaderboards, but those use random splits. On 142 curated datasets with temporal and grouped splits too, they're competitive up to about 100k rows, while tuned trees and MLPs still win on grouped data and large tables. (NeurIPS 2026 Evaluations and Datasets track)"
+
+- title: When is it safe to stop Bayesian optimization?
+  url: /artifacts/when-to-stop-bayesian-optimization/
+  thumb: /assets/img/artifacts/when-to-stop-bayesian-optimization.webp
+  date: 2026-12-09
+  blurb: "People usually run BO for a fixed budget and keep the best point. This paper tightens the per-step regret bound for GP-UCB by about 30%, and turns it into a stopping rule with a guarantee on how good the returned point is. (NeurIPS 2026)"
+
+- title: When does multi-agent debate fail?
+  url: /artifacts/colmad-multi-agent-debate/
+  thumb: /assets/img/artifacts/colmad-multi-agent-debate.webp
+  date: 2026-12-09
+  blurb: Two LLMs arguing in front of a judge often does no better than one model, at many times the tokens. In the competitive version the talk turns cheap, and the consensus version throws away useful disagreement. ColMAD asks both debaters to help inform the judge, which fixes much of this. (NeurIPS 2026)
+
+- title: When does fine-tuning unlock what a model already knows?
+  url: /artifacts/fine-tuning-knowledge-extraction/
+  thumb: /assets/img/artifacts/fine-tuning-knowledge-extraction.webp
+  date: 2026-12-09
+  blurb: "Sometimes Q&A fine-tuning on a few hundred questions unlocks thousands of facts it never asked about, and sometimes it unlocks nothing. In a one-layer transformer, it works when the fine-tuning set covers enough of the phrasings the facts were stored under. (NeurIPS 2026)"
+
+- title: Learn from your own latents, not tokens
+  url: /artifacts/learn-from-latents-not-tokens/
+  thumb: /assets/img/artifacts/learn-from-latents-not-tokens.webp
+  date: 2026-12-09
+  blurb: "On a toy hierarchical grammar, predicting your own latent representations recovers the hidden structure from a number of samples that doesn't grow with depth. Predicting tokens needs exponentially many in the depth. You can run the grammar in the page. (NeurIPS 2026)"
+
+- title: Bayesian optimization when the input is a function
+  url: /artifacts/bayesian-optimization-over-functions/
+  thumb: /assets/img/artifacts/bayesian-optimization-over-functions.webp
+  date: 2026-12-09
+  blurb: Some problems ask for a whole function, like a robot torque profile, not a short vector of hyperparameters. L0MO searches over functions built from a few Gaussian bumps, moving both their heights and their positions. (NeurIPS 2026)
+
+- title: "MarKBO, keeping the encoder's uncertainty in latent BO"
+  url: /artifacts/markbo-latent-bayesian-optimization/
+  thumb: /assets/img/artifacts/markbo-latent-bayesian-optimization.webp
+  date: 2026-12-09
+  blurb: "Latent space BO searches a VAE's latent space for good molecules or designs, and usually drops the encoder's uncertainty about where each design sits. MarKBO's kernel averages over that uncertainty in closed form, and it also uses the uncertainty to pick candidates. (NeurIPS 2026)"
+
+- title: How do you tell a good spike tokenizer from a bad one?
+  url: /artifacts/evaluating-spike-tokenizers/
+  thumb: /assets/img/artifacts/evaluating-spike-tokenizers.webp
+  date: 2026-12-09
+  blurb: Brain foundation models first turn neural spikes into tokens, and until now nobody judged that step on its own. This paper proposes a full set of axes for evaluating spike tokenizers, and shows that reconstruction quality and downstream usefulness can disagree. (NeurIPS 2026 oral, Evaluations and Datasets track)
+
+- title: Why parallel Bayesian optimization costs only an additive term
+  url: /artifacts/parallel-gp-bandits/
+  thumb: /assets/img/artifacts/parallel-gp-bandits.webp
+  date: 2026-12-09
+  blurb: When you run BO on many machines, each choice is made without the last Q results. Earlier theory multiplied the regret by about the square root of Q. For GP Thompson sampling, the delay only adds a burn-in term, and the algorithm needs no change. (NeurIPS 2026 spotlight)
+
+- title: Why self-supervised learning grabs shortcuts first
+  url: /artifacts/ssl-shortcut-learning-dynamics/
+  thumb: /assets/img/artifacts/ssl-shortcut-learning-dynamics.webp
+  date: 2026-12-09
+  blurb: Self-supervised models often learn a background color or a watermark before the object. In a simple model, the time a feature takes to learn is roughly inversely proportional to an eigenvalue of the data, and that eigenvalue grows with how big and how strong the feature is. (NeurIPS 2026)
+
+- title: State copying crowds out reasoning
+  url: /artifacts/state-copying-crowds-out-reasoning/
+  thumb: /assets/img/artifacts/state-copying-crowds-out-reasoning.webp
+  date: 2026-12-09
+  blurb: "Many agents rewrite the whole state every step just to make one small change. On a formal math task, Llama-3.1 8B gets 41.2% when it rewrites the state first and 97.1% when it emits only the edit. The controls point at copying hard-to-predict tokens, not output length. (NeurIPS 2026)"
+
+- title: Distilling a PDE foundation model into a tiny student
+  url: /artifacts/trex-pde-distillation/
+  thumb: /assets/img/artifacts/trex-pde-distillation.webp
+  date: 2026-12-09
+  blurb: "Big pretrained physics models can learn a new equation from a few simulations, but they're slow. TREX trains a small Fourier neural operator on the teacher's rollouts, extended past the end of the data with periodic noise. The students match or beat the teacher with about 3,600 times fewer parameters. (NeurIPS 2026)"
+
 - title: What does a Bayes-filtered transformer believe?
   url: /artifacts/bayes-filtered-transformer-beliefs/
   thumb: /assets/img/artifacts/bayes-filtered-transformer-beliefs.webp
