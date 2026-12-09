@@ -91,7 +91,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 
 <p>Offline reinforcement learning has to improve on a dataset of past behaviour without wandering into actions the dataset never tried. The strongest recent methods do this with diffusion or flow policies, which are expressive but need many network calls to produce one action.</p>
 
-<p>This paper asks whether a plain network that maps noise to an action in a single forward pass can be trained from scratch to do the same job. Its answer borrows a brand new idea from image generation called a drifting model, and bolts a critic on top.</p>
+<p>This paper asks whether a plain network that maps noise to an action in a single forward pass can be trained from scratch to do the same job. Its answer borrows a recent idea from image generation, the drifting model, and adds a critic on top.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -114,7 +114,7 @@ main{position:relative;overflow-x:clip}.katex-display{position:relative}.katex{p
 <li><a href="#sec6">Adding the critic. The full algorithm</a></li>
 <li><a href="#sec7">The evidence</a></li>
 </ol>
-<p class="small" style="margin-bottom:0">Steps 1 to 4 are background and prior work. Steps 5 to 7 are the paper. The 2D figures run a toy in your browser. Each blue dot is one candidate action that is moved directly by the paper's update rule, with a made-up critic that I wrote down by hand. They are toys that show the mechanism. They are not the paper's experiments.</p>
+<p class="small" style="margin-bottom:0">Steps 1 to 4 are background and prior work. Steps 5 to 7 are the paper. The 2D figures run a toy in your browser. Each blue dot is one candidate action, moved directly by the paper's update rule under a made-up critic that I wrote down by hand. These toys show the mechanism. They are not the paper's experiments.</p>
 </div>
 
 <h3>Notation</h3>
@@ -199,7 +199,7 @@ $$L_{\text{TD3+BC}} \;=\; -\,\lambda\,Q\big(s,\pi(s)\big)\;+\;\big\lVert \pi(s)-
 
 <p>Data with several distinct good actions for the same state is called <b>multi-modal</b>. Robot demonstrations are often like this (go left around the obstacle, or go right). To stay close to such data you want a policy that can output a whole distribution of actions, not a single point.</p>
 
-<p>The popular choice is a <b>diffusion</b> or <b>flow</b> policy. Both start from random noise and call a network $K$ times, each call nudging the sample a bit closer to a realistic action. You do not need the theory here. What matters is that one action costs $K$ network evaluations, with $K$ typically somewhere between 5 and 20.</p>
+<p>The popular choice is a <b>diffusion</b> or <b>flow</b> policy. Both start from random noise and call a network $K$ times, each call nudging the sample a bit closer to a realistic action. You do not need the theory here, only the cost. One action takes $K$ network evaluations, with $K$ typically somewhere between 5 and 20.</p>
 
 <p>There is a second cost. Many methods do not trust a single sample. They draw $N_c$ candidate actions and let the critic choose among them. Here are the methods on the poster, one line each.</p>
 <ul>
@@ -218,7 +218,7 @@ $$L_{\text{TD3+BC}} \;=\; -\,\lambda\,Q\big(s,\pi(s)\big)\;+\;\big\lVert \pi(s)-
 <p class="small">From the poster's table and the paper's Table 2. Neither gives numeric values for $K$ and $N_c$, so the sliders are yours to set. The $N_c$ candidates can be run as one batch on a GPU, so wall-clock time grows closer to $K$ than to $K\times N_c$. FQL's teacher is a training-time cost (a second network, run for several flow steps on every update). At test time FQL is also one forward pass.</p>
 </div>
 
-<p>So before this paper there were two ways to get an expressive policy. Pay for a sampling chain at test time, or train a second teacher network alongside the policy. DriftQL asks for neither.</p>
+<p>So before this paper there were two ways to get an expressive policy, paying for a sampling chain at test time or training a second teacher network alongside the policy. DriftQL needs neither.</p>
 
 <div class="take">Takeaway. Expressive policies fix the multi-modal problem but cost either many network calls per action or a teacher network trained alongside the student.</div>
 
@@ -241,7 +241,7 @@ $$L_{\text{TD3+BC}} \;=\; -\,\lambda\,Q\big(s,\pi(s)\big)\;+\;\big\lVert \pi(s)-
 
 $$\textcolor{#2f9e44}{V^+_p(x)}=\frac{\mathbb E_{y^+\sim p}\big[k(x,y^+)\,(y^+-x)\big]}{\mathbb E_{y^+\sim p}\big[k(x,y^+)\big]},\qquad
 \textcolor{#d6336c}{V^-_q(x)}=\frac{\mathbb E_{y^-\sim q}\big[k(x,y^-)\,(y^--x)\big]}{\mathbb E_{y^-\sim q}\big[k(x,y^-)\big]},\qquad V=\textcolor{#2f9e44}{V^+_p}-\textcolor{#d6336c}{V^-_q}.$$
-<p>Here $p$ is the data distribution and $q$ is the distribution of generated samples. Notice the two terms have the same form. If the generated cloud already matches the data ($q=p$), the two terms are equal and $V=0$. Nothing moves. That is the property that makes this a distribution-matching method. Deng et al. call it anti-symmetry, because swapping the roles of data and samples flips the sign of $V$. They argue, without a full proof, that the reverse also holds in practice, so that zero drift means the cloud matches the data.</p>
+<p>Here $p$ is the data distribution and $q$ is the distribution of generated samples. Notice the two terms have the same form. If the generated cloud already matches the data ($q=p$), the two terms are equal, $V=0$, and nothing moves. That is the property that makes this a distribution-matching method. Deng et al. call it anti-symmetry, because swapping the roles of data and samples flips the sign of $V$. They argue, without a full proof, that the reverse also holds in practice, so that zero drift means the cloud matches the data.</p>
 
 <h3>How a direction becomes a loss</h3>
 <p>The network is trained to output "where the sample is now, plus the drift". The target is frozen with a <b>stop-gradient</b>, written $\text{sg}(\cdot)$, which means "treat this as a constant when differentiating".</p>
@@ -269,7 +269,7 @@ $$\textcolor{#2f9e44}{V^+_p(x)}=\frac{\mathbb E_{y^+\sim p}\big[k(x,y^+)\,(y^+-x
 
 <p>Now move this to offline RL. The generator becomes a policy $\hat a=f_\theta(s,\epsilon)$. The "data" for a state $s$ should be the actions the behaviour policy took in $s$.</p>
 
-<p>Here is the catch. States are continuous, so a given state appears in the log exactly once. There is one positive $a^+$ per state, not a cloud of them. A kernel-weighted average over one point is just that point, whatever the kernel. So the attraction loses its kernel.</p>
+<p>States are continuous, so a given state appears in the log exactly once. There is one positive $a^+$ per state, not a cloud of them. A kernel-weighted average over one point is just that point, whatever the kernel. So the attraction loses its kernel.</p>
 
 <p>For each state in the batch, DriftQL draws $N$ noise vectors and gets $N$ candidates $\hat a_1,\dots,\hat a_N$ (the default is $N=32$). Its drift for candidate $i$ is</p>
 $$\textcolor{#2f9e44}{V^+(\hat a_i)}=a^+-\hat a_i,\qquad
@@ -342,7 +342,7 @@ $$L_{\text{actor}}(\theta)=\textcolor{#7c4dff}{\alpha}\,L_{\text{drift}}(\theta)
 <li><b>Value.</b> For each state, draw one more noise vector (separate from the 32, as the code does), generate an action, and score it with the critics.</li>
 <li>Take one Adam step on $\alpha L_{\text{drift}}-Q$ for the actor and on the TD loss for the critics. Update the target critic slowly.</li>
 </ol>
-<p>At test time the policy draws one $\epsilon$ and outputs $f_\theta(s,\epsilon)$. One forward pass of a 4-layer MLP with 512 units. No candidates, no critic call, no second network. The repulsion compares all pairs of candidates, so training cost grows like $N^2$ per state. For 32 candidates and small action vectors that is cheap.</p>
+<p>At test time the policy draws one $\epsilon$ and outputs $f_\theta(s,\epsilon)$. That is one forward pass of a 4-layer MLP with 512 units, with no candidates, no critic call and no second network. The repulsion compares all pairs of candidates, so training cost grows like $N^2$ per state. For 32 candidates and small action vectors that is cheap.</p>
 
 <p><b>How the pieces interact.</b> Per sample, the update direction is roughly $\textcolor{#7c4dff}{\alpha}\,(a^+-m_i)+\nabla_a \textcolor{#d9480f}{Q}$. I am dropping constant factors such as $2/d_a$, and in the real code the two terms are computed on different noise draws. The critic gradient pulls each candidate up its local hill. The drift term resists moves that take local averages of the samples far from the logged action. The repulsion stops the candidates merging, so different noise inputs can end up on different hills.</p>
 
@@ -363,7 +363,7 @@ $$L_{\text{actor}}(\theta)=\textcolor{#7c4dff}{\alpha}\,L_{\text{drift}}(\theta)
 <div class="fb"></div><button class="skip">skip (this moves the α and τ sliders)</button>
 </div>
 <div id="revFull" class="hidden"><p class="small">With a sharp kernel each candidate is repelled only by its closest neighbours, which sit on the same cluster. Its neighbour average $m_i$ is then the cluster itself, the drift $a^+-m_i$ points from the cluster to the data mean, and the whole group is dragged inward. With a wide kernel, $m_i$ is close to the average of the whole cloud for every candidate. The drift is then nearly the same vector for all of them, and it only asks the centre of the cloud to match the data mean. Individual candidates are free to sit on whichever hills the critic offers. That is also why the blob from step 5 does not come back here. The blob was the drift acting alone.</p></div>
-<p class="small">Toy, with a hand-written critic and directly moved candidates in place of networks. What I measured over three seeds. Below α = 1 every candidate is fooled by the critic error. With a wide kernel (τ = 0.8) the one-positive drift keeps the candidates near the clusters for every α I tried from 2 to 10. With a sharp kernel, raising α moves them further from the data (mean distance 0.23 at α = 2 and 0.38 at α = 10 for τ = 0.2). With the original kernel attraction, raising α moves them closer to the data (0.29 down to 0.08), but it needs α of 3 or more to beat the critic error here, and it needs many positives per state, which real offline data does not have. The clusters here are perfectly symmetric, which is the worst case for a pull toward the mean.</p>
+<p class="small">Toy, with a hand-written critic and directly moved candidates in place of networks. Here is what I measured over three seeds. Below α = 1 every candidate is fooled by the critic error. With a wide kernel (τ = 0.8) the one-positive drift keeps the candidates near the clusters for every α I tried from 2 to 10. With a sharp kernel, raising α moves them further from the data (mean distance 0.23 at α = 2 and 0.38 at α = 10 for τ = 0.2). With the original kernel attraction, raising α moves them closer to the data (0.29 down to 0.08), but it needs α of 3 or more to beat the critic error here, and it needs many positives per state, which real offline data does not have. The clusters here are perfectly symmetric, which is the worst case for a pull toward the mean.</p>
 </div>
 
 <div class="take">Takeaway. DriftQL is one actor, one loss and one forward pass. The critic chooses where to go, the pull to logged actions limits how far, and the repulsion keeps the policy from collapsing to a single action.</div>
@@ -394,7 +394,7 @@ $$L_{\text{actor}}(\theta)=\textcolor{#7c4dff}{\alpha}\,L_{\text{drift}}(\theta)
 
 <p><b>Hyperparameters.</b> $\alpha$ is set per environment family on OGBench and per dataset on D4RL. It spans three orders of magnitude, from 3 (antmaze-large-play) to 5000 (Adroit relocate). The discount and the min-or-mean critic choice also vary by environment, as they do in FQL. What DriftQL adds on top is $\tau$ (0.02 to 0.9) and the kernel (Gaussian in 33 of the 79 released commands, Laplace in the rest). cube-double is run with $N=4$ and an 8-dimensional noise vector.</p>
 
-<div class="take">Takeaway. A clear win on OGBench, a tie or loss against the best Gaussian-policy baseline on D4RL, and real per-task tuning behind both.</div>
+<div class="take">Takeaway. DriftQL wins clearly on OGBench and ties or loses against the best Gaussian-policy baseline on D4RL, with real per-task tuning behind both results.</div>
 
 <!-- ============ CLOSING ============ -->
 <h2 id="summary">Summary of the chain</h2>
