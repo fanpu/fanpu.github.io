@@ -627,6 +627,41 @@ d-article p.table-caption {
   }
 }
 
+// Paper summaries: grouped by year, dates in their own column.
+.summary-year {
+  font-size: 1.3rem;
+  font-weight: 300;
+  margin: 1.6rem 0 0.4rem;
+
+  span {
+    font-size: 0.85rem;
+    color: #666;
+    margin-left: 0.3rem;
+  }
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--global-divider-color);
+  font-size: 0.95rem;
+
+  a {
+    color: var(--global-text-color);
+
+    &:hover {
+      color: var(--global-theme-color);
+    }
+  }
+}
+
+.summary-date {
+  color: #666;
+  font-variant-numeric: tabular-nums;
+}
+
 // Navbar menus: mark the current page in the theme red, like the top-level
 // links, instead of Bootstrap's blue fill.
 .navbar .dropdown-item.active,

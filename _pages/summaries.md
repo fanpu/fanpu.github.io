@@ -29,13 +29,10 @@ The format is inspired by the <a href="https://www.cs.cmu.edu/~15712/summaries.h
 
 ---
 
-<ol>
-    {% for summary in site.summaries reversed %}
-    <li>
-        <a href="{{ summary.url | relative_url }}">
-            ({{ summary.date | date: '%b %-d, %Y' }})
-            {{ summary.title }}
-        </a>
-    </li>
-    {% endfor %}
-</ol>
+{% assign by_year = site.summaries | reverse | group_by_exp: "s", "s.date | date: '%Y'" %}
+{% for y in by_year %}
+<h3 class="summary-year">{{ y.name }} <span>{{ y.items | size }}</span></h3>
+{% for summary in y.items %}
+<div class="summary-row"><span class="summary-date">{{ summary.date | date: '%b %-d' }}</span><a href="{{ summary.url | relative_url }}">{{ summary.title }}</a></div>
+{% endfor %}
+{% endfor %}
