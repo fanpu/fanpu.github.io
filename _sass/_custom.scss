@@ -300,6 +300,39 @@ a.course-notes-link {
   margin: 0.4rem 0 0.5rem;
 }
 
+// Group tabs on /artifacts/
+.artifact-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.75rem;
+}
+.artifact-tab {
+  padding: 0.35rem 0.9rem;
+  font-size: 0.88rem;
+  color: var(--global-theme-color);
+  background: none;
+  border: 1px solid var(--global-divider-color);
+  border-radius: 999px;
+  cursor: pointer;
+  span {
+    margin-left: 0.2rem;
+    color: var(--global-text-color-light);
+  }
+  &:hover {
+    border-color: var(--global-theme-color);
+  }
+  &[aria-selected="true"] {
+    color: var(--global-bg-color);
+    background: var(--global-theme-color);
+    border-color: var(--global-theme-color);
+    span {
+      color: inherit;
+      opacity: 0.8;
+    }
+  }
+}
+
 // "Show N more" toggle at the end of long thumbnail lists
 .thumb-more {
   > summary {

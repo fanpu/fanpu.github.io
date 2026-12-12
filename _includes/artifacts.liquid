@@ -1,9 +1,55 @@
 {% comment %}
   Lists entries from _data/artifacts.yml.
   include.selected=true -> only entries with `selected: true`
+  Otherwise: tabs by `group` (none = Concepts), switched by script and #hash.
+  The HTML below is unindented on purpose: this include is used from Markdown
+  pages, where kramdown turns lines indented 4+ spaces into code blocks.
 {% endcomment %}
 {% assign items = site.data.artifacts | sort: 'date' | reverse %}
 {% if include.selected %}
-  {% assign items = items | where: 'selected', true %}
-{% endif %}
+{% assign items = items | where: 'selected', true %}
 {% include thumb_list.liquid items=items %}
+{% else %}
+{% assign tabs = 'concepts|Concepts,neurips-tutorials|NeurIPS tutorials,neurips-papers|NeurIPS papers,all|All' | split: ',' %}
+<div class="artifact-tabs" role="tablist" aria-label="Artifact groups">
+{%- for t in tabs -%}
+{%- assign tab = t | split: '|' -%}
+{%- if tab[0] == 'all' -%}
+{%- assign n = items | size -%}
+{%- elsif tab[0] == 'concepts' -%}
+{%- assign n = items | where_exp: 'i', 'i.group == nil' | size -%}
+{%- else -%}
+{%- assign n = items | where: 'group', tab[0] | size -%}
+{%- endif %}
+<button type="button" role="tab" class="artifact-tab" data-tab="{{ tab[0] }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ tab[1] }} <span>{{ n }}</span></button>
+{%- endfor %}
+</div>
+{%- for t in tabs -%}
+{%- assign tab = t | split: '|' -%}
+{%- if tab[0] == 'all' -%}
+{%- assign shown = items -%}
+{%- elsif tab[0] == 'concepts' -%}
+{%- assign shown = items | where_exp: 'i', 'i.group == nil' -%}
+{%- else -%}
+{%- assign shown = items | where: 'group', tab[0] -%}
+{%- endif %}
+<div class="artifact-panel" role="tabpanel" data-panel="{{ tab[0] }}"{% unless forloop.first %} hidden{% endunless %}>
+{% include thumb_list.liquid items=shown %}
+</div>
+{%- endfor %}
+<script>
+{
+  const tabs = [...document.querySelectorAll(".artifact-tab")];
+  const panels = [...document.querySelectorAll(".artifact-panel")];
+  const show = (id, save) => {
+    if (!tabs.some((t) => t.dataset.tab === id)) id = "concepts";
+    tabs.forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === id));
+    panels.forEach((p) => (p.hidden = p.dataset.panel !== id));
+    if (save) history.replaceState(null, "", id === "concepts" ? location.pathname : "#" + id);
+  };
+  tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab, true)));
+  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+}
+</script>
+{% endif %}

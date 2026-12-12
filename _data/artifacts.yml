@@ -4,6 +4,8 @@
 #   1. put the self-contained page at artifacts/<slug>/index.html
 #   2. load analytics: <script defer src="/assets/js/standalone-analytics.js"></script> before </head>
 #   3. add an entry below (newest first)
+#   4. for a NeurIPS 2026 explainer, add `group: neurips-tutorials` or
+#      `group: neurips-papers`; entries without a group go under Concepts
 #
 # - title: Delta rule vs additive memory
 #   url: /artifacts/delta-rule/
@@ -22,606 +24,707 @@
   url: /artifacts/optimizer-switching-llm-training-stages/
   thumb: /assets/img/artifacts/optimizer-switching-llm-training-stages.webp
   date: 2026-12-12
+  group: neurips-papers
   blurb: Two earlier papers said that pretraining with AdamW and fine-tuning with Muon, or the reverse, costs performance. This workshop paper blends the two optimizers step by step, fills a 7 by 7 grid of pretraining and fine-tuning mixtures, and finds that final scores are close to a row effect plus a column effect. Matching does cut forgetting, and the paper's own table at eight times the data still shows an interaction. (NeurIPS 2026)
 
 - title: Why causal attention sorts tokens into two clusters
   url: /artifacts/two-clustering-causal-attention/
   thumb: /assets/img/artifacts/two-clustering-causal-attention.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: With a causal mask, the first token of a deep attention stack slides to the top eigenvector of the value matrix. This paper proves that, when that eigenvalue is positive and the query-key product has a particular block form, every later token keeps coming back to one of the two opposite points, and that the picture breaks when the eigenvalue is negative. (NeurIPS 2026)
 
 - title: Why flow matching stays stable near a data manifold
   url: /artifacts/flow-matching-velocity-regularity/
   thumb: /assets/img/artifacts/flow-matching-velocity-regularity.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Error bounds for flow matching blow up when data hug a low-dimensional surface, because the velocity field looks extremely steep there. This poster shows the steepness is only of order 1/σ near the data, and that the steep part squeezes points onto the surface instead of pushing them apart. Every plot is an exact computation on a noisy circle. (NeurIPS 2026)
 
 - title: Reusing stale rollouts with self-normalized importance sampling
   url: /artifacts/snib-self-normalized-importance-sampling/
   thumb: /assets/img/artifacts/snib-self-normalized-importance-sampling.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: GRPO-style training takes several steps on each batch of answers, so the data soon come from an older policy. SNIB reweights each answer by its full-sequence probability ratio divided by the group average, then clips. The gains over GRPO and GSPO are small but consistent, and a lag-controlled test shows the advantage only appears once rollouts go stale. (NeurIPS 2026)
 
 - title: Attention that loops until it agrees with itself
   url: /artifacts/fixed-point-self-attention/
   thumb: /assets/img/artifacts/fixed-point-self-attention.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: A normal attention layer decides what to attend to once. FPSA loops attention inside each layer, recomputing queries and keys from its own output while the values stay fixed, until each token stops changing, and trains the loop with implicit gradients. The headline gain of 10 GLUE points is measured against a weak baseline, and against compute-matched deeper and wider models it shrinks to under a point. (NeurIPS 2026)
 
 - title: "GO-LoRA: rotating weight columns along the sphere"
   url: /artifacts/go-lora-geometry-aware-low-rank-adaptation/
   thumb: /assets/img/artifacts/go-lora-geometry-aware-low-rank-adaptation.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "DoRA learns each weight column's direction by adding a low-rank update and renormalizing. GO-LoRA removes the part of the update along the old column and rotates along the sphere, reporting about 1.7 points over the best baseline on commonsense reasoning. Since the arc and DoRA's chord differ only at third order in the angle, the gain deserves a closer look. (NeurIPS 2026)"
 
 - title: LLMs build belief-state geometry in context
   url: /artifacts/llm-belief-state-geometry/
   thumb: /assets/img/artifacts/llm-belief-state-geometry.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Show a pretrained LLM a long stream from a small hidden Markov model and it learns to predict the next token almost optimally. Across six open models, a linear map from the activations recovers the Bayesian belief state, and writing a target belief into that subspace moves the predictions toward it. (NeurIPS 2026)
 
 - title: How general are tabular foundation models?
   url: /artifacts/beyond-iid-tabular-foundation-models/
   thumb: /assets/img/artifacts/beyond-iid-tabular-foundation-models.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Tabular foundation models beat tuned trees on the standard leaderboards, but those use random splits. On 142 curated datasets with temporal and grouped splits too, they're competitive up to about 100k rows, while tuned trees and MLPs still win on grouped data and large tables. (NeurIPS 2026 Evaluations and Datasets track)"
 
 - title: When is it safe to stop Bayesian optimization?
   url: /artifacts/when-to-stop-bayesian-optimization/
   thumb: /assets/img/artifacts/when-to-stop-bayesian-optimization.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "People usually run BO for a fixed budget and keep the best point. This paper tightens the per-step regret bound for GP-UCB by about 30%, and turns it into a stopping rule with a guarantee on how good the returned point is. (NeurIPS 2026)"
 
 - title: When does multi-agent debate fail?
   url: /artifacts/colmad-multi-agent-debate/
   thumb: /assets/img/artifacts/colmad-multi-agent-debate.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Two LLMs arguing in front of a judge often does no better than one model, at many times the tokens. In the competitive version the talk turns cheap, and the consensus version throws away useful disagreement. ColMAD asks both debaters to help inform the judge, which fixes much of this. (NeurIPS 2026)
 
 - title: When does fine-tuning unlock what a model already knows?
   url: /artifacts/fine-tuning-knowledge-extraction/
   thumb: /assets/img/artifacts/fine-tuning-knowledge-extraction.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Sometimes Q&A fine-tuning on a few hundred questions unlocks thousands of facts it never asked about, and sometimes it unlocks nothing. In a one-layer transformer, it works when the fine-tuning set covers enough of the phrasings the facts were stored under. (NeurIPS 2026)"
 
 - title: Learn from your own latents, not tokens
   url: /artifacts/learn-from-latents-not-tokens/
   thumb: /assets/img/artifacts/learn-from-latents-not-tokens.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "On a toy hierarchical grammar, predicting your own latent representations recovers the hidden structure from a number of samples that doesn't grow with depth. Predicting tokens needs exponentially many in the depth. You can run the grammar in the page. (NeurIPS 2026)"
 
 - title: Bayesian optimization when the input is a function
   url: /artifacts/bayesian-optimization-over-functions/
   thumb: /assets/img/artifacts/bayesian-optimization-over-functions.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Some problems ask for a whole function, like a robot torque profile, not a short vector of hyperparameters. L0MO searches over functions built from a few Gaussian bumps, moving both their heights and their positions. (NeurIPS 2026)
 
 - title: "MarKBO, keeping the encoder's uncertainty in latent BO"
   url: /artifacts/markbo-latent-bayesian-optimization/
   thumb: /assets/img/artifacts/markbo-latent-bayesian-optimization.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Latent space BO searches a VAE's latent space for good molecules or designs, and usually drops the encoder's uncertainty about where each design sits. MarKBO's kernel averages over that uncertainty in closed form, and it also uses the uncertainty to pick candidates. (NeurIPS 2026)"
 
 - title: How do you tell a good spike tokenizer from a bad one?
   url: /artifacts/evaluating-spike-tokenizers/
   thumb: /assets/img/artifacts/evaluating-spike-tokenizers.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Brain foundation models first turn neural spikes into tokens, and until now nobody judged that step on its own. This paper proposes a full set of axes for evaluating spike tokenizers, and shows that reconstruction quality and downstream usefulness can disagree. (NeurIPS 2026 oral, Evaluations and Datasets track)
 
 - title: Why parallel Bayesian optimization costs only an additive term
   url: /artifacts/parallel-gp-bandits/
   thumb: /assets/img/artifacts/parallel-gp-bandits.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: When you run BO on many machines, each choice is made without the last Q results. Earlier theory multiplied the regret by about the square root of Q. For GP Thompson sampling, the delay only adds a burn-in term, and the algorithm needs no change. (NeurIPS 2026 spotlight)
 
 - title: Why self-supervised learning grabs shortcuts first
   url: /artifacts/ssl-shortcut-learning-dynamics/
   thumb: /assets/img/artifacts/ssl-shortcut-learning-dynamics.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Self-supervised models often learn a background color or a watermark before the object. In a simple model, the time a feature takes to learn is roughly inversely proportional to an eigenvalue of the data, and that eigenvalue grows with how big and how strong the feature is. (NeurIPS 2026)
 
 - title: State copying crowds out reasoning
   url: /artifacts/state-copying-crowds-out-reasoning/
   thumb: /assets/img/artifacts/state-copying-crowds-out-reasoning.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Many agents rewrite the whole state every step just to make one small change. On a formal math task, Llama-3.1 8B gets 41.2% when it rewrites the state first and 97.1% when it emits only the edit. The controls point at copying hard-to-predict tokens, not output length. (NeurIPS 2026)"
 
 - title: Distilling a PDE foundation model into a tiny student
   url: /artifacts/trex-pde-distillation/
   thumb: /assets/img/artifacts/trex-pde-distillation.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Big pretrained physics models can learn a new equation from a few simulations, but they're slow. TREX trains a small Fourier neural operator on the teacher's rollouts, extended past the end of the data with periodic noise. The students match or beat the teacher with about 3,600 times fewer parameters. (NeurIPS 2026)"
 
 - title: What does a Bayes-filtered transformer believe?
   url: /artifacts/bayes-filtered-transformer-beliefs/
   thumb: /assets/img/artifacts/bayes-filtered-transformer-beliefs.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: A transformer trained on sequences from hidden tasks predicts the next token as if it were doing Bayesian inference. But which prior did it start from, and what does it think the task is? Let it write many continuations, estimate the task from each one, and you get a sample from its implied posterior. (NeurIPS 2026)
 
 - title: Keeping conformal intervals honest after a distribution shift
   url: /artifacts/branched-flow-conformal/
   thumb: /assets/img/artifacts/branched-flow-conformal.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "A conformal interval's 90% promise is an average over inputs, and it breaks when the test data drifts away from the calibration data. This paper bounds how much per-input coverage you lose by a Wasserstein distance, then learns an invertible map that shrinks that distance. (NeurIPS 2026)"
 
 - title: Reasoning that reads well but is poor training data
   url: /artifacts/cala-anti-distillation/
   thumb: /assets/img/artifacts/cala-anti-distillation.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "A model's step-by-step reasoning is free training data for anyone who wants to copy it. CALA trains a small logit adapter on the frozen model so the traces stay readable and correct, while a student model learns less from them. (NeurIPS 2026)"
 
 - title: Pushing a Gaussian through a residual network exactly
   url: /artifacts/exact-gaussian-moment-matching/
   thumb: /assets/img/artifacts/exact-gaussian-moment-matching.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Send a Gaussian cloud of inputs through a trained network. What cloud comes out? For common activations, a residual layer's output mean and covariance have closed forms at any cloud size, and chaining them layer by layer is much more accurate than the usual small-noise formula. (NeurIPS 2026 oral)"
 
 - title: Phases of Muon. When does Muon beat SignSGD?
   url: /artifacts/phases-of-muon/
   thumb: /assets/img/artifacts/phases-of-muon.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: On matrix least squares you can work out the full loss curve of Muon and of SignSGD exactly. Which one wins depends on two numbers that describe the data, how fast the spectrum falls off and how much of the error sits in weak directions. (NeurIPS 2026)
 
 - title: Sparse autoencoders whose concepts say where
   url: /artifacts/sparse-autoencoder-neural-operators/
   thumb: /assets/img/artifacts/sparse-autoencoder-neural-operators.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "A normal sparse autoencoder gives one number per concept, so it can say a stroke is present but not where it is. SAE neural operators replace that number with a function over the input's domain. The concepts come out localized, you need fewer of them, and they carry across resolutions. (NeurIPS 2026)"
 
 - title: How big a step should a Schrödinger bridge sampler take?
   url: /artifacts/trust-region-schrodinger-bridge/
   thumb: /assets/img/artifacts/trust-region-schrodinger-bridge.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Some samplers learn a drift that steers noise into a target density, and each update silently jumps all the way to the new estimate. Limiting each update to a fixed KL distance turns the procedure into mirror descent with an automatic step size. The sampler then drops modes much less often. (NeurIPS 2026)
 
 - title: Fine-tuning an LLM over home internet
   url: /artifacts/anchor-priors/
   thumb: /assets/img/artifacts/anchor-priors.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Suppose the GPUs belong to different people and are connected by ordinary broadband. Anchor Priors masks 95% of the activations sent between pipeline stages, compresses the shared gradients, and corrects the result later with clean gradients from a small side circuit. The authors report about 43 times the throughput on 200 Mbps links. (NeurIPS 2026)"
 
 - title: Training teammates for strangers with the Shapley axioms
   url: /artifacts/shapley-machine-open-teams/
   thumb: /assets/img/artifacts/shapley-machine-open-teams.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Your agents get dropped into a team where the other members were trained by someone else. How should each one judge its own contribution? This paper builds the Shapley axioms into each agent's value function, which gives two algorithms, the Shapley Machine and the Banzhaf Machine. (NeurIPS 2026)"
 
 - title: Bandits for agents, part 1. Routing and prompt selection
   url: /artifacts/bandits-for-agents-1/
   thumb: /assets/img/artifacts/bandits-for-agents-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "An LLM agent keeps choosing which model to call and which prompt to use, and it only finds out how good a choice was by trying it. That's a multi-armed bandit. Covers bandit basics, model routing under a budget, and picking the best prompt. (NeurIPS 2026 tutorial, part 1 of 3)"
 
 - title: Bandits for agents, part 2. Users, logs and multi-step agents
   url: /artifacts/bandits-for-agents-2/
   thumb: /assets/img/artifacts/bandits-for-agents-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Personalization is a contextual bandit over user features. You can evaluate a new policy on old logs with importance weighting. Multi-step orchestration is an RL problem, and the hard part there is credit assignment when the only reward comes at the end. (NeurIPS 2026 tutorial, part 2 of 3)
 
 - title: Bandits for agents, part 3. Dueling bandits, RLHF, DPO and Nash
   url: /artifacts/bandits-for-agents-3/
   thumb: /assets/img/artifacts/bandits-for-agents-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: 'Learning from a human saying "this answer is better than that one" is a dueling bandit problem. RLHF and DPO solve it under the Bradley-Terry assumption, and Nash learning drops that assumption by treating alignment as a game. (NeurIPS 2026 tutorial, part 3 of 3)'
 
 - title: BrainCoT, a brain signal model that shows its reasoning
   url: /artifacts/braincot/
   thumb: /assets/img/artifacts/braincot.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Most EEG foundation models give you an encoder, and you still have to train a classifier for every new dataset. BrainCoT answers questions on 12 EEG and iEEG datasets it never saw with no extra training, and its reasoning text points to signal features you can measure. (NeurIPS 2026)
 
 - title: Keeping an LLM game character consistent over 100 turns
   url: /artifacts/c3-character-consistency/
   thumb: /assets/img/artifacts/c3-character-consistency.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: You befriend a shopkeeper for 39 turns and then steal from him. What should he say next? C3 tracks the relationship as five numbers that change smoothly, and rewrites retrieved memories through that state before the LLM sees them. (NeurIPS 2026)
 
 - title: Does your model update like a probability distribution?
   url: /artifacts/coherence-predictive-models/
   thumb: /assets/img/artifacts/coherence-predictive-models.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "A model is coherent if today's prediction equals the average of what it expects to predict after seeing more data. This paper measures that for any black-box predictor. Most practical models fail, and the failure changes which experiment an active learner picks next. (NeurIPS 2026)"
 
 - title: Watching LLM agents cooperate, step by step
   url: /artifacts/coop2-agent-cooperation/
   thumb: /assets/img/artifacts/coop2-agent-cooperation.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Three LLM agents are told to mine iron and they score zero. Was it the missing pickaxe, the wrong positions, or too much talking? COOP² writes down what a cooperative task needs and logs what each agent is doing, so you can measure cooperation and repair it. (NeurIPS 2026)
 
 - title: Causal representation learning, part 1. Foundations
   url: /artifacts/causal-representation-learning-1/
   thumb: /assets/img/artifacts/causal-representation-learning-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Can you recover the causal variables behind raw data like images? Not without assumptions. Part 1 goes from causal models to why the plain unsupervised case is impossible, and what kinds of structure in the data get around that. (NeurIPS 2026 tutorial, part 1 of 3)
 
 - title: Causal representation learning, part 2. Views and domains
   url: /artifacts/causal-representation-learning-2/
   thumb: /assets/img/artifacts/causal-representation-learning-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Paired views of the same scene, and datasets from environments that differ by sparse interventions, break the symmetries that made the problem in part 1 impossible. You get identifiability without restricting the renderer. (NeurIPS 2026 tutorial, part 2 of 3)
 
 - title: Causal representation learning, part 3. Time and reasoning
   url: /artifacts/causal-representation-learning-3/
   thumb: /assets/img/artifacts/causal-representation-learning-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "Time gives you extra structure for free, and latent processes become identifiable when their transitions vary enough. There's also a warning here. Causal estimates made through a learned representation can be badly biased even when the representation looks accurate. (NeurIPS 2026 tutorial, part 3 of 3)"
 
 - title: D-optimal design and log-det selection
   url: /artifacts/d-optimal-design/
   thumb: /assets/img/artifacts/d-optimal-design.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: You get k picks from a pool of n candidates. Which set teaches you the most? D-optimal design scores a set by the log-determinant of its information matrix, which rewards picks that are strong on their own and not redundant with each other. I wrote this after it came up in the MoE-to-dense oral at NeurIPS 2026.
 
 - title: Distilling reasoning, part 1. Soft targets to on-policy distillation
   url: /artifacts/distilling-reasoning-1/
   thumb: /assets/img/artifacts/distilling-reasoning-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Can a small model learn to reason by imitating a big one, and what exactly should it imitate? Goes from classic soft targets to on-policy distillation, where the student writes and the teacher grades each token. (NeurIPS 2026 tutorial, part 1 of 2)
 
 - title: Distilling reasoning, part 2. Agents and evaluation
   url: /artifacts/distilling-reasoning-2/
   thumb: /assets/img/artifacts/distilling-reasoning-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: What changes when the student is an agent that calls tools and talks to users. Which tokens should it learn, whose states does it train on, and when does the teacher step in? Then how to tell whether the student really learned the skill. (NeurIPS 2026 tutorial, part 2 of 2)
 
 - title: Drift Q-Learning, one-step policies for offline RL
   url: /artifacts/drift-q-learning/
   thumb: /assets/img/artifacts/drift-q-learning.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Diffusion and flow policies do well in offline RL but need many network calls per action. Drift Q-Learning trains a plain one-step actor from scratch with a drift-based regularizer and a critic term. There's no denoising chain and no teacher to distill from. (NeurIPS 2026)"
 
 - title: Stopping a neural posterior from being too sure of itself
   url: /artifacts/dro-npe/
   thumb: /assets/img/artifacts/dro-npe.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: With too few simulations a neural posterior overfits, and its credible regions come out too narrow. DRO-NPE trains on the worst case over a Wasserstein ball around the simulated data, which works out to the usual loss plus a gradient-norm penalty. (NeurIPS 2026)
 
 - title: Economics of generative AI, part 1. Who gets paid for training data?
   url: /artifacts/economics-of-genai-1/
   thumb: /assets/img/artifacts/economics-of-genai-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Someone has to decide how much data contributors get paid, and the contributors can change what they do in response. Covers the game theory you need first, then why payments should come from incentive-compatible mechanisms and not from data valuations. (NeurIPS 2026 tutorial, part 1 of 3)
 
 - title: Economics of generative AI, part 2. Benchmarks and arenas are games
   url: /artifacts/economics-of-genai-2/
   thumb: /assets/img/artifacts/economics-of-genai-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "Developers have reasons to climb a leaderboard even when the model doesn't get better. This part is about designing evaluations that still measure the right thing, like arena rankings that cloning a model can't game. (NeurIPS 2026 tutorial, part 2 of 3)"
 
 - title: Economics of generative AI, part 3. Pricing and cheating at inference time
   url: /artifacts/economics-of-genai-3/
   thumb: /assets/img/artifacts/economics-of-genai-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "When you call an LLM API you can't see which model ran or how many tokens it really generated. Under pay-per-token pricing the provider is tempted to swap in a cheaper model or inflate the token count. Then the pricing schemes that remove those temptations. (NeurIPS 2026 tutorial, part 3 of 3)"
 
 - title: Empirical design in RL for physical AI
   url: /artifacts/empirical-design-rl/
   thumb: /assets/img/artifacts/empirical-design-rl.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: 'Most "X beats Y" results in RL rest on too few runs, unequal tuning and the wrong confidence intervals. This goes through how to run, tune and report RL experiments properly, and why lab habits transfer badly to a real system that gets exactly one run. (NeurIPS 2026 tutorial)'
 
 - title: Where should a time series token start?
   url: /artifacts/entrope/
   thumb: /assets/img/artifacts/entrope.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Time series transformers cut the signal into fixed chunks, so a burst often gets split across two tokens. EntroPE puts the patch boundaries where a small frozen model finds the next value hard to predict. (NeurIPS 2026)
 
 - title: Bet imaginatively, not historically
   url: /artifacts/floe-sequential-testing/
   thumb: /assets/img/artifacts/floe-sequential-testing.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: You can run a sequential two-sample test as a betting game, and how soon you can stop depends on how you size the bets. FLOE sizes each bet with a leave-one-out estimate of how fast the current test would grow your wealth. The usual bet sizers look at the history of past rounds. (NeurIPS 2026)
 
 - title: Fine-tuning a one-step robot policy with a critic
   url: /artifacts/flow-map-q-guidance/
   thumb: /assets/img/artifacts/flow-map-q-guidance.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: One-step flow policies are fast, but to improve with reward they usually sample many actions and keep the one the critic likes best. FMQ fine-tunes the policy toward a closed-form target that is optimal inside a trust region. (NeurIPS 2026)
 
 - title: Focal Reward, stop paying for criteria the model already passes
   url: /artifacts/focal-reward/
   thumb: /assets/img/artifacts/focal-reward.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: When you train an LLM with RL against a rubric, the easy criteria max out early and after that they mostly add judge noise. Focal Reward reweights each criterion by how much headroom it has left, recomputed for every group of rollouts. (NeurIPS 2026)
 
 - title: Formal guarantees for frontier AI
   url: /artifacts/formal-guarantees-frontier-ai/
   thumb: /assets/img/artifacts/formal-guarantees-frontier-ai.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Benchmarks and red-teaming only look at a handful of sampled outputs. What would it take to prove something about an LLM? Covers statistical guarantees that only need sampling access, and deterministic ones that need the weights. (NeurIPS 2026 tutorial)
 
 - title: "Forecasting a noisy system's ensemble with a plain ODE"
   url: /artifacts/first-order-trajectory-matching/
   thumb: /assets/img/artifacts/first-order-trajectory-matching.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: A forecast for a noisy system should be a cloud of possible futures. First-Order Trajectory Matching regresses a network onto finite differences of recorded trajectories, and the ODE you get reproduces how that cloud moves at one network call per step. (NeurIPS 2026)
 
 - title: Three geometric lenses on graph ML, part 1
   url: /artifacts/geometric-lenses-graph-ml-1/
   thumb: /assets/img/artifacts/geometric-lenses-graph-ml-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: What do people mean by the geometry of a graph? The tutorial gives three answers. You can embed the graph in a continuous space, respect its symmetries, or measure its shape directly with discrete curvature. (NeurIPS 2026 tutorial, part 1 of 2)
 
 - title: Three geometric lenses on graph ML, part 2. Curvature at work
   url: /artifacts/geometric-lenses-graph-ml-2/
   thumb: /assets/img/artifacts/geometric-lenses-graph-ml-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Negative curvature marks the bottlenecks behind over-squashing, and positive curvature marks the dense regions behind over-smoothing. So curvature can guide rewiring, give node features that go beyond 1-WL, and suggest which geometry to embed in. (NeurIPS 2026 tutorial, part 2 of 2)
 
 - title: Can a barely useful guess speed up exact search?
   url: /artifacts/learning-augmented-exact-algorithms/
   thumb: /assets/img/artifacts/learning-augmented-exact-algorithms.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: A learned model gives you one hint per item, and each hint is right only slightly more often than a coin flip. Even that is enough to lower the base of the exponent in the running time of an exact exponential algorithm. (NeurIPS 2026)
 
 - title: Low-dimensional representation learning, part 1. Coding rate and MCR²
   url: /artifacts/low-dim-representations-1/
   thumb: /assets/img/artifacts/low-dim-representations-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "Can you write down, as a number, what makes a representation good? The tutorial's answer is the coding rate. Good features spread out overall while each class stays compressed. (NeurIPS 2026 tutorial, part 1 of 3)"
 
 - title: Low-dimensional representation learning, part 2. White-box transformers
   url: /artifacts/low-dim-representations-2/
   thumb: /assets/img/artifacts/low-dim-representations-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Unroll gradient steps on sparse rate reduction and the compression step turns into self-attention, while the sparsification step turns into something like an MLP. You can read the resulting transformer layer by layer, though it trails a ViT of the same size. (NeurIPS 2026 tutorial, part 2 of 3)
 
 - title: Low-dimensional representation learning, part 3. Memorization vs generalization
   url: /artifacts/low-dim-representations-3/
   thumb: /assets/img/artifacts/low-dim-representations-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: A diffusion model that fit its training loss perfectly would only reproduce training images, so why do real ones generalize? For mixtures of low-rank Gaussians, training one amounts to PCA or subspace clustering, so the samples needed grow with the intrinsic dimension. (NeurIPS 2026 tutorial, part 3 of 3)
 
 - title: Memory-R+, RL rewards for small reasoning models
   url: /artifacts/memory-r-plus/
   thumb: /assets/img/artifacts/memory-r-plus.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: A model with half a billion parameters rarely gets the answer right, so a reward for correct answers gives it almost nothing to learn from. Memory-R+ adds a reward computed from two memories of past reasoning, one of successes and one of failures. (NeurIPS 2026)
 
 - title: MemSkill, teaching an agent how to write its own memory
   url: /artifacts/memskill/
   thumb: /assets/img/artifacts/memskill.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: The procedure that decides what an agent writes to memory is usually a prompt someone wrote by hand. MemSkill learns it. A controller trained with RL picks which memory skills to apply, and an LLM rewrites the skills based on failure cases. (NeurIPS 2026)
 
 - title: MonarchRT, efficient attention for real-time video
   url: /artifacts/monarchrt/
   thumb: /assets/img/artifacts/monarchrt.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Sparse attention works on slow video models and breaks on the fast ones, because video attention is redundant but not sparse. MonarchRT writes the attention map as a Monarch matrix whose blocks line up with the frame, height and width axes. (NeurIPS 2026)
 
 - title: Multi-objective optimization for ML, part 1
   url: /artifacts/multi-objective-optimization-1/
   thumb: /assets/img/artifacts/multi-objective-optimization-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Almost every model answers to more than one loss, and the default is to add them up with fixed weights. What do you lose that way? Covers Pareto fronts, MGDA, and stochastic multi-gradient methods. (NeurIPS 2026 tutorial, part 1 of 3)
 
 - title: Multi-objective optimization for ML, part 2. Federated and bilevel
   url: /artifacts/multi-objective-optimization-2/
   thumb: /assets/img/artifacts/multi-objective-optimization-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "What happens to MGDA when the objectives live on devices that can't share raw data, or when the losses depend on the solution of another optimization problem. (NeurIPS 2026 tutorial, part 2 of 3)"
 
 - title: Multi-objective optimization for ML, part 3. RL and applications
   url: /artifacts/multi-objective-optimization-3/
   thumb: /assets/img/artifacts/multi-objective-optimization-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: A recommender that only maximizes watch time learns to show clickbait. This part covers multi-objective actor-critic methods, and how the same tension shows up in ranking, recommendation and LLM alignment. (NeurIPS 2026 tutorial, part 3 of 3)
 
 - title: Neuro-symbolic learning in the era of LLMs
   url: /artifacts/neuro-symbolic-llm-era/
   thumb: /assets/img/artifacts/neuro-symbolic-llm-era.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: LLMs are capable but not reliable, and symbolic methods are exact but brittle. This goes through ways to combine the two, where solvers and verifiers supply the reliability and LLMs make the symbolic side easier to use. (NeurIPS 2026 tutorial)
 
 - title: Neuroevolution, part 1. Training without a gradient
   url: /artifacts/neuroevolution-1/
   thumb: /assets/img/artifacts/neuroevolution-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Nobody hands an agent the right action, and its reward arrives late or not at all. Population-based search over weights and topologies can find behaviors that gradients struggle with. Covers ES, NEAT, indirect encodings, novelty search and quality diversity. (NeurIPS 2026 tutorial, part 1 of 3)
 
 - title: Neuroevolution, part 2. Evolving behavior, decisions and architectures
   url: /artifacts/neuroevolution-2/
   thumb: /assets/img/artifacts/neuroevolution-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: The toolkit from part 1, pointed at real problems. Control policies, decision strategies for policy questions, arms races between populations, and evolved network architectures. (NeurIPS 2026 tutorial, part 2 of 3)
 
 - title: Neuroevolution, part 3. Evolution next to RL and LLMs
   url: /artifacts/neuroevolution-3/
   thumb: /assets/img/artifacts/neuroevolution-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Evolution and gradient learning are good at different things, so people combine them. Evolution can set up learning, LLMs can act as smarter mutation operators, and evolution can merge or even fine-tune LLMs. (NeurIPS 2026 tutorial, part 3 of 3)
 
 - title: Adapting a forecasting model you can only call through an API
   url: /artifacts/orca/
   thumb: /assets/img/artifacts/orca.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "A time series foundation model's errors drift as the world changes, but you can't update a model that sits behind an API. ORCA trains a small online adapter to predict the frozen model's error, and falls back to the original forecast when it isn't confident. (NeurIPS 2026)"
 
 - title: Performance estimation, part 1. Worst cases as semidefinite programs
   url: /artifacts/performance-estimation-1/
   thumb: /assets/img/artifacts/performance-estimation-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Where do the constants in convergence proofs come from, and are they the best possible? For many first-order methods the exact worst-case rate is the value of a small semidefinite program, and its dual solution is a proof. (NeurIPS 2026 tutorial, part 1 of 3)
 
 - title: Performance estimation, part 2. Lyapunov functions and cycles
   url: /artifacts/performance-estimation-2/
   thumb: /assets/img/artifacts/performance-estimation-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Checking whether a quadratic Lyapunov function certifies a rate is a small SDP, and so is checking whether a method has a cycle. The first proves convergence for every iteration. The second proves a method fails. (NeurIPS 2026 tutorial, part 2 of 3)
 
 - title: Performance estimation, part 3. Designing optimal methods
   url: /artifacts/performance-estimation-3/
   thumb: /assets/img/artifacts/performance-estimation-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "If a method's worst case is the value of an SDP, you can choose the step sizes that make it smallest. That's how the optimized gradient method was found. Ends with where AI-assisted proofs fit in. (NeurIPS 2026 tutorial, part 3 of 3)"
 
 - title: Tracing persona vectors through LLM pretraining
   url: /artifacts/persona-vectors-pretraining/
   thumb: /assets/img/artifacts/persona-vectors-pretraining.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Adding one fixed vector to a chat model's activations can make it act more evil, flattering or rude. This paper extracts those vectors at 17 checkpoints of OLMo-3-7B and finds usable ones after roughly 0.2% of pretraining. (NeurIPS 2026)"
 
 - title: RESIST, decentralized learning when the links lie
   url: /artifacts/resist-decentralized-learning/
   thumb: /assets/img/artifacts/resist-decentralized-learning.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Devices train a shared model by sending their current models to neighbors, and an attacker on the network can rewrite some of those messages. Plain averaging can't survive that. RESIST runs a few rounds of trimmed-mean averaging before each gradient step. (NeurIPS 2026)"
 
 - title: From scores to evidence
   url: /artifacts/scores-to-evidence/
   thumb: /assets/img/artifacts/scores-to-evidence.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: How much does a leaderboard actually tell you? A ranking depends on which datasets someone included and how they were combined into one number. This covers how to check whether a ranking survives changes to those choices. (NeurIPS 2026 tutorial)
 
 - title: Imitation that knows when to stop
   url: /artifacts/learning-when-to-stop/
   thumb: /assets/img/artifacts/learning-when-to-stop.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: A cloned policy works where the demonstrations were collected and has no basis for acting anywhere else. SeqRejectron stops the policy the first time a small set of validator policies disagrees with it. It comes with guarantees that it rarely stops in training and has low regret before stopping at test time. (NeurIPS 2026)
 
 - title: Selective Layer Restoration
   url: /artifacts/selective-layer-restoration/
   thumb: /assets/img/artifacts/selective-layer-restoration.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Ask a chat model to name a chemical element a hundred times and you get carbon almost every time. SLR copies one block of base-model layers back into the chat model, which brings back a lot of the variety and costs little quality. (NeurIPS 2026)
 
 - title: "SPS-GAN, finding a system's degrees of freedom"
   url: /artifacts/sps-gan/
   thumb: /assets/img/artifacts/sps-gan.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: A video of a double pendulum has thousands of pixels per frame, but the physics only needs two angles. SPS-GAN puts a port-Hamiltonian network inside a GAN generator with a sparsity penalty, and it ends up using as many latent coordinates as the system has degrees of freedom. (NeurIPS 2026)
 
 - title: Trajectory-consistent dropout, one mask per rollout
   url: /artifacts/trajectory-consistent-dropout/
   thumb: /assets/img/artifacts/trajectory-consistent-dropout.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Leaving dropout on at test time is a cheap way to get error bars from a Hamiltonian neural network. If you keep one dropout mask for the whole rollout, each sample is a simulation of a single Hamiltonian, and energy drift is much lower than with a new mask every step. (NeurIPS 2026)
 
 - title: Trustworthy agentic AI, part 1. Data and parameters
   url: /artifacts/trustworthy-agentic-ai-1/
   thumb: /assets/img/artifacts/trustworthy-agentic-ai-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: When an agent does something unsafe, which training examples taught it that, and which weights store it? Covers influence estimation, localization and model editing. One finding is that editing a fact into the weights suppresses the old fact more than it erases it. (NeurIPS 2026 tutorial, part 1 of 3)
 
 - title: Trustworthy agentic AI, part 2. Red teaming and guardrails
   url: /artifacts/trustworthy-agentic-ai-2/
   thumb: /assets/img/artifacts/trustworthy-agentic-ai-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "Humans can't write enough adversarial prompts, so one model attacks another in a loop with a judge. The second half is about guardrails that check each agent step against an explicit policy. (NeurIPS 2026 tutorial, part 2 of 3)"
 
 - title: Trustworthy agentic AI, part 3. Steering and control
   url: /artifacts/trustworthy-agentic-ai-3/
   thumb: /assets/img/artifacts/trustworthy-agentic-ai-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: The levers for making an agent do what you mean, in the order they act. Rewards at training time, plans at planning time, then activations, context and permissions at inference time. (NeurIPS 2026 tutorial, part 3 of 3)
 
 - title: Time series foundation models, part 1. Forecasting
   url: /artifacts/time-series-foundation-models-1/
   thumb: /assets/img/artifacts/time-series-foundation-models-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: One network, pretrained once on billions of points, forecasts a series it has never seen. This part covers how models like Chronos, TimesFM and Moirai do zero-shot forecasting. (NeurIPS 2026 tutorial, part 1 of 3)
 
 - title: Time series foundation models, part 2. Classification
   url: /artifacts/time-series-foundation-models-2/
   thumb: /assets/img/artifacts/time-series-foundation-models-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Almost every time series foundation model was built to forecast. Mantis is a 4.2M-parameter encoder pretrained with contrastive learning. Kept frozen, it gives better classification features than much larger models. (NeurIPS 2026 tutorial, part 2 of 3)
 
 - title: Time series foundation models, part 3. EEG
   url: /artifacts/time-series-foundation-models-3/
   thumb: /assets/img/artifacts/time-series-foundation-models-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Do brain signals need their own foundation models? A generic time series encoder, once fine-tuned, slightly beats an EEG-specific model on sleep staging and roughly matches it on motor imagery. (NeurIPS 2026 tutorial, part 3 of 3)
 
 - title: Binary regression as an Ising model with helper bits
   url: /artifacts/universal-ising-regression/
   thumb: /assets/img/artifacts/universal-ising-regression.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: With yes/no features, the exact regression function needs every possible product of features, and there are exponentially many. This paper writes the same function using only single and pairwise terms, by adding helper bits that depend on the features. (NeurIPS 2026)
 
 - title: Uncertainty for LLMs, part 1. Token probabilities to consistency
   url: /artifacts/uncertainty-for-llms-1/
   thumb: /assets/img/artifacts/uncertainty-for-llms-1.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "Can a model's own behavior tell you when it's likely to be wrong? Covers token probabilities, agreement between samples, semantic entropy, and how hallucination detectors get scored. (NeurIPS 2026 tutorial, part 1 of 3)"
 
 - title: Uncertainty for LLMs, part 2. Looking inside the model
   url: /artifacts/uncertainty-for-llms-2/
   thumb: /assets/img/artifacts/uncertainty-for-llms-2.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Hidden states and attention heads as uncertainty signals. One attention pattern gives a nearly free hallucination score, and a small trained head does better, though supervised detectors transfer poorly across tasks. (NeurIPS 2026 tutorial, part 2 of 3)
 
 - title: Uncertainty for LLMs, part 3. Uncertainty as a control signal
   url: /artifacts/uncertainty-for-llms-3/
   thumb: /assets/img/artifacts/uncertainty-for-llms-3.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: "Using uncertainty to decide where to spend compute. Cheap signals can choose among reasoning paths, and a belief updated with Bayes' rule can tell a coding agent when to test, refine, verify or give up. (NeurIPS 2026 tutorial, part 3 of 3)"
 
 - title: Patching a compressed layer for each input
   url: /artifacts/dyra-dynamic-residual-approximation/
   thumb: /assets/img/artifacts/dyra-dynamic-residual-approximation.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Swap a weight matrix for a low-rank one and the error you get depends on what you feed it. DyRA keeps the leftover weights around and, for each input, fits a small low-rank patch to the output error with one round of alternating least squares. On ViT-L at about 55% fewer FLOPs, that takes a plain SVD from 66 points lost to 2.4. It saves compute but not memory, and the measured GPU speedup is closer to 1.3x. (NeurIPS 2026)
 
 - title: Generative AI as stochastic thermodynamics
   url: /artifacts/stochastic-thermodynamics-tutorial/
   thumb: /assets/img/artifacts/stochastic-thermodynamics-tutorial.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: The ELBO is a physicist's variational free energy with the sign flipped, Jarzynski's equality is annealed importance sampling, and a diffusion model's loss measures how irreversible its noising process looks. Starting from the Boltzmann distribution, this builds that dictionary one step at a time, with Langevin samplers, entropy production histograms and a toy diffusion model running in the browser. Part 1 of the Holdijk, Lu and Welling tutorial. (NeurIPS 2026 tutorial)
 
 - title: One vocabulary for agents talking to agents
   url: /artifacts/multi-agent-communication/
   thumb: /assets/img/artifacts/multi-agent-communication.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: RL agents pass vectors, emergent-language agents invent symbols, and LLM agents send English, KV caches, or LoRA weights. This tutorial sorts every message by where it enters the receiver and what it does, then asks what that predicts. You can train a two-agent language in the browser and watch a latent message break when the embeddings don't line up. (NeurIPS 2026 tutorial)
 
 - title: Generating text in one step with flow maps
   url: /artifacts/gaussian-diffusion-flow-maps-text/
   thumb: /assets/img/artifacts/gaussian-diffusion-flow-maps-text.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Treat each token as a one-hot vector, add Gaussian noise, and sample by following a velocity field from noise to text. One big step lands on the average sentence every time. A flow map learns where the curved path actually ends, so one to four steps can work. Covers the ODE basics, consistency models, MeanFlow and latent text diffusion. Part 3 of the diffusion LLM tutorial. (NeurIPS 2026)
 
 - title: Keep the AR model, add diffusion for speed
   url: /artifacts/diffusion-augmented-llms-uno/
   thumb: /assets/img/artifacts/diffusion-augmented-llms-uno.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: Uno adds a small set of LoRA "diffusion weights" to an AR model so it can draft a block of tokens in one pass, then has the AR model verify them with speculative decoding, so the output matches the AR model exactly. Trained with a TV loss, because one minus TV is the acceptance rate. The speedup is big at batch 1 and small at large batch, and a roofline toy shows why. Part 2 of the diffusion LLM tutorial. (NeurIPS 2026)
 
 - title: Diffusion for text, from scratch
   url: /artifacts/discrete-diffusion-from-scratch/
   thumb: /assets/img/artifacts/discrete-diffusion-from-scratch.webp
   date: 2026-12-09
+  group: neurips-tutorials
   blurb: How do you add noise to a sentence? Replace tokens with [MASK] or with random words, then train a BERT-style model to undo it. The loss ends up being a reweighted masked-LM loss. Sampling many tokens at once can glue "New" onto "Angeles", and you can watch that happen on a six-sentence toy language. Part 1 of the diffusion LLM tutorial. (NeurIPS 2026)
 
 - title: LoRA as a regularizer for RL critics
   url: /artifacts/lora-critics/
   thumb: /assets/img/artifacts/lora-critics.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Freeze a critic's random initial weights and only train a low-rank update on top. The forward pass stays full rank, but the critic can only change in a few directions, and that seems to stop big off-policy critics from overfitting their replay buffer. Works best for large critics, and the margin over sparse critics is modest. (NeurIPS 2026)
 
 - title: Turning an MoE model into a small dense one
   url: /artifacts/moe-to-dense/
   thumb: /assets/img/artifacts/moe-to-dense.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Qwen3-30B-A3B only uses about 3B parameters per token, so can you cut it down to a plain 3B dense model? Keep a few experts per layer, merge them, and distill. Which experts you keep turns out to matter most, though the student still falls well short of the teacher. (NeurIPS 2026)
 
 - title: Which camera-trap photos should a human check?
   url: /artifacts/acorn-expert-review/
   thumb: /assets/img/artifacts/acorn-expert-review.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Ecologists use classifiers to sort camera-trap photos and audio, then check some of them by hand. ACORN feeds the raw classifier scores into an occupancy model and sends experts the photos that say the most about the ecological question, so far fewer reviews are needed. (NeurIPS 2026)
 
 - title: Do two networks measure distance the same way?
   url: /artifacts/metric-similarity-analysis/
   thumb: /assets/img/artifacts/metric-similarity-analysis.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Metric similarity analysis compares two networks by the geometry each one puts on a shared input space. It picks up differences in computation that CKA, RSA and Procrustes miss. (NeurIPS 2026)
 
 - title: Scale-sensitive shattering
   url: /artifacts/scale-sensitive-shattering/
   thumb: /assets/img/artifacts/scale-sensitive-shattering.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: The NeurIPS 2026 best paper, worked up from VC dimension. For real-valued function classes it pins down exactly which error scale you can learn to, using the fat-shattering dimension. This closes a factor-of-2 gap in the scale for uniform convergence that had been open since the 1990s.
 
 - title: Lion, AdEMAMix, MARS, ADOPT and Cautious AdamW
@@ -640,198 +743,231 @@
   url: /artifacts/movebench/
   thumb: /assets/img/artifacts/movebench.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "MoveBench has 2.6M GPS fixes from more than 800 animals across 110 species. Current methods forecast animals they've already seen much better than new ones, and deep models don't reliably beat simple baselines. (NeurIPS 2026)"
 
 - title: Why quantized reasoning models overthink
   url: /artifacts/quantized-reasoning-overthinking/
   thumb: /assets/img/artifacts/quantized-reasoning-overthinking.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: 'Quantize a reasoning model to 3 or 4 bits and its chains of thought get much longer. The cause is hedge words like "Wait". Penalizing 50 of them cuts reasoning length by 12 to 23% and keeps accuracy the same or better. (NeurIPS 2026 oral)'
 
 - title: Combining FSDP with pipeline parallelism
   url: /artifacts/pipefsdp/
   thumb: /assets/img/artifacts/pipefsdp.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "FSDP and pipeline parallelism get in each other's way when you use them together. PipeFSDP fixes this by changing when communication is launched. There's a toy GPU timeline where you can turn each fix on and off. (NeurIPS 2026)"
 
 - title: ToPA, full-rank fine-tuning with LoRA-sized adapters
   url: /artifacts/topa/
   thumb: /assets/img/artifacts/topa.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: ToPA writes the fine-tuning update as a product of small block matrices. That gives dense, high-rank weight updates with about as many trainable parameters as LoRA. (NeurIPS 2026)
 
 - title: Merging eight fine-tuned models into one and a bit
   url: /artifacts/didi-merging/
   thumb: /assets/img/artifacts/didi-merging.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "DiDi-Merging splits a low-rank budget between one shared matrix and small per-task experts. On the 8-task CLIP benchmark it gets 89.3% average accuracy at 1.24 times the storage of one model, against 90.5% for keeping all eight. (NeurIPS 2026)"
 
 - title: Literati, optimal shape trees by search
   url: /artifacts/literati-shape-trees/
   thumb: /assets/img/artifacts/literati-shape-trees.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Greedy tree learners like CART never go back and revisit a split. Literati turns learning a shape tree into AO* search over an AND/OR graph, which gives the first optimal learner for these trees. (NeurIPS 2026)"
 
 - title: "Letting an LLM's layers talk on a Cayley graph"
   url: /artifacts/cayley-encoder/
   thumb: /assets/img/artifacts/cayley-encoder.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Mean-pool every layer of a frozen LLM, put the layer vectors on a sparse Cayley graph, and run a small GNN over them. The result beats using the last layer or the best single layer, and adds at most 0.1% parameters. (NeurIPS 2026)"
 
 - title: Can a transformer write down optimal transport plans?
   url: /artifacts/transformer-optimal-transport/
   thumb: /assets/img/artifacts/transformer-optimal-transport.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Starts with what discrete optimal transport is and why the best plans are sparse. Then ToR-OT, one pretrained transformer that writes near-optimal transport plans for distributions it never saw in training. (NeurIPS 2026)
 
 - title: SOAP-Bubbles, Bayesian weights at optimizer cost
   url: /artifacts/soap-bubbles/
   thumb: /assets/img/artifacts/soap-bubbles.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Running a variational Bayesian method inside the SOAP optimizer's eigenbasis lets you learn a Gaussian posterior over the weights with correlations between them, for about what SOAP itself costs. (NeurIPS 2026)"
 
 - title: Compiling a sentence into a tiny model
   url: /artifacts/program-as-weights/
   thumb: /assets/img/artifacts/program-as-weights.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Program-as-Weights uses a 4B compiler to turn a plain English spec into a LoRA and a prompt for a frozen 0.6B model. On the authors' benchmark that small model beats a prompted Qwen3-32B. (NeurIPS 2026)"
 
 - title: Why sign-based optimizers survive heavy-tailed noise
   url: /artifacts/sign-optimizers-heavy-tails/
   thumb: /assets/img/artifacts/sign-optimizers-heavy-tails.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: LLM gradients occasionally spike far more than Gaussian noise would. Taking the sign of the update makes Lion and Muon robust to those spikes, and one convergence rate covers SignSGD, Lion, Muon and Muonlight. (NeurIPS 2026)
 
 - title: When can you trust a looped transformer to keep thinking?
   url: /artifacts/looped-transformer-stability/
   thumb: /assets/img/artifacts/looped-transformer-stability.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Looped transformers often get worse when you let them loop longer. Feeding the input back in at every loop and normalizing each loop's output fix that, and this paper works out why. (NeurIPS 2026)"
 
 - title: Deletion Tuning, post-training by zeroing weights
   url: /artifacts/deletion-tuning/
   thumb: /assets/img/artifacts/deletion-tuning.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "What if the only thing you could do to post-train an LLM was set some of its weights to zero? Deleting under 0.05% of them matches full fine-tuning at the largest scales tested, with much less forgetting. (NeurIPS 2026)"
 
 - title: Why learned time constants make spiking networks fragile
   url: /artifacts/mars-spiking-networks/
   thumb: /assets/img/artifacts/mars-spiking-networks.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Spiking networks that learn their neuron decay rates lose a lot of accuracy when the chip's rates are slightly off. MARS adds a penalty on that sensitivity during training and costs nothing at inference. (NeurIPS 2026)"
 
 - title: Smooth loss curves from tokens that learn in one jump
   url: /artifacts/stepwise-token-learning/
   thumb: /assets/img/artifacts/stepwise-token-learning.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Each token's loss drops in one sigmoid-shaped step. If the times of those steps are heavy-tailed, the average loss comes out as a smooth power law in training steps, data and model size. (NeurIPS 2026)"
 
 - title: Nemotron-Cascade, RL one domain at a time
   url: /artifacts/nemotron-cascade/
   thumb: /assets/img/artifacts/nemotron-cascade.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "NVIDIA's recipe runs RL on one domain after another (RLHF, then instruction following, math, code, SWE) rather than mixing them. It's simpler to engineer and rarely hurts the domains trained earlier. (NeurIPS 2026)"
 
 - title: Energy-based operator learning
   url: /artifacts/energy-based-operator-learning/
   thumb: /assets/img/artifacts/energy-based-operator-learning.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Score whole pairs of functions with one energy and predict a PDE solution by running gradient descent on it. You get several plausible answers, better answers with more test-time steps, and a way to flag inputs that look wrong. (NeurIPS 2026)
 
 - title: Gym-Anything, agents that build their own gyms
   url: /artifacts/gym-anything/
   thumb: /assets/img/artifacts/gym-anything.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Building an environment is treated as a coding task. One agent builds it and a second agent checks it, which turns 200 real apps into training and evaluation tasks for computer-use agents. (NeurIPS 2026)
 
 - title: Extrapolating across a phase transition
   url: /artifacts/extrapolation-phase-transitions/
   thumb: /assets/img/artifacts/extrapolation-phase-transitions.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Train a regression model only on the hot side of a magnet. Can it find the temperature where the magnet turns magnetic, and say what the cold side looks like? Yes, to within a few percent, and the paper bounds how fast the error grows the further you extrapolate. (NeurIPS 2026)
 
 - title: Feeding a neural PDE solver the right residual
   url: /artifacts/born-preconditioned-pde-solvers/
   thumb: /assets/img/artifacts/born-preconditioned-pde-solvers.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Learned iterative solvers for wave equations struggle at high frequency. Giving the network the Born residual and training it to shrink the next one cuts the number of iterations across five architectures. (NeurIPS 2026)
 
 - title: "What classifier-free guidance does to a flow model's probability"
   url: /artifacts/probability-conserving-flow-guidance/
   thumb: /assets/img/artifacts/probability-conserving-flow-guidance.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: CFG breaks conservation of probability in a flow model, and the leftover term splits into two parts. Controlling each part separately gives better FID than CFG at every guidance scale, with no extra network calls. (NeurIPS 2026)
 
 - title: What if DeltaNet solved its own ODE exactly?
   url: /artifacts/exact-flow-linear-attention/
   thumb: /assets/img/artifacts/exact-flow-linear-attention.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "DeltaNet's update is one Euler step of a linear ODE. Using the exact solution instead costs the same, and it lowers perplexity and makes the layer more robust. Starts from linear attention and the delta rule. (NeurIPS 2026)"
 
 - title: What each iteration of a looped transformer computes
   url: /artifacts/inside-the-loop/
   thumb: /assets/img/artifacts/inside-the-loop.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: On a permutation traversal task, a looped transformer moves about one hop along the path per iteration. You can read the intermediate nodes off its hidden states, and the model actually uses them. (NeurIPS 2026)
 
 - title: How many layers to run k steps of gradient descent in context?
   url: /artifacts/log-depth-in-context-gd/
   thumb: /assets/img/artifacts/log-depth-in-context-gd.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Running k steps of gradient descent on a quadratic exactly takes about log k linear-attention layers, not k. The proof uses repeated squaring for the upper bound and a polynomial degree argument for the lower bound. (NeurIPS 2026)
 
 - title: Why in-context learning falls apart out of distribution
   url: /artifacts/icl-distribution-shift/
   thumb: /assets/img/artifacts/icl-distribution-shift.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: A transformer can match least squares in context and still fail once the numbers in the prompt get bigger or shift. The paper blames two things, the bounded output after the final normalization and attention that piles onto a few tokens. (NeurIPS 2026)
 
 - title: Why mixture-of-experts routers freeze
   url: /artifacts/why-routers-freeze/
   thumb: /assets/img/artifacts/why-routers-freeze.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Make an MoE layer wider and, under standard parametrization, the router stops learning after one step. With muP-style scaling the router keeps learning but softly routed experts stay identical. Top-K routing is what breaks the tie. (NeurIPS 2026)
 
 - title: Block Sparse Flash Attention
   url: /artifacts/block-sparse-flash-attention/
   thumb: /assets/img/artifacts/block-sparse-flash-attention.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "Most attention weights in a long prompt end up almost exactly zero. BSFA computes each tile's scores, then skips the value half of the tile if its maximum score is below a threshold calibrated offline. No training needed, and prefill gets faster. (NeurIPS 2026)"
 
 - title: Erasing a concept without leaving the manifold
   url: /artifacts/manifold-aware-concept-erasure/
   thumb: /assets/img/artifacts/manifold-aware-concept-erasure.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: "To stop a small neural-network probe from reading a concept like gender out of an LLM's hidden vectors, MANCE keeps every edit on the local tangent space of real representations. More of the other information survives that way. (NeurIPS 2026)"
 
 - title: HOPSE, higher-order message passing without message passing
   url: /artifacts/hopse/
   thumb: /assets/img/artifacts/hopse.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Encode each neighborhood of a combinatorial complex once with positional and structural encodings, then train only MLPs. It matches or beats higher-order message passing and trains about 2.5 times faster. (NeurIPS 2026)
 
 - title: What is a reused token worth?
   url: /artifacts/compute-data-scaling-laws/
   thumb: /assets/img/artifacts/compute-data-scaling-laws.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Repeated and paraphrased tokens are worth some fraction of a fresh token. That fraction has a ceiling, and the ceiling drops as models get bigger and see more data, so reuse helps small, data-starved models most. (NeurIPS 2026)
 
 - title: LAPrune, pruning the KV cache with quantized keys
   url: /artifacts/laprune/
   thumb: /assets/img/artifacts/laprune.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: At 128K context every new token reads the whole KV cache. LAPrune stores each key as a short code and scores it with table lookups, so it can rank all cached tokens while reading only a few bytes per token. (NeurIPS 2026)
 
 - title: Trust regions for training spiking networks without gradients
   url: /artifacts/signal-adaptive-trust-regions/
   thumb: /assets/img/artifacts/signal-adaptive-trust-regions.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: SATR trains recurrent spiking networks by searching over a distribution of networks instead of using gradients. The step for each connection shrinks when its update looks like noise, which keeps training stable with small populations. (NeurIPS 2026)
 
 - title: Optimistic dual averaging unifies modern optimizers
   url: /artifacts/optimistic-dual-averaging/
   thumb: /assets/img/artifacts/optimistic-dual-averaging.webp
   date: 2026-12-09
+  group: neurips-papers
   blurb: Adam, Lion, Muon and several others turn out to be special cases of one classical template. Its convergence theory also suggests a weight decay schedule that needs no tuning. (NeurIPS 2026)
 
 - title: The gradient that rounds to zero
