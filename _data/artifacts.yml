@@ -12,6 +12,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Does switching optimizers between training stages cost anything?
+  url: /artifacts/optimizer-switching-llm-training-stages/
+  thumb: /assets/img/artifacts/optimizer-switching-llm-training-stages.webp
+  date: 2026-12-12
+  blurb: Two earlier papers said that pretraining with AdamW and fine-tuning with Muon, or the reverse, costs performance. This workshop paper blends the two optimizers step by step, fills a 7 by 7 grid of pretraining and fine-tuning mixtures, and finds that final scores are close to a row effect plus a column effect. Matching does cut forgetting, and the paper's own table at eight times the data still shows an interaction. (NeurIPS 2026)
+
 - title: Why causal attention sorts tokens into two clusters
   url: /artifacts/two-clustering-causal-attention/
   thumb: /assets/img/artifacts/two-clustering-causal-attention.webp
