@@ -577,6 +577,56 @@ d-article p.table-caption {
   }
 }
 
+// Course reviews: category lists in two columns.
+.course-cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2rem;
+  margin: 1rem 0 2rem;
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 500;
+    margin: 0 0 0.4rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--global-divider-color);
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+
+  a {
+    display: grid;
+    grid-template-columns: 4.8em minmax(0, 1fr);
+    gap: 0.4rem;
+    color: var(--global-text-color);
+
+    &:hover {
+      color: var(--global-theme-color);
+    }
+  }
+
+  li + li {
+    margin-top: 0.2rem;
+  }
+
+  .course-code {
+    color: #666;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .course-cats {
+    grid-template-columns: 1fr;
+  }
+}
+
 // Navbar menus: mark the current page in the theme red, like the top-level
 // links, instead of Bootstrap's blue fill.
 .navbar .dropdown-item.active,

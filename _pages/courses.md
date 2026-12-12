@@ -62,127 +62,111 @@ For ease of navigation, I've also categorized the classes that I've taken into
 the areas that they fall under, so you can just access the ones that
 you might be interested in directly.
 
-### Computer Science Theory & Algorithms
-
-| Computer Science Theory & Algorithms                                          |
-| ----------------------------------------------------------------------------- |
-| [15-859 CC Algorithms for Big Data](#course15859CC)                           |
-| [15-859 OO Randomness in Computation](#course15859OO)                         |
-| [15-855 Graduate Computational Complexity Theory](#course15855)               |
-| [15-751 A Theorist's Toolkit](#course15751)                                   |
-| [15-459 Quantum Computation](#course15459)                                    |
-| [15-455 Undergraduate Computational Complexity Theory](#course15455)          |
-| [15-451 Algorithm Design and Analysis](#course15451)                          |
-| [15-356 Introduction to Cryptography](#course15356)                           |
-| [15-354 Computation and Discrete Math](#course15354)                          |
-| [15-210 Parallel and Sequential Data Structures and Algorithms](#course15210) |
-| [15-251 Great Ideas in Theoretical Computer Science](#course15251)            |
-{: .table .table-bordered .table-hover .table-sm }
-
-<br>
-
-### Machine Learning, Statistics, and Artificial Intelligence
-
-| Machine Learning & AI                                                       |
-| --------------------------------------------------------------------------- |
-| [10-716 Advanced Machine Learning: Theory and Methods](#course10716)        |
-| [10-708 Probablistic Graphical Models](#course10708)                        |
-| [36-709 Advanced Statistical Theory I](#course36709)                        |
-| [36-708 The ABCDE of Statistical Methods in Machine Learning](#course36708) |
-| [10-703 Deep Reinforcement Learning and Control](#course10703)              |
-| [10-725 Convex Optimization](#course10725)                                  |
-| [10-617 Intermediate Deep Learning](#course10617)                           |
-| [10-701 Introduction to Machine Learning](#course10701)                     |
-| [15-784 Foundations of Cooperative AI](#course15784)                        |
-| [16-385 Computer Vision](#course16385)                                      |
-{: .table .table-bordered .table-hover .table-sm }
-
-<br>
-
-### Computer Systems
-
-| Computer Systems                                                          |
-| ------------------------------------------------------------------------- |
-| [15-712 Advanced Operating Systems and Distributed Systems](#course15712) |
-| [15-410 Operating Systems Design and Implementation](#course15410)        |
-| [15-411 Compiler Design](#course15411)                                    |
-| [15-641 Computer Networks](#course15641)                                  |
-| [15-445 Database Systems](#course15445)                                   |
-| [18-746 Storage Systems](#course18746)                                    |
-| [15-319 Cloud Computing](#course15319)                                    |
-| [15-440 Distributed Systems](#course15440)                                |
-| [15-330 Introduction to Computer Security](#course15330)                  |
-| [15-213 Introduction to Computer Systems](#course15213)                   |
-{: .table .table-bordered .table-hover .table-sm }
-
-<br>
-
-### Programming Language Theory
-
-| Programming Language Theory                                           |
-| --------------------------------------------------------------------- |
-| [15-819 Advanced Topics in Programming Language Theory](#course15819) |
-| [15-312 Foundations of Programming Languages](#course15312)           |
-| [15-317 Constructive Logic](#course15317)                             |
-| [15-150 Principles of Functional Programming](#course15150)           |
-| [98-317 StuCo: Type Theory (Hype for Types)](#course98317)            |
-{: .table .table-bordered .table-hover .table-sm }
-
-<br>
-
-### Mathematics
-
-| Mathematics                                                          |
-| -------------------------------------------------------------------- |
-| [21-651 General Topology](#course21651)                              |
-| [21-355 Principles of Real Analysis I](#course21355)                 |
-| [21-329 Set Theory](#course21329)                                    |
-| [21-484 Graph Theory](#course21484)                                  |
-| [21-301 Combinatorics](#course21301)                                 |
-| [15-259 Probability and Computing](#course15259)                     |
-| [15-260 Statistics and Computing](#course15260)                      |
-| [21-268 Multi-dimensional Calculus](#course21268)                    |
-| [21-241 Matrices and Linear Transformations](#course21241)           |
-| [21-122 Integration and Approximation](#course21122)                 |
-| [21-120 Differential and Integral Calculus](#course21120)            |
-| [15-151 Mathematical Foundations for Computer Science](#course15151) |
-{: .table .table-bordered .table-hover .table-sm }
-
-<br>
-
-### Computer Science - Others
-
-| Computer Science - Other                                           |
-| ------------------------------------------------------------------ |
-| [15-462 Computer Graphics](#course15462)                           |
-| [15-300 Research and Innovation in Computer Science](#course15300) |
-| [17-604 Communication for Software Leaders II](#course17604)       |
-| [17-603 Communication for Software Leaders I](#course17603)        |
-| [15-122 Principles of Imperative Computation\*](#course15122)      |
-| [15-604 Immigration Course](#course15604)                          |
-| [07-128 First Year Immigration Course](#course07128)               |
-| [07-131 Great Practical Ideas in Computer Science](#course07131)   |
-{: .table .table-bordered .table-hover .table-sm }
-
-<br>
-
-### General Education, StuCos, Others
-
-| General Education, StuCos, Others                                                     |
-| ------------------------------------------------------------------------------------- |
-| [33-228 Electronics I](#course33228)                                                  |
-| [70-350 Acting for Business](#course70350)                                            |
-| [84-380 US Grand Strategy](#course84380)                                              |
-| [85-102 Introduction to Psychology](#course85102)                                     |
-| [79-396 Music and Society in 19th and 20th Century Europe and the U.S.](#course79396) |
-| [80-100 Introduction to Philosophy](#course80100)                                     |
-| [76-107 Writing about Data](#course76106)                                             |
-| [76-106 Writing about Literature and Art](#course76106)                               |
-| [69-151 Introduction to Yoga](#course69151)                                           |
-| [98-242 StuCo: Introduction to Esoteric Programming Languages](#course98242)          |
-| [98-212 StuCo: Competitive Computer Security](#course98212)                           |
-| [98-349 StuCo: Design and Analysis of Logic Puzzle Games](#course98349)               |
-{: .table .table-bordered .table-hover .table-sm }
+<div class="course-cats">
+<section>
+<h3 id="computer-science-theory--algorithms">Computer Science Theory &amp; Algorithms</h3>
+<ul>
+<li><a href="#course15859CC"><span class="course-code">15-859 CC</span> Algorithms for Big Data</a></li>
+<li><a href="#course15859OO"><span class="course-code">15-859 OO</span> Randomness in Computation</a></li>
+<li><a href="#course15855"><span class="course-code">15-855</span> Graduate Computational Complexity Theory</a></li>
+<li><a href="#course15751"><span class="course-code">15-751 A</span> Theorist's Toolkit</a></li>
+<li><a href="#course15459"><span class="course-code">15-459</span> Quantum Computation</a></li>
+<li><a href="#course15455"><span class="course-code">15-455</span> Undergraduate Computational Complexity Theory</a></li>
+<li><a href="#course15451"><span class="course-code">15-451</span> Algorithm Design and Analysis</a></li>
+<li><a href="#course15356"><span class="course-code">15-356</span> Introduction to Cryptography</a></li>
+<li><a href="#course15354"><span class="course-code">15-354</span> Computation and Discrete Math</a></li>
+<li><a href="#course15210"><span class="course-code">15-210</span> Parallel and Sequential Data Structures and Algorithms</a></li>
+<li><a href="#course15251"><span class="course-code">15-251</span> Great Ideas in Theoretical Computer Science</a></li>
+</ul>
+</section>
+<section>
+<h3 id="machine-learning-statistics-and-artificial-intelligence">Machine Learning, Statistics, and Artificial Intelligence</h3>
+<ul>
+<li><a href="#course10716"><span class="course-code">10-716</span> Advanced Machine Learning: Theory and Methods</a></li>
+<li><a href="#course10708"><span class="course-code">10-708</span> Probablistic Graphical Models</a></li>
+<li><a href="#course36709"><span class="course-code">36-709</span> Advanced Statistical Theory I</a></li>
+<li><a href="#course36708"><span class="course-code">36-708</span> The ABCDE of Statistical Methods in Machine Learning</a></li>
+<li><a href="#course10703"><span class="course-code">10-703</span> Deep Reinforcement Learning and Control</a></li>
+<li><a href="#course10725"><span class="course-code">10-725</span> Convex Optimization</a></li>
+<li><a href="#course10617"><span class="course-code">10-617</span> Intermediate Deep Learning</a></li>
+<li><a href="#course10701"><span class="course-code">10-701</span> Introduction to Machine Learning</a></li>
+<li><a href="#course15784"><span class="course-code">15-784</span> Foundations of Cooperative AI</a></li>
+<li><a href="#course16385"><span class="course-code">16-385</span> Computer Vision</a></li>
+</ul>
+</section>
+<section>
+<h3 id="computer-systems">Computer Systems</h3>
+<ul>
+<li><a href="#course15712"><span class="course-code">15-712</span> Advanced Operating Systems and Distributed Systems</a></li>
+<li><a href="#course15410"><span class="course-code">15-410</span> Operating Systems Design and Implementation</a></li>
+<li><a href="#course15411"><span class="course-code">15-411</span> Compiler Design</a></li>
+<li><a href="#course15641"><span class="course-code">15-641</span> Computer Networks</a></li>
+<li><a href="#course15445"><span class="course-code">15-445</span> Database Systems</a></li>
+<li><a href="#course18746"><span class="course-code">18-746</span> Storage Systems</a></li>
+<li><a href="#course15319"><span class="course-code">15-319</span> Cloud Computing</a></li>
+<li><a href="#course15440"><span class="course-code">15-440</span> Distributed Systems</a></li>
+<li><a href="#course15330"><span class="course-code">15-330</span> Introduction to Computer Security</a></li>
+<li><a href="#course15213"><span class="course-code">15-213</span> Introduction to Computer Systems</a></li>
+</ul>
+</section>
+<section>
+<h3 id="programming-language-theory">Programming Language Theory</h3>
+<ul>
+<li><a href="#course15819"><span class="course-code">15-819</span> Advanced Topics in Programming Language Theory</a></li>
+<li><a href="#course15312"><span class="course-code">15-312</span> Foundations of Programming Languages</a></li>
+<li><a href="#course15317"><span class="course-code">15-317</span> Constructive Logic</a></li>
+<li><a href="#course15150"><span class="course-code">15-150</span> Principles of Functional Programming</a></li>
+<li><a href="#course98317"><span class="course-code">98-317</span> StuCo: Type Theory (Hype for Types)</a></li>
+</ul>
+</section>
+<section>
+<h3 id="mathematics">Mathematics</h3>
+<ul>
+<li><a href="#course21651"><span class="course-code">21-651</span> General Topology</a></li>
+<li><a href="#course21355"><span class="course-code">21-355</span> Principles of Real Analysis I</a></li>
+<li><a href="#course21329"><span class="course-code">21-329</span> Set Theory</a></li>
+<li><a href="#course21484"><span class="course-code">21-484</span> Graph Theory</a></li>
+<li><a href="#course21301"><span class="course-code">21-301</span> Combinatorics</a></li>
+<li><a href="#course15259"><span class="course-code">15-259</span> Probability and Computing</a></li>
+<li><a href="#course15260"><span class="course-code">15-260</span> Statistics and Computing</a></li>
+<li><a href="#course21268"><span class="course-code">21-268</span> Multi-dimensional Calculus</a></li>
+<li><a href="#course21241"><span class="course-code">21-241</span> Matrices and Linear Transformations</a></li>
+<li><a href="#course21122"><span class="course-code">21-122</span> Integration and Approximation</a></li>
+<li><a href="#course21120"><span class="course-code">21-120</span> Differential and Integral Calculus</a></li>
+<li><a href="#course15151"><span class="course-code">15-151</span> Mathematical Foundations for Computer Science</a></li>
+</ul>
+</section>
+<section>
+<h3 id="computer-science---others">Computer Science - Others</h3>
+<ul>
+<li><a href="#course15462"><span class="course-code">15-462</span> Computer Graphics</a></li>
+<li><a href="#course15300"><span class="course-code">15-300</span> Research and Innovation in Computer Science</a></li>
+<li><a href="#course17604"><span class="course-code">17-604</span> Communication for Software Leaders II</a></li>
+<li><a href="#course17603"><span class="course-code">17-603</span> Communication for Software Leaders I</a></li>
+<li><a href="#course15122"><span class="course-code">15-122</span> Principles of Imperative Computation\*</a></li>
+<li><a href="#course15604"><span class="course-code">15-604</span> Immigration Course</a></li>
+<li><a href="#course07128"><span class="course-code">07-128</span> First Year Immigration Course</a></li>
+<li><a href="#course07131"><span class="course-code">07-131</span> Great Practical Ideas in Computer Science</a></li>
+</ul>
+</section>
+<section>
+<h3 id="general-education-stucos-others">General Education, StuCos, Others</h3>
+<ul>
+<li><a href="#course33228"><span class="course-code">33-228</span> Electronics I</a></li>
+<li><a href="#course70350"><span class="course-code">70-350</span> Acting for Business</a></li>
+<li><a href="#course84380"><span class="course-code">84-380 US</span> Grand Strategy</a></li>
+<li><a href="#course85102"><span class="course-code">85-102</span> Introduction to Psychology</a></li>
+<li><a href="#course79396"><span class="course-code">79-396</span> Music and Society in 19th and 20th Century Europe and the U.S.</a></li>
+<li><a href="#course80100"><span class="course-code">80-100</span> Introduction to Philosophy</a></li>
+<li><a href="#course76106"><span class="course-code">76-107</span> Writing about Data</a></li>
+<li><a href="#course76106"><span class="course-code">76-106</span> Writing about Literature and Art</a></li>
+<li><a href="#course69151"><span class="course-code">69-151</span> Introduction to Yoga</a></li>
+<li><a href="#course98242"><span class="course-code">98-242</span> StuCo: Introduction to Esoteric Programming Languages</a></li>
+<li><a href="#course98212"><span class="course-code">98-212</span> StuCo: Competitive Computer Security</a></li>
+<li><a href="#course98349"><span class="course-code">98-349</span> StuCo: Design and Analysis of Logic Puzzle Games</a></li>
+</ul>
+</section>
+</div>
 
 ---
 
