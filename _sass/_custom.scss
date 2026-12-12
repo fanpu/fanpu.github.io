@@ -514,6 +514,23 @@ d-article p.table-caption {
   }
 }
 
+// Home page on phones: a small round photo beside the intro instead of a
+// full-width portrait that fills the first screen.
+@media (max-width: 575.98px) {
+  .profile.float-left {
+    float: right !important;
+    width: 112px;
+    margin: 0 0 0.75rem 1rem;
+
+    img {
+      aspect-ratio: 1;
+      object-fit: cover;
+      object-position: 50% 18%;
+      border-radius: 50% !important;
+    }
+  }
+}
+
 // Navbar menus: mark the current page in the theme red, like the top-level
 // links, instead of Bootstrap's blue fill.
 .navbar .dropdown-item.active,
