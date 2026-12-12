@@ -513,3 +513,11 @@ d-article p.table-caption {
     color: var(--global-text-color);
   }
 }
+
+// Navbar menus: mark the current page in the theme red, like the top-level
+// links, instead of Bootstrap's blue fill.
+.navbar .dropdown-item.active,
+.navbar .dropdown-item:active {
+  color: var(--global-theme-color);
+  background-color: transparent;
+}

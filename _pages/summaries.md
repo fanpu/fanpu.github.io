@@ -5,6 +5,13 @@ title: ML Paper Summaries
 description: >
 nav: true
 nav_order: 6
+nav_title: Papers
+dropdown: true
+children:
+  - title: Paper summaries
+    permalink: /summaries/
+  - title: Reading list
+    permalink: /reading-list/
 ---
 
 Summaries and critiques of papers (mostly in machine learning) I've read in detail. This is not a summary of

@@ -6,8 +6,7 @@ description: >
   Curated list of papers I have bookmarked to read/have read,
   accompanied by a description on why I think it is worth reading. You can click
   on the tags to filter for only papers in that category.
-nav: true
-nav_order: 10
+nav: false
 giscus_comments: true
 ---
 

@@ -4,7 +4,16 @@ permalink: /courses/
 title: CMU Course Reviews
 description: Reviews and Recommendations for Computer Science and Math Courses at CMU
 nav: true
-nav_order: 3
+nav_order: 5
+nav_title: Courses
+dropdown: true
+children:
+  - title: Course reviews
+    permalink: /courses/
+  - title: Course notes
+    permalink: /course-notes/
+  - title: CMU Online
+    permalink: /cmu-online/
 toc:
   sidebar: left
 giscus_comments: true

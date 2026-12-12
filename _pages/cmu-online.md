@@ -3,8 +3,7 @@ layout: page
 permalink: /cmu-online/
 title: CMU Online
 description: Publicly Accessible CMU Courses
-nav: true
-nav_order: 5
+nav: false
 toc:
   sidebar: left
 giscus_comments: true
