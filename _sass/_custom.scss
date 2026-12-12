@@ -531,6 +531,52 @@ d-article p.table-caption {
   }
 }
 
+// Blog index: smaller cover images and descriptions cut to four lines, so
+// more posts fit on a screen.
+.post-list > li {
+  padding: 1rem 0 !important;
+
+  > .row > .col-sm-6:first-child {
+    flex: 0 0 33%;
+    max-width: 33%;
+  }
+
+  > .row > .col-sm-6:last-child {
+    flex: 0 0 67%;
+    max-width: 67%;
+  }
+
+  img.preview {
+    height: 150px !important;
+  }
+
+  h3 {
+    font-size: 1.35rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .col-sm-6 p:not(.post-meta):not(.post-tags) {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: #555;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .post-list > li > .row > .col-sm-6:first-child,
+  .post-list > li > .row > .col-sm-6:last-child {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .post-list > li img.preview {
+    height: 160px !important;
+  }
+}
+
 // Navbar menus: mark the current page in the theme red, like the top-level
 // links, instead of Bootstrap's blue fill.
 .navbar .dropdown-item.active,
