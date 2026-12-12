@@ -18,6 +18,7 @@
   url: /artifacts/rl-scaling-for-llms/
   thumb: /assets/img/artifacts/rl-scaling-for-llms.webp
   date: 2026-12-12
+  group: neurips-tutorials
   blurb: "Pass rate against RL compute follows an S-curve with a ceiling, a midpoint and a sharpness. This page walks through the ScaleRL fits, which choices lift the ceiling and which only change the speed, how to split a rollout budget, and how RL compute trades against pre-training. It ends with the pass@k argument over whether RL adds ability or makes existing ability more reliable. (NeurIPS 2026 topic explainer)"
 
 - title: Does switching optimizers between training stages cost anything?
