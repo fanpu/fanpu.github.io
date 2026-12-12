@@ -23,26 +23,12 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/courses/";
           },
-        },{id: "nav-course-notes",
-          title: "Course Notes",
-          description: "Lecture notes from courses I took at CMU, typeset in LaTeX from my handwritten notes.",
-          section: "Navigation",
-          handler: () => {
-            window.location.href = "/course-notes/";
-          },
         },{id: "nav-artifacts",
           title: "Artifacts",
           description: "Interactive things I&#39;ve made with LLMs that I found useful for learning complicated concepts.",
           section: "Navigation",
           handler: () => {
             window.location.href = "/artifacts/";
-          },
-        },{id: "nav-explainers",
-          title: "Explainers",
-          description: "Interactive visual guides to research papers.",
-          section: "Navigation",
-          handler: () => {
-            window.location.href = "/explainers/";
           },
         },{id: "nav-cmu-online",
           title: "CMU Online",
