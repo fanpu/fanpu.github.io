@@ -828,6 +828,12 @@
   date: 2026-12-09
   blurb: Adam, Lion, Muon and several others turn out to be special cases of one classical template. Its convergence theory also suggests a weight decay schedule that needs no tuning. (NeurIPS 2026)
 
+- title: The gradient that rounds to zero
+  url: /artifacts/softmax-precision/
+  thumb: /assets/img/artifacts/softmax-precision.webp
+  date: 2026-12-05
+  blurb: Why a confident classifier's gradient rounds to exactly zero in floating-point arithmetic, and how to compute softmax and cross-entropy so it survives. Based on A Fix for Softmax and Cross-Entropy by Barron, Gnanapragasam and Tschannen.
+
 - title: Singular learning theory
   url: /artifacts/singular-learning-theory/
   thumb: /assets/img/artifacts/singular-learning-theory.webp
