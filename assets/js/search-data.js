@@ -16,13 +16,6 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/blog/";
           },
-        },{id: "nav-cmu-course-reviews",
-          title: "CMU Course Reviews",
-          description: "Reviews and Recommendations for Computer Science and Math Courses at CMU",
-          section: "Navigation",
-          handler: () => {
-            window.location.href = "/courses/";
-          },
         },{id: "nav-artifacts",
           title: "Artifacts",
           description: "Interactive things I&#39;ve made with LLMs that I found useful for learning complicated concepts.",
@@ -30,28 +23,42 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/artifacts/";
           },
-        },{id: "nav-cmu-online",
-          title: "CMU Online",
-          description: "Publicly Accessible CMU Courses",
-          section: "Navigation",
-          handler: () => {
-            window.location.href = "/cmu-online/";
-          },
-        },{id: "nav-ml-paper-summaries",
-          title: "ML Paper Summaries",
-          description: "",
-          section: "Navigation",
-          handler: () => {
-            window.location.href = "/summaries/";
-          },
-        },{id: "nav-ml-reading-list",
-          title: "ML Reading List",
-          description: "Curated list of papers I have bookmarked to read/have read, accompanied by a description on why I think it is worth reading. You can click on the tags to filter for only papers in that category.",
-          section: "Navigation",
-          handler: () => {
-            window.location.href = "/reading-list/";
-          },
-        },{id: "post-understanding-how-batch-size-relates-to-gradient-noise-scale",
+        },{id: "dropdown-course-reviews",
+              title: "Course reviews",
+              description: "",
+              section: "Dropdown",
+              handler: () => {
+                window.location.href = "";
+              },
+            },{id: "dropdown-course-notes",
+              title: "Course notes",
+              description: "",
+              section: "Dropdown",
+              handler: () => {
+                window.location.href = "";
+              },
+            },{id: "dropdown-cmu-online",
+              title: "CMU Online",
+              description: "",
+              section: "Dropdown",
+              handler: () => {
+                window.location.href = "";
+              },
+            },{id: "dropdown-paper-summaries",
+              title: "Paper summaries",
+              description: "",
+              section: "Dropdown",
+              handler: () => {
+                window.location.href = "";
+              },
+            },{id: "dropdown-reading-list",
+              title: "Reading list",
+              description: "",
+              section: "Dropdown",
+              handler: () => {
+                window.location.href = "";
+              },
+            },{id: "post-understanding-how-batch-size-relates-to-gradient-noise-scale",
       
         title: "Understanding How Batch Size Relates to Gradient Noise Scale",
       
