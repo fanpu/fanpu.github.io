@@ -3,8 +3,7 @@ layout: page
 permalink: /course-notes/
 title: Course Notes
 description: Lecture notes from courses I took at CMU, typeset in LaTeX from my handwritten notes.
-nav: true
-nav_order: 3.5
+nav: false
 ---
 
 These are my own notes, not official course material, so they may contain

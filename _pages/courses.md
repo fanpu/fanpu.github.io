@@ -15,7 +15,8 @@ University. Note that my experiences with some of these courses can be highly
 dependent on the professors, or due to the impact of virtual classes during the
 COVID-19 pandemic. Do also check out the [CMU Online page]( {% link
 _pages/cmu-online.md %} ) for a curation of courses whose lectures
-and course content are publicly available.
+and course content are publicly available. You can also find my [lecture
+notes]({% link _pages/course-notes.md %}) for some of these courses.
 
 Course background: I graduated with a [B.S in Computer Science](http://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/undergraduatecomputerscience/#bscurriculumtextcontainer) (2018-2022) with two concentrations:
 [Algorithms and Complexity](http://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/scsconcentrations/#algorithmsandcomplexitytext) and [Computer Systems](http://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/scsconcentrations/#computersystemstextcontainer),
