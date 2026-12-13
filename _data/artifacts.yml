@@ -14,6 +14,18 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: "Geometry of optimizers, part 1: norms, preconditioners and mirror descent"
+  url: /artifacts/geometry-of-optimizers-part-1/
+  thumb: /assets/img/artifacts/geometry-of-optimizers-part-1.webp
+  date: 2026-12-13
+  blurb: "Gradient descent, Adam, Muon and Hedge look like unrelated recipes, and I wanted one picture that holds all four. A gradient only becomes a step once you decide how to measure step size. This page changes that ruler one norm at a time and gets sign descent, Muon's orthogonalized update, Newton's method and multiplicative weights, each with a toy that runs in your browser. (Part 1 of 2)"
+
+- title: "Geometry of optimizers, part 2: natural gradient, trust regions and the map"
+  url: /artifacts/geometry-of-optimizers-part-2/
+  thumb: /assets/img/artifacts/geometry-of-optimizers-part-2.webp
+  date: 2026-12-13
+  blurb: "Part 1 measured an optimizer step on the weights. This page measures it by how much the model's predictions change, which leads to the Fisher matrix and natural gradient. It then shows that Hedge is natural gradient on softmax logits, why TRPO and PPO limit how far a policy moves, and what the KL penalty in RLHF converges to. The last figure is a clickable map of every optimizer from both parts. (Part 2 of 2)"
+
 - title: Why Newton–Schulz works
   url: /artifacts/why-newton-schulz-works/
   thumb: /assets/img/artifacts/why-newton-schulz-works.webp
