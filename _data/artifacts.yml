@@ -14,6 +14,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: "Curvature from scratch, part 1"
+  url: /artifacts/curvature-from-scratch-1/
+  thumb: /assets/img/artifacts/curvature-from-scratch-1.webp
+  date: 2026-12-13
+  blurb: "How could an ant living inside a surface tell that the surface is curved? Starting from that question, this page builds up charts, the metric and geodesics, then Gaussian, sectional and Ricci curvature, assuming only calculus and linear algebra. It ends with a test using two small balls, which is how curvature gets defined on graphs. (Part 1 of 2)"
+
 - title: How RL compute scales for LLMs
   url: /artifacts/rl-scaling-for-llms/
   thumb: /assets/img/artifacts/rl-scaling-for-llms.webp
