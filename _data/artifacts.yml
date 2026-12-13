@@ -14,6 +14,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Why Newton–Schulz works
+  url: /artifacts/why-newton-schulz-works/
+  thumb: /assets/img/artifacts/why-newton-schulz-works.webp
+  date: 2026-12-13
+  blurb: "Muon orthogonalizes every gradient matrix with about fifteen matrix multiplications and no SVD, and I never fully understood why that works. The reason is that an odd matrix polynomial acts on each singular value separately, so the problem reduces to iterating a one-variable function. This page derives that, traces the classic cubic back to Newton's method, and lets you try Muon's coefficients and the Polar Express schedule on a real matrix in your browser."
+
 - title: "Curvature from scratch, part 2. Curvature on graphs"
   url: /artifacts/curvature-from-scratch-2/
   thumb: /assets/img/artifacts/curvature-from-scratch-2.webp
