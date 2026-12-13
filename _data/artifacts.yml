@@ -14,6 +14,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: Information geometry from scratch
+  url: /artifacts/information-geometry-from-scratch/
+  thumb: /assets/img/artifacts/information-geometry-from-scratch.webp
+  date: 2026-12-13
+  blurb: "A step of 0.01 in a model's parameters can change its predictions a lot or hardly at all. This page starts from KL divergence and a biased coin and builds the Fisher information matrix, which measures that change. It then derives the natural gradient, shows how K-FAC, mirror descent, and the trust regions in TRPO and PPO use the same idea, and checks the claim that Adam approximates it."
+
 - title: "Curvature from scratch, part 1"
   url: /artifacts/curvature-from-scratch-1/
   thumb: /assets/img/artifacts/curvature-from-scratch-1.webp
