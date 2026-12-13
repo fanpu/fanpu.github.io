@@ -14,6 +14,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: "Random matrix theory from scratch, part 2"
+  url: /artifacts/random-matrix-theory-part-2/
+  thumb: /assets/img/artifacts/random-matrix-theory-part-2.webp
+  date: 2026-12-13
+  blurb: "A weak signal added to a noise matrix leaves no trace in the eigenvalues, and past a sharp threshold one eigenvalue pops out. This page derives that threshold, shows how spectra add under free probability, and applies both to double descent, Hessian outliers, deep initialization, and the debated heavy tails in trained weights. (Part 2 of 2)"
+
 - title: "Geometry of optimizers, part 1: norms, preconditioners and mirror descent"
   url: /artifacts/geometry-of-optimizers-part-1/
   thumb: /assets/img/artifacts/geometry-of-optimizers-part-1.webp
