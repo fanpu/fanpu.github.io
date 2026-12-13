@@ -14,6 +14,12 @@
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
 
+- title: "Random matrix theory from scratch, part 1"
+  url: /artifacts/random-matrix-theory-part-1/
+  thumb: /assets/img/artifacts/random-matrix-theory-part-1.webp
+  date: 2026-12-13
+  blurb: "Fill a big symmetric matrix with noise and its eigenvalue histogram comes out as the same semicircle every time. This page samples real matrices in your browser to show why, then covers the Marchenko–Pastur law for sample covariances, the Stieltjes transform, and the leave-one-out derivation that ML theory papers use. (Part 1 of 2)"
+
 - title: Optimal transport from scratch
   url: /artifacts/optimal-transport-from-scratch/
   thumb: /assets/img/artifacts/optimal-transport-from-scratch.webp
