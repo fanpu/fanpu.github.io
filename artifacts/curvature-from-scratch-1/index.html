@@ -104,7 +104,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <dl>
 <dt>What this is</dt><dd>A concept explainer, not a paper summary. It is a companion to the explainer on the NeurIPS 2026 tutorial <a href="/artifacts/geometric-lenses-graph-ml-1/">Three geometric lenses on graph ML</a>, which uses curvature without teaching it.</dd>
 <dt>Part 1 (this page)</dt><dd>Smooth spaces. Manifolds, tangent spaces, the metric, geodesics, then Gaussian, sectional and Ricci curvature.</dd>
-<dt>Part 2</dt><dd>Graphs. Ollivier-Ricci curvature through optimal transport, Forman curvature, and why negatively curved edges are where graph neural networks lose information, a problem called over-squashing (Topping et al., ICLR 2022).</dd>
+<dt><a href="/artifacts/curvature-from-scratch-2/">Part 2</a></dt><dd>Graphs. Ollivier-Ricci curvature through optimal transport, Forman curvature, and why negatively curved edges are where graph neural networks lose information, a problem called over-squashing (Topping et al., ICLR 2022).</dd>
 <dt>Main claim</dt><dd>Curvature is what you measure when circles, triangles and parallel lines stop obeying the flat-plane rules. Positive curvature pulls straight lines together and negative curvature pushes them apart.</dd>
 </dl>
 </div>
@@ -475,7 +475,7 @@ $$\kappa(x,y) = \frac{\varepsilon^2}{2(n+2)}\,\mathrm{Ric}(v,v) \;+\; \text{smal
 </details>
 <p>Now look at what the definition of $\kappa$ uses. It needs a notion of distance and a notion of "small neighbourhood of a point" as a pile of mass, and nothing else.</p>
 <p>A graph has both. Distance is the number of hops, and the neighbourhood of a node is its set of neighbours. So $\kappa$ can be computed for any edge of any graph.</p>
-<p>The intuition carries over too. In a tightly knit cluster, the neighbours of $x$ and the neighbours of $y$ overlap heavily, the sand barely has to move, and $\kappa$ is <span class="c-pos">positive</span>, like a sphere. Across a bridge between two clusters, or at a branching point of a tree, the neighbourhoods fan out away from each other, the sand has to travel farther than the edge itself, and $\kappa$ is <span class="c-neg">negative</span>, like hyperbolic space. Part 2 works through this with numbers, then shows why those negative edges are where graph neural networks lose information.</p>
+<p>The intuition carries over too. In a tightly knit cluster, the neighbours of $x$ and the neighbours of $y$ overlap heavily, the sand barely has to move, and $\kappa$ is <span class="c-pos">positive</span>, like a sphere. Across a bridge between two clusters, or at a branching point of a tree, the neighbourhoods fan out away from each other, the sand has to travel farther than the edge itself, and $\kappa$ is <span class="c-neg">negative</span>, like hyperbolic space. <a href="/artifacts/curvature-from-scratch-2/">Part 2</a> works through this with numbers, then shows why those negative edges are where graph neural networks lose information.</p>
 <p class="take">Ricci curvature says whether two small balls are closer or farther apart than their centres, and that statement makes sense in any space with distances, including a graph.</p>
 
 <h2 id="sum">Summary of the chain of reasoning</h2>
@@ -536,6 +536,7 @@ $$\kappa(x,y) = \frac{\varepsilon^2}{2(n+2)}\,\mathrm{Ric}(v,v) \;+\; \text{smal
 
 <h2 id="ptr">Pointers</h2>
 <ul>
+<li><a href="/artifacts/curvature-from-scratch-2/">Curvature from scratch, part 2. Curvature on graphs</a>. The continuation of this page.</li>
 <li>Yann Ollivier, <a href="https://arxiv.org/abs/math/0701886">Ricci curvature of Markov chains on metric spaces</a>, Journal of Functional Analysis, 2009. The source of step 12, including the formula for small balls on a Riemannian manifold.</li>
 <li>Yann Ollivier, <i>A visual introduction to Riemannian curvatures and some discrete generalizations</i>, 2013. A short survey in the same spirit as this page, by the person who defined coarse Ricci curvature.</li>
 <li>Jake Topping, Francesco Di Giovanni, Benjamin Chamberlain, Xiaowen Dong, Michael Bronstein, <a href="https://arxiv.org/abs/2111.14522">Understanding over-squashing and bottlenecks on graphs via curvature</a>, ICLR 2022. The destination of part 2.</li>
