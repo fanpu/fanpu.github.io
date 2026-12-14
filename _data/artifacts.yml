@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Learning dynamics, part 4. High dimensions, where training becomes predictable and loss curves become power laws"
+  url: /artifacts/learning-dynamics-part-4/
+  series: learning-dynamics
+  part: 4
+  thumb: /assets/img/artifacts/learning-dynamics-part-4.webp
+  date: 2026-12-14
+  blurb: "In high dimensions the randomness of SGD averages out, and a training run can be followed through a handful of summary numbers. This page derives those equations for a simple teacher and student and checks them against live runs in your browser. It then shows why some targets leave SGD searching for a number of samples that grows like a power of the dimension before the loss moves at all, how staircase structure shortens that search, why power-law data spectra give power-law loss curves, and how to split a compute budget between model size and training time. (Part 4 of 5)"
+
 - title: "Learning dynamics, part 3. Finite steps and noise, or what the learning rate and the batch size do"
   url: /artifacts/learning-dynamics-part-3/
   series: learning-dynamics
