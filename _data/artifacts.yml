@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Learning dynamics, part 3. Finite steps and noise, or what the learning rate and the batch size do"
+  url: /artifacts/learning-dynamics-part-3/
+  series: learning-dynamics
+  part: 3
+  thumb: /assets/img/artifacts/learning-dynamics-part-3.webp
+  date: 2026-12-14
+  blurb: "Gradient flow leaves out two things that real training has, a finite learning rate and minibatch noise. This page trains a small network in your browser and watches the curvature of its loss climb to 2 divided by the learning rate and then stay there, the edge of stability. A two-weight model shows why training survives that, and central flows turn the explanation into an equation. The second half treats SGD as a random walk, explains why learning rate over batch size behaves like a temperature and where the linear scaling rule gives out, and looks at how label noise drifts toward flat minima. (Part 3 of 5)"
+
 - title: "Learning dynamics, part 2. Lazy and rich training, and when a network learns features"
   url: /artifacts/learning-dynamics-part-2/
   series: learning-dynamics
