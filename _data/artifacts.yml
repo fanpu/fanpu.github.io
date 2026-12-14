@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 6. Talent"
+  url: /artifacts/frontier-lab-part-6-talent/
+  series: frontier-lab
+  part: 6
+  thumb: /assets/img/artifacts/frontier-lab-part-6-talent.webp
+  date: 2026-12-14
+  blurb: "Meta made the largest pay offers AI had seen in 2025 and lost some of its hires within two months, while a lab that wasn't the top bidder gained researchers far faster than it lost them. I wanted to know what a new lab with less cash can do about that. This page covers how lab pay is built, what an equity offer at a new lab is really worth, and why a team of six probably won't still be six in two years. (Part 6 of 10)"
+
 - title: "Starting a frontier lab, part 5. Compute as a purchasing problem"
   url: /artifacts/frontier-lab-part-5-compute/
   series: frontier-lab
