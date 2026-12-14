@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 8. Revenue and distribution"
+  url: /artifacts/frontier-lab-part-8-revenue/
+  series: frontier-lab
+  part: 8
+  thumb: /assets/img/artifacts/frontier-lab-part-8-revenue.webp
+  date: 2026-12-14
+  blurb: "The price of a given level of model quality falls several-fold a year, and lab revenue keeps climbing anyway. This page works through how those fit together. It covers why a flat subscription lives or dies on its heaviest users, why usage revenue can leave at any time, how much of Anthropic's revenue arrives through cloud marketplaces, and how much rests on five customers. Three small models let you try the pricing, the falling prices and the concentration yourself. (Part 8 of 10)"
+
 - title: "Starting a frontier lab, part 7. Running it day to day"
   url: /artifacts/frontier-lab-part-7-operations/
   series: frontier-lab
