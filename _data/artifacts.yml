@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 7. Running it day to day"
+  url: /artifacts/frontier-lab-part-7-operations/
+  series: frontier-lab
+  part: 7
+  thumb: /assets/img/artifacts/frontier-lab-part-7-operations.webp
+  date: 2026-12-14
+  blurb: "OpenAI's president called the way his company divides GPUs between teams 'pain and suffering', and I wanted to understand why the best-known lab finds that so hard. This page covers where a lab's compute actually goes, who decides the split, and what an ideal allocator would do, then looks at what tripling headcount in a year does to an organization. It is the thinnest-sourced part of the series and says so. (Part 7 of 10)"
+
 - title: "Starting a frontier lab, part 6. Talent"
   url: /artifacts/frontier-lab-part-6-talent/
   series: frontier-lab
