@@ -6,6 +6,11 @@
 #   3. add an entry below (newest first)
 #   4. for a NeurIPS 2026 explainer, add `group: neurips-tutorials` or
 #      `group: neurips-papers`; entries without a group go under Concepts
+#   5. for a multi-part series, give every part the same `series: <name>` and
+#      its own `part: <number>`; the parts are then listed together, in order
+#
+# Listed newest date first. Entries with the same date keep the order they
+# have in this file (see _plugins/artifact-order.rb).
 #
 # - title: Delta rule vs additive memory
 #   url: /artifacts/delta-rule/
@@ -13,21 +18,29 @@
 #   blurb: Add more keys and watch the additive version's recall fall apart while the delta rule holds up.
 #   thumb: /assets/img/artifacts/delta-rule.webp  # optional
 #   selected: true                                # show on home page
+#   series: delta-rule                            # optional, see 5
+#   part: 1
 
 - title: "Random matrix theory from scratch, part 2"
   url: /artifacts/random-matrix-theory-part-2/
+  series: random-matrix-theory
+  part: 2
   thumb: /assets/img/artifacts/random-matrix-theory-part-2.webp
   date: 2026-12-13
   blurb: "A weak signal added to a noise matrix leaves no trace in the eigenvalues, and past a sharp threshold one eigenvalue pops out. This page derives that threshold, shows how spectra add under free probability, and applies both to double descent, Hessian outliers, deep initialization, and the debated heavy tails in trained weights. (Part 2 of 2)"
 
 - title: "Geometry of optimizers, part 1: norms, preconditioners and mirror descent"
   url: /artifacts/geometry-of-optimizers-part-1/
+  series: geometry-of-optimizers
+  part: 1
   thumb: /assets/img/artifacts/geometry-of-optimizers-part-1.webp
   date: 2026-12-13
   blurb: "Gradient descent, Adam, Muon and Hedge look like unrelated recipes, and I wanted one picture that holds all four. A gradient only becomes a step once you decide how to measure step size. This page changes that ruler one norm at a time and gets sign descent, Muon's orthogonalized update, Newton's method and multiplicative weights, each with a toy that runs in your browser. (Part 1 of 2)"
 
 - title: "Geometry of optimizers, part 2: natural gradient, trust regions and the map"
   url: /artifacts/geometry-of-optimizers-part-2/
+  series: geometry-of-optimizers
+  part: 2
   thumb: /assets/img/artifacts/geometry-of-optimizers-part-2.webp
   date: 2026-12-13
   blurb: "Part 1 measured an optimizer step on the weights. This page measures it by how much the model's predictions change, which leads to the Fisher matrix and natural gradient. It then shows that Hedge is natural gradient on softmax logits, why TRPO and PPO limit how far a policy moves, and what the KL penalty in RLHF converges to. The last figure is a clickable map of every optimizer from both parts. (Part 2 of 2)"
@@ -40,12 +53,16 @@
 
 - title: "Curvature from scratch, part 2. Curvature on graphs"
   url: /artifacts/curvature-from-scratch-2/
+  series: curvature
+  part: 2
   thumb: /assets/img/artifacts/curvature-from-scratch-2.webp
   date: 2026-12-13
   blurb: "What does it mean for an edge of a graph to be negatively curved? This page defines Ollivier-Ricci curvature through optimal transport, then Forman's counting version, and shows why messages in a graph neural network get squashed at the most negatively curved edges. It ends with curvature-based rewiring and what later papers found when they checked it. (Part 2 of 2)"
 
 - title: "Random matrix theory from scratch, part 1"
   url: /artifacts/random-matrix-theory-part-1/
+  series: random-matrix-theory
+  part: 1
   thumb: /assets/img/artifacts/random-matrix-theory-part-1.webp
   date: 2026-12-13
   blurb: "Fill a big symmetric matrix with noise and its eigenvalue histogram comes out as the same semicircle every time. This page samples real matrices in your browser to show why, then covers the Marchenko–Pastur law for sample covariances, the Stieltjes transform, and the leave-one-out derivation that ML theory papers use. (Part 1 of 2)"
@@ -64,6 +81,8 @@
 
 - title: "Curvature from scratch, part 1"
   url: /artifacts/curvature-from-scratch-1/
+  series: curvature
+  part: 1
   thumb: /assets/img/artifacts/curvature-from-scratch-1.webp
   date: 2026-12-13
   blurb: "How could an ant living inside a surface tell that the surface is curved? Starting from that question, this page builds up charts, the metric and geodesics, then Gaussian, sectional and Ricci curvature, assuming only calculus and linear algebra. It ends with a test using two small balls, which is how curvature gets defined on graphs. (Part 1 of 2)"
@@ -727,6 +746,8 @@
 
 - title: Generating text in one step with flow maps
   url: /artifacts/gaussian-diffusion-flow-maps-text/
+  series: diffusion-llm-tutorial
+  part: 3
   thumb: /assets/img/artifacts/gaussian-diffusion-flow-maps-text.webp
   date: 2026-12-09
   group: neurips-tutorials
@@ -734,6 +755,8 @@
 
 - title: Keep the AR model, add diffusion for speed
   url: /artifacts/diffusion-augmented-llms-uno/
+  series: diffusion-llm-tutorial
+  part: 2
   thumb: /assets/img/artifacts/diffusion-augmented-llms-uno.webp
   date: 2026-12-09
   group: neurips-tutorials
@@ -741,6 +764,8 @@
 
 - title: Diffusion for text, from scratch
   url: /artifacts/discrete-diffusion-from-scratch/
+  series: diffusion-llm-tutorial
+  part: 1
   thumb: /assets/img/artifacts/discrete-diffusion-from-scratch.webp
   date: 2026-12-09
   group: neurips-tutorials

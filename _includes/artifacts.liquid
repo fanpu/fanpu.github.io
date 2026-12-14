@@ -1,11 +1,11 @@
 {% comment %}
-  Lists entries from _data/artifacts.yml.
+  Lists entries from _data/artifacts.yml, in the order set by _plugins/artifact-order.rb.
   include.selected=true -> only entries with `selected: true`
   Otherwise: tabs by `group` (none = Concepts), switched by script and #hash.
   The HTML below is unindented on purpose: this include is used from Markdown
   pages, where kramdown turns lines indented 4+ spaces into code blocks.
 {% endcomment %}
-{% assign items = site.data.artifacts | sort: 'date' | reverse %}
+{% assign items = site.data.artifacts %}
 {% if include.selected %}
 {% assign items = items | where: 'selected', true %}
 {% include thumb_list.liquid items=items %}
