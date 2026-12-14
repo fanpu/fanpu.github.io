@@ -21,6 +21,12 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "When does row normalization help Muon?"
+  url: /artifacts/row-normalization-spectral-gd/
+  thumb: /assets/img/artifacts/row-normalization-spectral-gd.webp
+  date: 2026-12-14
+  blurb: "Muon flattens the spectrum of each update, and optimizers like NorMuon then rescale every row so all neurons move equally. This walks through a December 2026 paper showing that the extra step can move test error from near zero to a coin flip or back, depending on whether the signal sits in quiet or noisy rows and columns. You can train all four optimizers in your browser and watch each one win a different corner."
+
 - title: "Learning dynamics, part 5. How a transformer learns to learn in context, and what Adam does differently"
   url: /artifacts/learning-dynamics-part-5/
   series: learning-dynamics
