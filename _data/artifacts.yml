@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 2. Picking a wedge"
+  url: /artifacts/frontier-lab-part-2-wedge/
+  series: frontier-lab
+  part: 2
+  thumb: /assets/img/artifacts/frontier-lab-part-2-wedge.webp
+  date: 2026-12-14
+  blurb: "A record $2 billion seed round pays for about six weeks of a leading lab's compute, so a new lab can't win by doing the same thing with less. This page sorts a dozen newer labs by who funds them and what they ship, follows what happened to each, and uses a softmax toy to show why the ones in the middle got absorbed. (Part 2 of 10)"
+
 - title: "Starting a frontier lab, part 1. The economics of a lab, read from the filings"
   url: /artifacts/frontier-lab-part-1-economics/
   series: frontier-lab
