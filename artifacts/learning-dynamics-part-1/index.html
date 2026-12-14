@@ -67,11 +67,11 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <p class="small">Concept explainer · Learning dynamics · Part 1 of 5</p>
 <h1>Why loss curves have plateaus and sudden drops</h1>
 
-<p>Most of the theory you met in an intro ML course is about the end of training. It asks which solution you get and how well it generalizes. But when you actually train a model you stare at something else, the loss curve, and that curve has structure. It sits flat for a while, drops suddenly, then sits flat again. Different features appear at different times, in a repeatable order.</p>
+<p>Most of the theory in an intro ML course is about the end of training, meaning which solution you get and how well it generalizes. When you train a model, though, you spend your time looking at the loss curve, and that curve has structure. It stays flat for a while, drops suddenly and then flattens out again, and different features show up at different times in a repeatable order.</p>
 
-<p><b>Learning dynamics</b> is the part of deep learning theory that tries to explain the whole path the weights take, not only where they end up. The surprise is that for some simple networks the path can be written down exactly, and the exact answer already shows plateaus, sudden drops, and features learned one at a time.</p>
+<p><b>Learning dynamics</b> is the part of deep learning theory that tries to explain the path the weights take during training as well as where they end up. For some simple networks this path can be written down exactly, and even that exact solution has plateaus, sudden drops and features learned one at a time.</p>
 
-<p>This page builds the first of those exact answers from the ground up. It assumes no background in differential equations. The later parts of the series use what is built here to study width, step size, noise, high dimensions, and transformers.</p>
+<p>This page derives the first of those exact solutions from scratch and assumes no background in differential equations. Later parts of the series build on it to study width, step size, noise, high dimensions and transformers.</p>
 
 <div class="box" id="glance">
 <dl>
@@ -97,7 +97,7 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <li><a href="#sec8">Initialization scale and depth decide how sharp the steps are</a></li>
 <li><a href="#sec9">What carries over to nonlinear networks</a></li>
 </ol>
-<p class="small" style="margin-bottom:0">Every figure on this page runs a real computation in your browser. The networks are tiny so that it stays fast on a phone. Figures marked <span class="toy">toy</span> are my own small experiments and not results from a paper.</p>
+<p class="small" style="margin-bottom:0">Every figure on this page runs a real computation in your browser, on networks small enough to stay fast on a phone. Figures marked <span class="toy">toy</span> are small experiments of my own and do not come from a paper.</p>
 </div>
 
 <details class="box"><summary><b>Notation</b> (open when you need it)</summary>
@@ -120,45 +120,45 @@ ul{padding-left:1.3em}li{margin:.35em 0}
 <!-- ================= STEP 1 ================= -->
 <h2 id="sec1">1. A differential equation is a rule for the next instant</h2>
 
-<p>Start with something you already know, a loop. A training loop says "take the current weights, compute a small change, add it, repeat". An <b>ordinary differential equation</b>, or ODE, is the same thing with the step shrunk to zero. It tells you the <i>rate of change</i> of a quantity right now, as a function of its current value.</p>
+<p>A training loop takes the current weights, computes a small change, adds it and repeats. An <b>ordinary differential equation</b>, or ODE, is the same loop with the step shrunk to zero. It gives the <i>rate of change</i> of a quantity at this moment as a function of the quantity's current value.</p>
 
-<p>The simplest useful example is a quantity that shrinks at a rate proportional to its own size. Write $x(t)$ for the quantity at time $t$ and $\dot x$ for its rate of change $dx/dt$.</p>
+<p>The simplest useful case is a quantity that shrinks at a rate proportional to its own size. Write $x(t)$ for the quantity at time $t$ and $\dot x$ for its rate of change $dx/dt$.</p>
 
 $$\dot x=-k\,x$$
 
-<p>Take $k=1$ and $x=8$. The rule says $x$ is currently falling at 8 units per second. A moment later $x$ is smaller, so it falls more slowly. The solution is the curve that obeys this rule at every instant, and here it is exponential decay, $x(t)=x(0)\,e^{-kt}$. You can check it by differentiating. The derivative of $e^{-kt}$ is $-k\,e^{-kt}$, which is $-k$ times the function itself.</p>
+<p>With $k=1$ and $x=8$, the rule says $x$ is falling at 8 units per second right now, and a moment later $x$ is smaller and falls more slowly. The solution is the curve that obeys this rule at every instant, which here is exponential decay, $x(t)=x(0)\,e^{-kt}$. Differentiating confirms it, since the derivative of $e^{-kt}$ is $-k\,e^{-kt}$, or $-k$ times the function itself.</p>
 
-<p>When you cannot guess the solution, you simulate. <b>Euler's method</b> picks a small step $h$ and repeats $x\leftarrow x+h\cdot\dot x$. For our equation that is $x\leftarrow(1-hk)\,x$. With $k=1$, $h=0.5$ and $x=8$ the iterates are $8,4,2,1$. The true curve at the same times gives $8,\ 4.85,\ 2.94,\ 1.79$. The loop is a rough copy of the curve, and it gets better as $h$ shrinks.</p>
+<p>If you cannot guess the solution, you can simulate it. <b>Euler's method</b> picks a small step $h$ and repeats $x\leftarrow x+h\cdot\dot x$, which for our equation is $x\leftarrow(1-hk)\,x$. With $k=1$, $h=0.5$ and $x=8$ the iterates are $8,4,2,1$, while the true curve at the same times passes through $8,\ 4.85,\ 2.94,\ 1.79$. The loop roughly follows the curve and gets closer as $h$ shrinks.</p>
 
 <div class="fig">
-<p class="try"><b>Try this.</b> Shrink the step $h$ and watch the dots land on the curve. Then raise $h$ until $h\cdot k$ passes 1 and then 2. Look at what the dots do.</p>
+<p class="try"><b>Try this.</b> Shrink the step $h$ and watch the dots land on the curve, then raise $h$ until $h\cdot k$ passes 1 and later 2, and see what the dots do.</p>
 <canvas id="cA" height="250"></canvas>
 <div class="legend"><span><i class="sw" style="background:#868e96"></i>exact solution $x(0)e^{-kt}$</span><span><i class="sw" style="background:#0b7285"></i>Euler steps</span></div>
 <div class="ctl"><label>rate $k$ <input type="range" id="fAk" min="0.5" max="3" step="0.1" value="1"></label><label>step $h$ <input type="range" id="fAh" min="0.02" max="1.2" step="0.02" value="0.5"></label><button id="fAreset">Reset</button></div>
 <div class="read"><div>rate k<b id="fAkv"></b></div><div>step h<b id="fAhv"></b></div><div>h · k<b id="fAhk"></b></div><div>behaviour<b id="fAverd" style="font-size:16px"></b></div></div>
 </div>
 
-<p>The multiplier $1-hk$ explains everything in the figure. If $hk$ is below 1 the dots shrink smoothly. Between 1 and 2 the multiplier is negative, so the dots flip sign each step while still shrinking. Above 2 its size exceeds 1 and the dots blow up. The exact solution never flips sign or blows up. Both behaviours come from the loop alone.</p>
+<p>The multiplier $1-hk$ accounts for what the figure shows. When $hk$ is below 1 the dots shrink smoothly. Between 1 and 2 the multiplier is negative, so the dots flip sign on each step while still shrinking, and above 2 its size exceeds 1 and they blow up. The exact solution never flips sign or blows up, so both behaviours come from the loop alone.</p>
 
-<p>Keep that last fact in mind. The gap between the smooth curve and the loop with a large step is the main subject of part 3.</p>
+<p>Part 3 is mainly about this gap between the smooth curve and the loop with a large step.</p>
 
 <div class="deriv">
 <div>$$\dot x=f(x)$$</div><div class="why">The general form of an ODE. $x$ can be a vector, and $f$ gives its velocity at each point.</div>
 <div>$$x_{n+1}=x_n+h\,f(x_n)$$</div><div class="why">Euler's method. Here $n$ counts steps. As $h\to0$ with $t=nh$ held fixed, the iterates converge to the solution $x(t)$, for any smooth $f$, as long as the solution exists up to time $t$.</div>
 </div>
 
-<p class="take">An ODE states the velocity of a quantity as a function of where it is, and a loop with a small step is a faithful simulation of it.</p>
+<p class="take">An ODE gives a quantity's velocity as a function of where it is, and a loop with a small step simulates it faithfully.</p>
 
 <!-- ================= STEP 2 ================= -->
 <h2 id="sec2">2. Gradient flow is gradient descent with a tiny step</h2>
 
-<p>Now read step 1 backwards. Gradient descent is the loop $w\leftarrow w-\eta\,\nabla L(w)$. That is exactly Euler's method with step $h=\eta$ applied to the ODE</p>
+<p>Step 1 also works in reverse. Gradient descent is the loop $w\leftarrow w-\eta\,\nabla L(w)$, which is Euler's method with step $h=\eta$ applied to the ODE</p>
 
 $$\dot w=-\nabla L(w).$$
 
-<p>This ODE is called <b>gradient flow</b>. The weights slide continuously downhill, always in the steepest direction. Training time is $t=n\eta$, the number of steps $n$ times the learning rate. So 1,000 steps at learning rate 0.01 and 100 steps at learning rate 0.1 both reach $t=10$. If both learning rates are small enough they land at nearly the same place.</p>
+<p>This ODE is called <b>gradient flow</b>, and under it the weights slide continuously downhill in the steepest direction. Training time is $t=n\eta$, the number of steps $n$ times the learning rate, so 1,000 steps at learning rate 0.01 and 100 steps at learning rate 0.1 both reach $t=10$. If both learning rates are small enough, the two runs end up in nearly the same place.</p>
 
-<p>The continuous version is worth having because calculus applies to it. The first payoff is that under gradient flow the loss can never go up.</p>
+<p>The continuous version lets us use calculus, and the first thing calculus tells us is that the loss can never go up under gradient flow.</p>
 
 <div class="deriv">
 <div>$$\frac{dL}{dt}=\nabla L(w)\cdot\dot w$$</div><div class="why">Chain rule. The loss changes because the weights move.</div>
@@ -169,7 +169,7 @@ $$\dot w=-\nabla L(w).$$
 <p>Gradient descent with a finite step has no such guarantee, as the blow-up in step 1 already showed.</p>
 
 <div class="fig">
-<p class="try"><b>Try this.</b> The bowl is a loss with one steep direction and one shallow direction. Slide the learning rate down and watch the gradient descent path settle onto the gradient flow curve. Slide it up and watch it zigzag across the steep direction.</p>
+<p class="try"><b>Try this.</b> The bowl is a loss with one steep and one shallow direction. Lower the learning rate and the gradient descent path settles onto the gradient flow curve, and raise it to see the path zigzag across the steep direction.</p>
 <canvas id="cB" height="300"></canvas>
 <div class="legend"><span><i class="sw" style="background:#e8590c"></i>gradient flow</span><span><i class="sw" style="background:#0b7285"></i>gradient descent steps</span></div>
 <div class="ctl"><label>learning rate $\eta$ <input type="range" id="fBeta" min="0.01" max="0.52" step="0.01" value="0.3"></label><button id="fBreset">Reset</button></div>
@@ -177,55 +177,55 @@ $$\dot w=-\nabla L(w).$$
 <p class="small">The bowl is $L=\tfrac12(4z_1^2+0.4z_2^2)$ in rotated coordinates. Its steepest curvature is 4, so gradient descent diverges once $\eta$ passes $2/4=0.5$.</p>
 </div>
 
-<p>Gradient flow is a model, and models have a range of validity. It describes gradient descent well when the learning rate is small compared with the inverse of the sharpest curvature. Real training often runs right at the edge of that range. Parts 3 and 5 deal with that. Until then we stay with small steps, because the exact results in this part need them.</p>
+<p>As a model of gradient descent, gradient flow has a limited range of validity. It works well when the learning rate is small compared with the inverse of the sharpest curvature, and real training often runs right at the edge of that range, which parts 3 and 5 deal with. Until then we stay with small steps, since the exact results in this part need them.</p>
 
-<p class="take">Gradient flow is the ODE that gradient descent simulates, with time equal to steps times learning rate, and along it the loss can only decrease.</p>
+<p class="take">Gradient flow is the ODE that gradient descent simulates, with time equal to steps times learning rate, and the loss can only decrease along it.</p>
 
 <!-- ================= STEP 3 ================= -->
 <h2 id="sec3">3. Linear regression. Every direction has its own clock</h2>
 
-<p>The first model we can solve completely is a quadratic loss, which is what linear regression with squared error gives you. The bowl in the last figure was one. The trick is to stop looking at the weights one coordinate at a time and look along the axes of the bowl instead.</p>
+<p>The first model we can solve completely is a quadratic loss, which is what linear regression with squared error gives you, and the bowl in the last figure was one. It becomes easy to solve once you measure the weights along the axes of the bowl instead of one coordinate at a time.</p>
 
 <p>Write the loss as $L(w)=\tfrac12(w-w^*)^\top H\,(w-w^*)$, where $w^*$ is the best weight vector and $H$ is the Hessian, the matrix of second derivatives of the loss. For linear regression $H$ is the second-moment matrix of the inputs, which is their covariance matrix when the inputs are centered. Let $\lambda_1,\lambda_2,\dots$ be the eigenvalues of $H$ and let $c_i(t)$ be the distance from $w$ to $w^*$ measured along eigenvector $i$.</p>
 
 <div class="deriv">
 <div>$$\dot w=-H\,(w-w^*)$$</div><div class="why">Gradient flow on the quadratic. The gradient of $L$ is $H(w-w^*)$.</div>
-<div>$$\dot c_i=-\lambda_i\,c_i$$</div><div class="why">Project onto eigenvector $i$. Along an eigenvector, multiplying by $H$ just multiplies by $\lambda_i$. The directions do not interact.</div>
+<div>$$\dot c_i=-\lambda_i\,c_i$$</div><div class="why">Project onto eigenvector $i$. Along an eigenvector, $H$ acts as multiplication by $\lambda_i$, so the directions do not interact.</div>
 <div>$$c_i(t)=c_i(0)\,e^{-\lambda_i t}$$</div><div class="why">Each direction is the decay equation from step 1 with rate $k=\lambda_i$.</div>
 <div>$$L(t)=\tfrac12\sum_i\lambda_i\,c_i(0)^2\,e^{-2\lambda_i t}$$</div><div class="why">Plug back into the loss. The loss is a sum of exponentials, one per direction.</div>
 </div>
 
-<p>A concrete case. Take three directions with eigenvalues 10, 1 and 0.1. The error along the first falls to 1% of its start by $t=0.46$. The second needs $t=4.6$ and the third needs $t=46$. Directions in which the data varies a lot are learned fast. Directions in which the data barely varies are learned slowly.</p>
+<p>Suppose there are three directions with eigenvalues 10, 1 and 0.1. The error along the first falls to 1% of its starting value by $t=0.46$, while the second takes until $t=4.6$ and the third until $t=46$. Directions in which the data varies a lot are learned fast, and directions in which it barely varies are learned slowly.</p>
 
 <div class="pred"><b>Pause and predict.</b> Plot the total loss of that three-direction problem against time on a logarithmic time axis. What shape do you expect?
 <div class="opts"><button>One smooth exponential</button><button>A staircase with three steps</button><button>A straight line</button></div>
-<div class="reveal hidden">A staircase. Each direction finishes at a very different time, so on a log axis the loss drops in three separate steps. Switch the figure below to the log axis to see it. Note that nothing nonlinear is happening yet. The steps come only from the spread of eigenvalues.</div>
+<div class="reveal hidden">A staircase. Each direction finishes at a very different time, so on a log axis the loss drops in three separate steps, which you can see by switching the figure below to the log axis. Nothing nonlinear is happening yet, and the steps come only from the spread of eigenvalues.</div>
 </div>
 
 <div class="fig">
-<p class="try"><b>Try this.</b> Move the eigenvalues apart and together. Toggle the time axis between linear and log. Look for when the total loss looks like one curve and when it looks like stairs.</p>
+<p class="try"><b>Try this.</b> Move the eigenvalues apart and back together, and toggle the time axis between linear and log. Find the settings where the total loss looks like one curve and the ones where it looks like stairs.</p>
 <canvas id="cC" height="270"></canvas>
 <div class="legend"><span><i class="sw" style="background:#e8590c"></i>total loss</span><span><i class="sw" style="background:#99d5de"></i><i class="sw" style="background:#2b9cab"></i><i class="sw" style="background:#084c57"></i>loss in each direction (fast, medium, slow)</span></div>
 <div class="ctl"><label>spread of eigenvalues <input type="range" id="fCsp" min="0" max="2" step="0.05" value="1"></label><span class="seg" id="fCax"><button data-m="lin">linear time</button><button data-m="log" class="on">log time</button></span><button id="fCreset">Reset</button></div>
 <div class="read"><div>eigenvalues<b id="fCev" style="font-size:16px"></b></div><div>condition number<b id="fCk"></b></div></div>
 </div>
 
-<p>This is the simplest form of what people call <b>spectral bias</b>, the tendency to fit some components of the target before others. For a linear model, or a kernel model (a linear model on fixed features), it is a theorem, and the order is set by the eigenvalues. Rahaman et al. (2019) showed something that looks similar for deep ReLU networks, which fit low frequencies of a function before high ones. That result is partly empirical and should not be confused with the exact statement here.</p>
+<p>This is the simplest form of what people call <b>spectral bias</b>, the tendency to fit some components of the target before others. For a linear model, or a kernel model (a linear model on fixed features), it is a theorem, with the order set by the eigenvalues. Rahaman et al. (2019) showed something similar-looking for deep ReLU networks, which fit low frequencies of a function before high ones, but their result is partly empirical and should be kept separate from the exact statement here.</p>
 
-<p>The ratio of the largest to the smallest eigenvalue is the <b>condition number</b>. It sets how long you wait for the slowest direction compared with the fastest. The <a href="https://claude.ai/artifact/VnZUCY1PsK7KjzQ9Ps1jMb">OPT 2026 explainer</a> covers what this does to the largest usable learning rate, so it is not repeated here.</p>
+<p>The ratio of the largest to the smallest eigenvalue is the <b>condition number</b>, and it sets how long the slowest direction takes compared with the fastest. Its effect on the largest usable learning rate is covered in the <a href="https://claude.ai/artifact/VnZUCY1PsK7KjzQ9Ps1jMb">OPT 2026 explainer</a> and is not repeated here.</p>
 
 <p class="take">In a quadratic loss each eigen-direction decays on its own clock at rate $\lambda_i$, so the loss curve is a sum of exponentials and the high-variance directions are learned first.</p>
 
 <!-- ================= STEP 4 ================= -->
 <h2 id="sec4">4. Two weights multiplied together</h2>
 
-<p>Linear regression has one layer. The smallest model with depth has two weights in a row. The input $x$ is multiplied by ${\color{#1c6fd1}a}$, then by ${\color{#c2255c}b}$, so the output is ${\color{#1c6fd1}a}{\color{#c2255c}b}\,x$. The function is still linear in $x$. What changed is that the loss is no longer a bowl in the weights.</p>
+<p>Linear regression has one layer, and the smallest model with depth has two weights in a row. The input $x$ is multiplied by ${\color{#1c6fd1}a}$ and then by ${\color{#c2255c}b}$, so the output is ${\color{#1c6fd1}a}{\color{#c2255c}b}\,x$. This is still a linear function of $x$, but the loss is no longer a bowl in the weights.</p>
 
 <p>Suppose the correct output is ${\color{#7048e8}s}\,x$. The network is right when the product ${\color{#0b7285}u}={\color{#1c6fd1}a}{\color{#c2255c}b}$ equals ${\color{#7048e8}s}$. Saxe et al. write the loss as</p>
 
 $$E({\color{#1c6fd1}a},{\color{#c2255c}b})=\frac{1}{2\tau}\big({\color{#7048e8}s}-{\color{#1c6fd1}a}{\color{#c2255c}b}\big)^2.$$
 
-<p>Take ${\color{#7048e8}s}=2$. The pairs $(1,2)$, $(2,1)$, $(4,0.5)$ and $(-1,-2)$ all have zero loss. The set of perfect solutions is a whole curve, the hyperbola $ab=s$. And the point $(0,0)$ has zero gradient but is not a solution. We will come back to that point.</p>
+<p>With ${\color{#7048e8}s}=2$, the pairs $(1,2)$, $(2,1)$, $(4,0.5)$ and $(-1,-2)$ all have zero loss, and the perfect solutions form a curve, the hyperbola $ab=s$. The point $(0,0)$ also has zero gradient but is not a solution, and step 6 comes back to it.</p>
 
 <p>Gradient flow on $E$ gives two coupled equations.</p>
 
@@ -234,12 +234,12 @@ $$E({\color{#1c6fd1}a},{\color{#c2255c}b})=\frac{1}{2\tau}\big({\color{#7048e8}s
 <div>$$\tau\,\dot{\color{#c2255c}b}={\color{#1c6fd1}a}\,({\color{#7048e8}s}-{\color{#1c6fd1}a}{\color{#c2255c}b})$$</div><div class="why">Same for $b$. This is Saxe et al., equation 8.</div>
 </div>
 
-<p>Read these equations before solving them. Each weight learns at a speed proportional to the other weight. If both are tiny, both learn slowly, however large the error is. As they grow, each one speeds the other up. This feedback loop produces the plateaus and drops in the rest of the page.</p>
+<p>In these equations each weight learns at a speed proportional to the other weight. If both are tiny, both learn slowly no matter how large the error is, and as they grow each one speeds up the other. The plateaus and drops in the rest of the page come from this feedback.</p>
 
-<p>A picture of an ODE in two variables is called a <b>phase portrait</b>. At each point $(a,b)$ you draw the velocity as a small arrow. A solution is a path that follows the arrows.</p>
+<p>A <b>phase portrait</b> is a picture of an ODE in two variables, drawn by placing a small arrow for the velocity at each point $(a,b)$. A solution is a path that follows the arrows.</p>
 
 <div class="fig">
-<p class="try"><b>Try this.</b> Tap anywhere in the left panel to drop a starting point. Start very close to the centre and compare the loss curve with one from a start far from the centre.</p>
+<p class="try"><b>Try this.</b> Tap anywhere in the left panel to drop a starting point. Compare the loss curve from a start very close to the centre with one from a start far away.</p>
 <canvas id="cD" height="340"></canvas>
 <canvas id="cD2" height="200" style="margin-top:10px"></canvas>
 <div class="legend"><span><i class="sw" style="background:#7048e8"></i>solutions $ab=s$</span><span><i class="sw" style="background:#0b7285"></i>path and learned strength $u=ab$</span><span><i class="sw" style="background:#e8590c"></i>loss (scaled to its start)</span></div>
@@ -247,38 +247,38 @@ $$E({\color{#1c6fd1}a},{\color{#c2255c}b})=\frac{1}{2\tau}\big({\color{#7048e8}s
 <div class="read"><div>start (a, b)<b id="fDst" style="font-size:16px"></b></div><div>a² − b² at start<b id="fDc0"></b></div><div>a² − b² at end<b id="fDc1"></b></div><div>time to reach u = s/2<b id="fDth"></b></div></div>
 </div>
 
-<p>When the two weights start equal, the pair of equations collapses to one equation for the product ${\color{#0b7285}u}$, and it can be solved by hand.</p>
+<p>When the two weights start equal, the pair of equations collapses to one equation for the product ${\color{#0b7285}u}$, which can be solved by hand.</p>
 
 <div class="deriv">
 <div>$$\tau\,\dot{\color{#0b7285}u}=\tau(\dot a\,b+a\,\dot b)$$</div><div class="why">Product rule on $u=ab$.</div>
 <div>$$=(a^2+b^2)\,({\color{#7048e8}s}-{\color{#0b7285}u})$$</div><div class="why">Substitute the two flow equations and factor out the error.</div>
 <div>$$\tau\,\dot{\color{#0b7285}u}=2{\color{#0b7285}u}\,({\color{#7048e8}s}-{\color{#0b7285}u})$$</div><div class="why">If $a=b$ then $a^2+b^2=2ab=2u$. This is Saxe et al., equation 10. Step 5 shows that $a=b$ stays true once it holds.</div>
-<div>$$\frac{d u}{u\,(s-u)}=\frac{2}{\tau}\,dt$$</div><div class="why">Separate the variables. Everything with $u$ on the left, everything with $t$ on the right.</div>
+<div>$$\frac{d u}{u\,(s-u)}=\frac{2}{\tau}\,dt$$</div><div class="why">Separate the variables, with all $u$ terms on the left and all $t$ terms on the right.</div>
 <div>$$\frac1s\Big(\frac1u+\frac1{s-u}\Big)du=\frac{2}{\tau}\,dt$$</div><div class="why">Partial fractions. Check by putting the bracket over a common denominator.</div>
 <div>$$\ln\frac{u}{s-u}-\ln\frac{u_0}{s-u_0}=\frac{2s}{\tau}\,t$$</div><div class="why">Integrate both sides from time 0, where $u=u_0$, to time $t$.</div>
 <div>$${\color{#0b7285}u}(t)=\frac{{\color{#7048e8}s}\,e^{2st/\tau}}{e^{2st/\tau}-1+s/u_0}$$</div><div class="why">Solve for $u$. This is Saxe et al., equation 12.</div>
 </div>
 
-<p>That last line is a <b>sigmoid</b> in time. It is the same S-shaped curve as the logistic function. It hugs $u_0$ for a long while, rises quickly through the middle, and flattens at ${\color{#7048e8}s}$. Compare with step 3, where every curve was a plain exponential that moved fastest at the very start. One extra layer turned "fast then slow" into "slow, then fast, then slow".</p>
+<p>The last line is a <b>sigmoid</b> in time, the same S-shaped curve as the logistic function. It stays near $u_0$ for a long while, rises quickly through the middle and levels off at ${\color{#7048e8}s}$. In step 3 every curve was a plain exponential that moved fastest at the very start, so adding one layer changed "fast then slow" into "slow, then fast, then slow".</p>
 
 <p class="take">Two weights in a row make each weight's speed proportional to the other, and that feedback turns exponential decay into a sigmoid with a slow start.</p>
 
 <!-- ================= STEP 5 ================= -->
 <h2 id="sec5">5. A conservation law</h2>
 
-<p>In the phase portrait every path looked like a piece of a hyperbola. The reason is that gradient flow cannot change a certain quantity, and the paths are its level curves.</p>
+<p>Every path in the phase portrait looked like a piece of a hyperbola, because gradient flow cannot change a certain quantity and the paths are its level curves.</p>
 
-<p>The intuition is a symmetry. If you double ${\color{#1c6fd1}a}$ and halve ${\color{#c2255c}b}$ the network computes the same function, so the loss does not change. The gradient is perpendicular to every direction in which the loss is flat. So gradient flow never moves along that rescaling direction, and as a result one quantity stays fixed. That quantity is $a^2-b^2$.</p>
+<p>This comes from a symmetry. Doubling ${\color{#1c6fd1}a}$ and halving ${\color{#c2255c}b}$ leaves the network's function unchanged, so the loss stays the same. Since the gradient is perpendicular to every direction in which the loss is flat, gradient flow never moves along this rescaling direction, and the quantity it leaves fixed is $a^2-b^2$.</p>
 
 <div class="deriv">
 <div>$$\frac{d}{dt}\big(a^2-b^2\big)=2a\,\dot a-2b\,\dot b$$</div><div class="why">Chain rule.</div>
 <div>$$=\frac{2}{\tau}\,ab\,(s-ab)-\frac{2}{\tau}\,ba\,(s-ab)$$</div><div class="why">Substitute the flow equations from step 4.</div>
-<div>$$=0$$</div><div class="why">The two terms are identical and cancel. So $a^2-b^2$ keeps its initial value forever.</div>
+<div>$$=0$$</div><div class="why">The two terms are identical and cancel, so $a^2-b^2$ keeps its initial value forever.</div>
 </div>
 
-<p>Here is a numerical case. Start at $a=0.3$, $b=0.1$, so $a^2-b^2=0.08$. Train to the solution with ${\color{#7048e8}s}=2$. The endpoint must satisfy $ab=2$ and $a^2-b^2=0.08$, which gives $a\approx1.428$ and $b\approx1.400$. The initial imbalance of 0.08 is still there, but it is now tiny compared with the weights. Weights that start small end up nearly equal in size. People say the layers become <b>balanced</b>.</p>
+<p>Start at $a=0.3$, $b=0.1$, so that $a^2-b^2=0.08$, and train to the solution with ${\color{#7048e8}s}=2$. The endpoint must satisfy $ab=2$ and $a^2-b^2=0.08$, which gives $a\approx1.428$ and $b\approx1.400$. The initial imbalance of 0.08 is still there but is now tiny compared with the weights themselves. Weights that start small therefore end up nearly equal in size, and people say the layers become <b>balanced</b>.</p>
 
-<p>The law is exact only for the flow. Gradient descent with a finite step breaks it on every step, and for this model you can say exactly how. Write $e=s-ab$ for the current error. One step of gradient descent with learning rate $\eta$ (and $\tau=1$) sends $a\to a+\eta\,b\,e$ and $b\to b+\eta\,a\,e$.</p>
+<p>The law holds exactly only for the flow. Gradient descent with a finite step breaks it on every step, and for this model the break can be computed exactly. Write $e=s-ab$ for the current error. One step of gradient descent with learning rate $\eta$ (and $\tau=1$) sends $a\to a+\eta\,b\,e$ and $b\to b+\eta\,a\,e$.</p>
 
 <div class="deriv">
 <div>$$a_{\text{new}}^2-b_{\text{new}}^2=(a+\eta be)^2-(b+\eta ae)^2$$</div><div class="why">Apply one step to both weights.</div>
@@ -286,30 +286,30 @@ $$E({\color{#1c6fd1}a},{\color{#c2255c}b})=\frac{1}{2\tau}\big({\color{#7048e8}s
 <div>$$=(a^2-b^2)\,(1-\eta^2e^2)$$</div><div class="why">Factor. Each step multiplies the imbalance by $1-\eta^2e^2$. For tiny $\eta$ that factor is 1, which recovers the conservation law.</div>
 </div>
 
-<p>So a finite step shrinks the size of the imbalance whenever $\eta\,|e|\lt\sqrt2$. Up to $\eta\,|e|=1$ the shrinkage is stronger when the error is larger. Beyond that the imbalance also flips sign on each step.</p>
+<p>A finite step therefore shrinks the size of the imbalance whenever $\eta\,|e|\lt\sqrt2$. Up to $\eta\,|e|=1$ a larger error means more shrinkage, and beyond that point the imbalance also flips sign on each step.</p>
 
 <div class="fig">
-<p class="try"><b>Try this.</b> This runs plain gradient descent on the two-weight model from $a=0.3$, $b=0.1$. Raise the learning rate and watch the conserved quantity stop being conserved.</p>
+<p class="try"><b>Try this.</b> The figure runs plain gradient descent on the two-weight model from $a=0.3$, $b=0.1$. Raise the learning rate and see how far the conserved quantity drifts from its starting value.</p>
 <canvas id="cE" height="230"></canvas>
 <div class="legend"><span><i class="sw" style="background:#868e96"></i>gradient flow, exactly constant</span><span><i class="sw" style="background:#0b7285"></i>gradient descent</span></div>
 <div class="ctl"><label>learning rate $\eta$ <input type="range" id="fEeta" min="0.005" max="0.6" step="0.005" value="0.05"></label><button id="fEreset">Reset</button></div>
 <div class="read"><div>learning rate<b id="fEev"></b></div><div>a² − b² at the end<b id="fEc"></b></div><div>final loss<b id="fEl"></b></div></div>
 </div>
 
-<p>The same law holds for real networks, layer by layer. For a linear network with weight matrices $W^{21}$ and $W^{32}$, gradient flow keeps the matrix $W^{32\top}W^{32}-W^{21}W^{21\top}$ fixed. Du, Hu and Lee (2018) proved the general version. For networks with ReLU or leaky ReLU activations, the difference between the squared norms of the incoming and outgoing weights of each hidden unit is conserved. It is the same symmetry argument, since scaling a ReLU unit's inputs up and its outputs down leaves the function unchanged.</p>
+<p>Real networks have the same law, layer by layer. For a linear network with weight matrices $W^{21}$ and $W^{32}$, gradient flow keeps the matrix $W^{32\top}W^{32}-W^{21}W^{21\top}$ fixed. Du, Hu and Lee (2018) proved the general version, in which each hidden unit of a network with ReLU or leaky ReLU activations conserves the difference between the squared norms of its incoming and outgoing weights. The argument uses the same symmetry, because scaling a ReLU unit's inputs up and its outputs down leaves the function unchanged.</p>
 
-<p>Conservation laws matter here for a practical reason. Each one removes a degree of freedom, and removing degrees of freedom is how a hard nonlinear ODE becomes a solvable one. In step 4 the law is what let us replace two equations with one.</p>
+<p>Conservation laws are useful here because each one removes a degree of freedom, and removing degrees of freedom is how a hard nonlinear ODE becomes solvable. In step 4 this law let us replace two equations with one.</p>
 
 <p class="take">Rescaling symmetry between adjacent layers makes $a^2-b^2$ a constant of gradient flow, so layers that start small stay balanced, and finite step sizes break this slightly.</p>
 
 <!-- ================= STEP 6 ================= -->
 <h2 id="sec6">6. The plateau is a slow escape from a saddle</h2>
 
-<p>Go back to the point $(0,0)$ in the phase portrait. Both velocities are zero there, so a path that starts exactly at the origin never moves. A point where the velocity is zero is called a <b>fixed point</b>. Fixed points are the first thing to find in any ODE, because paths slow down near them.</p>
+<p>Both velocities are zero at the point $(0,0)$ of the phase portrait, so a path that starts exactly at the origin never moves. A point where the velocity is zero is called a <b>fixed point</b>. Fixed points are the first thing to look for in any ODE, because paths slow down near them.</p>
 
-<p>Fixed points come in kinds, depending on what nearby paths do. If every nearby path falls in, it is <b>stable</b>, like the bottom of a bowl. If some nearby paths come in while others leave, it is a <b>saddle</b>, like a mountain pass. The two-weight model has both. The solution curve $ab=s$ attracts nearby paths, though each path lands at its own point on the curve. The origin is a saddle.</p>
+<p>Fixed points are classified by what nearby paths do. If every nearby path falls in, the point is <b>stable</b>, like the bottom of a bowl, and if some come in while others leave, it is a <b>saddle</b>, like a mountain pass. The two-weight model has both kinds. The solution curve $ab=s$ attracts nearby paths, each landing at its own point on the curve, and the origin is a saddle.</p>
 
-<p>To see what kind a fixed point is, zoom in until the equations look linear. Near the origin $a$ and $b$ are tiny, so the product $ab$ is negligible next to ${\color{#7048e8}s}$.</p>
+<p>To classify a fixed point, zoom in until the equations look linear. Near the origin $a$ and $b$ are tiny, so the product $ab$ is negligible next to ${\color{#7048e8}s}$.</p>
 
 <div class="deriv">
 <div>$$\tau\,\dot a\approx s\,b,\qquad\tau\,\dot b\approx s\,a$$</div><div class="why">Drop $ab$ inside the bracket $(s-ab)$. This is the <b>linearization</b> at the origin.</div>
@@ -317,90 +317,90 @@ $$E({\color{#1c6fd1}a},{\color{#c2255c}b})=\frac{1}{2\tau}\big({\color{#7048e8}s
 <div>$$\tau\,\frac{d}{dt}(a-b)=-s\,(a-b)$$</div><div class="why">Subtract them. The difference shrinks like $e^{-st/\tau}$. This is the incoming direction.</div>
 </div>
 
-<p>One direction grows and one shrinks, so the origin is a saddle. A path that starts near it is first pulled onto the diagonal $a=b$ and then leaves along it. The leaving is exponential, which sounds fast, but exponential growth from a tiny number takes a long time to reach anything visible. That waiting time is the plateau in the loss curve.</p>
+<p>Since one direction grows and the other shrinks, the origin is a saddle. A path that starts near it is first pulled onto the diagonal $a=b$ and then leaves along it. It leaves exponentially fast, but exponential growth from a tiny number takes a long time to reach anything visible, and this waiting time shows up as the plateau in the loss curve.</p>
 
-<p>The closed form from step 4 says exactly how long. Setting $u=s/2$ in the line before the final answer gives the time to get halfway.</p>
+<p>The closed form from step 4 gives the length of the wait. Setting $u=s/2$ in the line before the final answer gives the time to get halfway.</p>
 
 $$t_{1/2}=\frac{\tau}{2s}\ln\frac{s-u_0}{u_0}\;\approx\;\frac{\tau}{2{\color{#7048e8}s}}\ln\frac{{\color{#7048e8}s}}{u_0}$$
 
-<p>With ${\color{#7048e8}s}=2$, $\tau=1$ and $u_0=0.01$ this is $\tfrac14\ln199\approx1.32$. Two things are worth noticing in the formula. The wait scales roughly like $1/s$, so a target twice as strong is learned almost twice as fast. And the wait depends on the starting size only through a logarithm.</p>
+<p>With ${\color{#7048e8}s}=2$, $\tau=1$ and $u_0=0.01$ this is $\tfrac14\ln199\approx1.32$. The wait scales roughly like $1/s$, so a target twice as strong is learned almost twice as fast, and it depends on the starting size only through a logarithm.</p>
 
 <div><div class="pred"><b>Pause and predict.</b> You make the initial strength $u_0$ a hundred times smaller, from $0.01$ to $0.0001$. What happens to the time at which the loss drops?
 <div class="opts"><button>It gets 100 times longer</button><button>It gets 10 times longer</button><button>It moves later by a fixed amount</button></div>
-<div class="reveal hidden">It moves later by a fixed amount. $\ln(s/u_0)$ grows by $\ln100\approx4.6$, so the half-way time grows by $\tfrac{\tau}{2s}\times4.6\approx1.15$, from 1.32 to 2.48. The shape of the rise does not change. The whole curve slides to the right. Try it in the figure.</div>
+<div class="reveal hidden">It moves later by a fixed amount. $\ln(s/u_0)$ grows by $\ln100\approx4.6$, so the half-way time grows by $\tfrac{\tau}{2s}\times4.6\approx1.15$, from 1.32 to 2.48. The rise keeps its shape and the curve slides to the right, as you can check in the figure.</div>
 </div></div>
 
 <div class="fig">
-<p class="try"><b>Try this.</b> Slide the initial strength down by many factors of ten and watch the sigmoid slide right without changing shape. Then change the target strength and watch both the delay and the steepness change.</p>
+<p class="try"><b>Try this.</b> Lower the initial strength by many factors of ten and the sigmoid slides right without changing shape. Then change the target strength, which moves both the delay and the steepness.</p>
 <canvas id="cF" height="250"></canvas>
 <div class="legend"><span><i class="sw" style="background:#0b7285"></i>learned strength $u(t)$</span><span><i class="sw" style="background:#7048e8"></i>target $s$</span><span><i class="sw" style="background:#e8590c"></i>loss (scaled to its start)</span></div>
 <div class="ctl"><label>initial strength $u_0$ <input type="range" id="fFu" min="-8" max="-1" step="0.25" value="-2"></label><label>target $s$ <input type="range" id="fFs" min="1" max="3" step="0.1" value="2"></label><button id="fFreset">Reset</button></div>
 <div class="read"><div>u₀<b id="fFuv"></b></div><div>target s<b id="fFsv"></b></div><div>half-way time<b id="fFt"></b></div><div>τ/(2s) · ln(s/u₀)<b id="fFa"></b></div></div>
 </div>
 
-<p class="take">The origin is a saddle, a path that starts near it waits for a time of about $\frac{\tau}{2s}\ln\frac{s}{u_0}$ before the loss drops, and that wait is the plateau.</p>
+<p class="take">The origin is a saddle, and a path that starts near it spends about $\frac{\tau}{2s}\ln\frac{s}{u_0}$ there before the loss drops, which is the plateau.</p>
 
 <!-- ================= STEP 7 ================= -->
 <h2 id="sec7">7. Deep linear networks learn one mode at a time</h2>
 
-<p>Now the real model. A <b>deep linear network</b> is a neural network with no activation function. With one hidden layer it computes $y=W^{32}W^{21}x$. It can only represent linear maps, so it is useless as a model of what networks can express. It is useful as a model of how they train, because the loss is not a bowl in the weights and the dynamics are nonlinear, exactly as in the two-weight model.</p>
+<p>A <b>deep linear network</b> is a neural network with no activation function, and with one hidden layer it computes $y=W^{32}W^{21}x$. Since it can only represent linear maps, it is useless as a model of what networks can express. It is still a useful model of how they train, because the loss is not a bowl in the weights and the dynamics are nonlinear, as in the two-weight model.</p>
 
-<p>The claim of Saxe, McClelland and Ganguli is that this network is many copies of the two-weight model running side by side, and that under the right conditions the copies do not interact.</p>
+<p>Saxe, McClelland and Ganguli claim that this network is many copies of the two-weight model running side by side, and that under the right conditions the copies do not interact.</p>
 
-<p>Here is the setup. Train on squared error. Collect the data into two matrices, the input correlation $\Sigma^{11}=\sum_\mu x^\mu x^{\mu\top}$ and the input-output correlation $\Sigma^{31}=\sum_\mu y^\mu x^{\mu\top}$. Gradient flow on the weights is then</p>
+<p>Train on squared error and collect the data into two matrices, the input correlation $\Sigma^{11}=\sum_\mu x^\mu x^{\mu\top}$ and the input-output correlation $\Sigma^{31}=\sum_\mu y^\mu x^{\mu\top}$. Gradient flow on the weights is then</p>
 
 $$\tau\,\dot W^{21}=W^{32\top}\big(\Sigma^{31}-W^{32}W^{21}\Sigma^{11}\big),\qquad\tau\,\dot W^{32}=\big(\Sigma^{31}-W^{32}W^{21}\Sigma^{11}\big)W^{21\top}.$$
 
-<p>Compare with step 4. The bracket is the error, and each layer's update is the error multiplied by the other layer. The paper then makes one simplifying assumption, that the inputs are <b>whitened</b>, meaning $\Sigma^{11}=I$. So all input directions have the same variance and are uncorrelated.</p>
+<p>As in step 4, the bracket is the error and each layer's update is the error multiplied by the other layer. The paper then makes one simplifying assumption, that the inputs are <b>whitened</b>, meaning $\Sigma^{11}=I$, so all input directions have the same variance and are uncorrelated.</p>
 
-<p>Next, take the singular value decomposition of the one matrix that is left.</p>
+<p>That leaves one matrix, and the next move is to take its singular value decomposition.</p>
 
 $$\Sigma^{31}=\sum_\alpha {\color{#7048e8}s_\alpha}\,u^\alpha v^{\alpha\top},\qquad s_1\ge s_2\ge\dots$$
 
-<p>Each term is a <b>mode</b>. It pairs an input direction $v^\alpha$ with an output direction $u^\alpha$, and the singular value ${\color{#7048e8}s_\alpha}$ says how strongly the data links them. A small example. If the target map sends the first input direction to the first output direction with strength 4 and the second to the second with strength 2.5, then there are two modes with $s_1=4$ and $s_2=2.5$.</p>
+<p>Each term is a <b>mode</b>, which pairs an input direction $v^\alpha$ with an output direction $u^\alpha$, and the singular value ${\color{#7048e8}s_\alpha}$ says how strongly the data links them. For example, if the target map sends the first input direction to the first output direction with strength 4 and the second to the second with strength 2.5, there are two modes with $s_1=4$ and $s_2=2.5$.</p>
 
-<p>The paper shows that if the weights start out aligned with these modes, each mode $\alpha$ has its own pair of scalar strengths that obey exactly the two-weight equations of step 4, with ${\color{#7048e8}s}$ replaced by ${\color{#7048e8}s_\alpha}$. The modes are decoupled. So each mode's learned strength follows its own sigmoid, and by step 6 the mode with the largest singular value leaves its plateau first.</p>
+<p>The paper shows that if the weights start out aligned with these modes, each mode $\alpha$ has its own pair of scalar strengths that obey exactly the two-weight equations of step 4, with ${\color{#7048e8}s}$ replaced by ${\color{#7048e8}s_\alpha}$. Because the modes are decoupled, each mode's learned strength follows its own sigmoid, and by step 6 the mode with the largest singular value leaves its plateau first.</p>
 
 <p class="note"><b>What is exact and what is approximate.</b> The decoupling is exact only for special initial conditions, where the weights are already aligned with the singular vectors. For small random weights the paper argues, and shows by simulation, that the decoupled solution is an excellent approximation. The derivation of the decoupling is in section 1 of the paper and is only sketched here.</p>
 
 <div><div class="pred"><b>Pause and predict.</b> A target has four modes with strengths 4, 2.5, 1.2 and 0.5. You train from very small random weights. What does the loss curve look like?
 <div class="opts"><button>Smooth decay</button><button>One plateau, then one drop</button><button>Four drops, biggest first</button></div>
-<div class="reveal hidden">Four drops, biggest first. Each mode waits about $\frac{\tau}{2s_\alpha}\ln\frac{s_\alpha}{u_0}$, so the mode with strength 4 arrives first and the mode with strength 0.5 arrives roughly six to eight times later, with the ratio approaching 8 as $u_0\to0$. Between arrivals the loss sits on a plateau. The network's map has rank 1, then 2, then 3, then 4.</div>
+<div class="reveal hidden">Four drops, biggest first. Each mode waits about $\frac{\tau}{2s_\alpha}\ln\frac{s_\alpha}{u_0}$, so the mode with strength 4 arrives first and the mode with strength 0.5 arrives roughly six to eight times later, with the ratio approaching 8 as $u_0\to0$. Between arrivals the loss sits on a plateau, while the rank of the network's map goes from 1 to 2, 3 and then 4.</div>
 </div></div>
 
 <div class="fig">
-<p class="try"><b>Try this.</b> This trains a real 6-by-6-by-6 linear network by gradient descent on a target with four modes. Compare tiny initial weights with large ones. Draw new random weights and check that the order of learning does not change.</p>
+<p class="try"><b>Try this.</b> The figure trains a real 6-by-6-by-6 linear network by gradient descent on a target with four modes. Compare tiny initial weights with large ones, then draw new random weights and check that the order of learning stays the same.</p>
 <canvas id="cG" height="260"></canvas>
 <canvas id="cG2" height="180" style="margin-top:10px"></canvas>
 <div class="legend"><span><i class="sw" style="background:#0b7285"></i>learned strength of each mode, $u^{\alpha\top}W^{32}W^{21}v^\alpha$</span><span><i class="sw" style="background:#7048e8"></i>targets $s_\alpha$</span><span><i class="sw" style="background:#adb5bd"></i>sigmoid from step 4 (dashed)</span><span><i class="sw" style="background:#e8590c"></i>loss</span></div>
 <div class="ctl"><span>initial weight scale</span><span class="seg" id="fGinit"><button data-v="0.00001">0.00001</button><button data-v="0.001" class="on">0.001</button><button data-v="0.1">0.1</button><button data-v="1">1</button></span><button id="fGseed">New random weights</button><button id="fGreset">Reset</button></div>
 <div class="read"><div>half-way times of the modes<b id="fGt" style="font-size:15px"></b></div><div>balance defect, start<b id="fGb0"></b></div><div>balance defect, end<b id="fGb1"></b></div></div>
-<p class="small">Target strengths are 4, 2.5, 1.2 and 0.5. The dashed sigmoids use the closed form of step 4 with the correct $s_\alpha$. Their starting strength $u_0$ is not predicted, so each one is shifted in time to match the half-way point of the simulated curve. The shape is not fitted. The balance defect is the size of $W^{32\top}W^{32}-W^{21}W^{21\top}$, the conserved matrix from step 5.</p>
+<p class="small">Target strengths are 4, 2.5, 1.2 and 0.5. The dashed sigmoids use the closed form of step 4 with the correct $s_\alpha$. Their starting strength $u_0$ is not predicted, so each one is shifted in time to match the half-way point of the simulated curve, but the shape is not fitted. The balance defect is the size of $W^{32\top}W^{32}-W^{21}W^{21\top}$, the conserved matrix from step 5.</p>
 </div>
 
-<p>This picture explains two things about linear networks that otherwise look unrelated. The first is that training stalls on plateaus even though there are no bad local minima. Baldi and Hornik showed in 1989 that for this model every critical point (a point with zero gradient) other than the global minimum is a saddle. The plateaus are the time spent near those saddles. The second is that training acts like a rank constraint that loosens over time. Stop early and you have approximately the best low-rank approximation of the target.</p>
+<p>This picture explains two facts about linear networks that otherwise look unrelated. Training stalls on plateaus even though there are no bad local minima. Baldi and Hornik showed in 1989 that for this model every critical point (a point with zero gradient) other than the global minimum is a saddle, and the plateaus are the time spent near those saddles. Training also acts like a rank constraint that loosens over time, so if you stop early you have approximately the best low-rank approximation of the target.</p>
 
 <p class="take">With whitened inputs and small aligned weights, a linear network splits into independent two-weight models, one per singular mode of the input-output correlation, and learns them in order of singular value.</p>
 
 <!-- ================= STEP 8 ================= -->
 <h2 id="sec8">8. Initialization scale and depth decide how sharp the steps are</h2>
 
-<p>In the last figure the staircase faded when the initial weights were large. The size of the initial weights is a dial between two kinds of training, and this step explains the dial.</p>
+<p>In the last figure the staircase faded when the initial weights were large. This step explains how the size of the initial weights moves training between two kinds of behaviour.</p>
 
-<p>The intuition comes from step 6. Each mode waits about $\frac{\tau}{2s_\alpha}\ln\frac{s_\alpha}{u_0}$. When $u_0$ is tiny the logarithm is large, so the waits of different modes are far apart and the steps are clean. When $u_0$ is comparable to the targets there is no wait. All modes move at once from the first step and the loss curve is smooth.</p>
+<p>By step 6, each mode waits about $\frac{\tau}{2s_\alpha}\ln\frac{s_\alpha}{u_0}$. When $u_0$ is tiny the logarithm is large, so the waits of different modes are far apart and the steps are clean. When $u_0$ is comparable to the targets there is no wait, and all modes move at once from the first step, which gives a smooth loss curve.</p>
 
-<p>The limit of very small initialization has a name, <b>saddle-to-saddle dynamics</b>. The weights start near the saddle at the origin. They escape along the strongest mode and arrive near a second saddle, a point where the first mode is fully learned and the others are still zero. They wait there, escape along the second mode, and so on. Each saddle visited has rank one higher than the last.</p>
+<p>The behaviour in the limit of very small initialization is called <b>saddle-to-saddle dynamics</b>. The weights start near the saddle at the origin, escape along the strongest mode and arrive near a second saddle, a point where the first mode is fully learned and the others are still zero. From there they wait, escape along the second mode, and so on, and each saddle they visit has rank one higher than the last.</p>
 
-<p>Parts of this picture are proven. Gidel, Bach and Lacoste-Julien (2019) proved the sequential picture for a one-hidden-layer linear network with vanishing initialization and small step size, under assumptions on the data that are not restated here. Jacot and coauthors (2021) studied deep linear networks of width $w$ with initial weight variance $\sigma^2=w^{-\gamma}$. They proved that $\gamma\gt1$ puts the start close to a saddle and $\gamma\lt1$ puts it close to a global minimum. The full saddle-to-saddle path for deep networks is a conjecture in that paper, with a theorem covering the move between the first two saddles.</p>
+<p>Parts of this picture are proven. Gidel, Bach and Lacoste-Julien (2019) proved the sequential picture for a one-hidden-layer linear network with vanishing initialization and small step size, under assumptions on the data that are not restated here. Jacot and coauthors (2021) studied deep linear networks of width $w$ with initial weight variance $\sigma^2=w^{-\gamma}$ and proved that $\gamma\gt1$ puts the start close to a saddle and $\gamma\lt1$ puts it close to a global minimum. For deep networks that paper states the full saddle-to-saddle path as a conjecture and proves a theorem covering the move between the first two saddles.</p>
 
 <p>Depth changes the shape of each step. For a linear network with $N_l$ layers of units, Saxe et al. derive the equation for a mode's strength when all layers are balanced.</p>
 
 $$\tau\,\dot{\color{#0b7285}u}=(N_l-1)\,{\color{#0b7285}u}^{\,2-\frac{2}{N_l-1}}\,({\color{#7048e8}s}-{\color{#0b7285}u})$$
 
-<p>Check it against what we have. For $N_l=3$, one hidden layer, the exponent is $2-1=1$ and the equation is $\tau\dot u=2u(s-u)$ from step 4. For deeper networks the exponent rises toward 2. A higher power of $u$ means slower growth when $u$ is small and a more sudden rise once it gets going.</p>
+<p>For $N_l=3$, one hidden layer, the exponent is $2-1=1$ and the equation reduces to $\tau\dot u=2u(s-u)$ from step 4. For deeper networks the exponent rises toward 2, and a higher power of $u$ means slower growth while $u$ is small and a more sudden rise once it gets going.</p>
 
 <div class="fig">
-<p class="try"><b>Try this.</b> The three curves start from the same initial strength and differ only in depth. Time is rescaled so that each curve reaches half-way at 1. Lower the initial strength and look at which curve turns into a step function and how the raw waiting times compare.</p>
+<p class="try"><b>Try this.</b> The three curves start from the same initial strength and differ only in depth, with time rescaled so that each one reaches half-way at 1. Lower the initial strength and see which curve turns into a step function and how the raw waiting times compare.</p>
 <canvas id="cH" height="250"></canvas>
 <div class="legend"><span><i class="sw" style="background:#99d5de"></i>$N_l=3$ (one hidden layer)</span><span><i class="sw" style="background:#2b9cab"></i>$N_l=5$</span><span><i class="sw" style="background:#084c57"></i>$N_l=9$</span></div>
 <div class="ctl"><label>initial strength $u_0$ <input type="range" id="fHu" min="-5" max="-0.5" step="0.25" value="-2"></label><button id="fHreset">Reset</button></div>
@@ -408,37 +408,37 @@ $$\tau\,\dot{\color{#0b7285}u}=(N_l-1)\,{\color{#0b7285}u}^{\,2-\frac{2}{N_l-1}}
 <p class="small">Numerical solution of the depth equation with $s=1$ and $\tau=1$. The raw half-way times are in the boxes.</p>
 </div>
 
-<p>For one hidden layer the wait grows like $\ln(1/u_0)$. For deeper networks it grows like a power of $1/u_0$, which is much faster. So a deep network does not need an absurdly small initialization to show clean steps. Li, Luo and Lyu (2021) make a related point for matrix factorization. They argue that with depth the low-rank behaviour depends much more weakly on the initialization scale, so it is more likely to appear at the scales people actually use.</p>
+<p>For one hidden layer the wait grows like $\ln(1/u_0)$, and for deeper networks it grows like a power of $1/u_0$, which is much faster. A deep network therefore does not need an absurdly small initialization to show clean steps. Li, Luo and Lyu (2021) make a related point for matrix factorization, arguing that with depth the low-rank behaviour depends much more weakly on the initialization scale, so it is more likely to appear at the scales people actually use.</p>
 
-<p>There is a second way to kill the plateau, and it previews part 2. Step 5 said $c=a^2-b^2$ is conserved. Since $(a^2+b^2)^2=(a^2-b^2)^2+4a^2b^2$, the general equation for the product is $\tau\dot u=\sqrt{c^2+4u^2}\,(s-u)$. If one layer starts much larger than the other, $|c|$ is large, the square root is roughly the constant $|c|$, and the equation becomes $\tau\dot u\approx|c|\,(s-u)$. That is plain exponential decay of the error, as in step 3. The big layer barely moves in relative terms, and the network behaves like linear regression in the small layer.</p>
+<p>Unbalanced layers also remove the plateau, which previews part 2. Step 5 showed that $c=a^2-b^2$ is conserved, and since $(a^2+b^2)^2=(a^2-b^2)^2+4a^2b^2$, the general equation for the product is $\tau\dot u=\sqrt{c^2+4u^2}\,(s-u)$. If one layer starts much larger than the other, $|c|$ is large, the square root is roughly the constant $|c|$, and the equation becomes $\tau\dot u\approx|c|\,(s-u)$. This is plain exponential decay of the error, as in step 3, and since the big layer barely moves in relative terms, the network behaves like linear regression in the small layer.</p>
 
-<p>That regime, where the network trains like a linear model around its starting point, is called <b>lazy</b>. The regime with plateaus and steps, where the network's internal directions change, is called <b>rich</b>. Kunin and coauthors (2024) work out exactly how the conserved quantities move a small model between the two. The rule that imbalance means lazy holds for linear models. In shallow networks with ReLU-type activations they show that an imbalance favouring the earlier layer can instead speed up rich learning. Part 2 is about this distinction in real networks.</p>
+<p>The regime where the network trains like a linear model around its starting point is called <b>lazy</b>, and the regime with plateaus and steps, where the network's internal directions change, is called <b>rich</b>. Kunin and coauthors (2024) work out exactly how the conserved quantities move a small model between the two. The rule that imbalance means lazy holds for linear models, but in shallow networks with ReLU-type activations they show that an imbalance favouring the earlier layer can instead speed up rich learning. Part 2 is about this distinction in real networks.</p>
 
-<p class="take">Small balanced initialization gives sharp sequential steps and saddle-to-saddle dynamics, large initialization, or unbalanced initialization in a linear network, gives smooth exponential training, and depth makes the steps sharper.</p>
+<p class="take">Small balanced initialization gives sharp sequential steps and saddle-to-saddle dynamics, while large initialization, or unbalanced initialization in a linear network, gives smooth exponential training, and depth makes the steps sharper.</p>
 
 <!-- ================= STEP 9 ================= -->
 <h2 id="sec9">9. What carries over to nonlinear networks</h2>
 
-<p>Everything so far used a network without activation functions, whitened inputs, and gradient flow. Real networks have none of these, so it is fair to ask how much of the picture survives. The evidence falls into three tiers, and it helps to keep them apart.</p>
+<p>So far we have used a network without activation functions, whitened inputs and gradient flow, and real networks have none of these. The evidence on how much of the picture survives falls into three tiers that are best kept apart.</p>
 
-<p><b>Proven for some nonlinear cases.</b> Boursier, Pillaud-Vivien and Flammarion (2022) prove saddle-to-saddle dynamics for a one-hidden-layer ReLU network with squared loss, small initialization and orthogonal input vectors. Pesme and Flammarion (2023) give a complete description for diagonal linear networks, a model where each weight is a product of two numbers. There the path jumps between saddles and ends at the solution with the smallest $\ell_1$ norm.</p>
+<p><b>Proven for some nonlinear cases.</b> Boursier, Pillaud-Vivien and Flammarion (2022) prove saddle-to-saddle dynamics for a one-hidden-layer ReLU network with squared loss, small initialization and orthogonal input vectors. Pesme and Flammarion (2023) give a complete description for diagonal linear networks, a model where each weight is a product of two numbers, in which the path jumps between saddles and ends at the solution with the smallest $\ell_1$ norm.</p>
 
 <p><b>Predicted and then measured on real architectures.</b> Simon and coauthors (2023) derive stepwise learning for a linearized model of Barlow Twins, a self-supervised method, and report the same steps when training deep ResNets with Barlow Twins, SimCLR and VICReg. Boix-Adserà and coauthors (2023) prove that the weight updates of a simplified transformer grow in rank gradually, under the assumptions of diagonal weights and small initialization, and report experiments suggesting it also happens without those assumptions. Kunin and coauthors (2025) propose Alternating Gradient Flows, a framework that predicts the order, timing and size of the loss drops in two-layer networks trained from small initialization.</p>
 
-<p><b>Observed, without a matching theory.</b> Nakkiran and coauthors (2019) find that early in the training of deep classifiers, nearly all of the performance gain can be explained by a linear classifier, and that more complex functions come later. Loss curves of some language models also show sudden drops that coincide with new abilities. One example is the phase change that Olsson and coauthors (2022) tie to the formation of induction heads, a circuit for copying earlier patterns in the context. For these, the linear-network picture offers an analogy, and nobody has shown that it explains them.</p>
+<p><b>Observed, without a matching theory.</b> Nakkiran and coauthors (2019) find that early in the training of deep classifiers, nearly all of the performance gain can be explained by a linear classifier, and that more complex functions come later. Loss curves of some language models also show sudden drops that coincide with new abilities. One example is the phase change that Olsson and coauthors (2022) tie to the formation of induction heads, a circuit for copying earlier patterns in the context. The linear-network picture offers an analogy for these drops, but nobody has shown that it explains them.</p>
 
-<p>Here is a small experiment you can run to see the first tier of that evidence. It is a one-hidden-layer ReLU network trained on data from a small ReLU teacher.</p>
+<p>You can see the first tier of that evidence in a small experiment, a one-hidden-layer ReLU network trained on data from a small ReLU teacher.</p>
 
 <div class="fig">
 <p class="toy">Toy experiment</p>
-<p class="try"><b>Try this.</b> Compare the three initial scales. Look for plateaus at the small scales and their absence at the large one. Draw a new teacher and check that the pattern holds.</p>
+<p class="try"><b>Try this.</b> Compare the three initial scales, looking for plateaus at the two small ones and none at the large one, then draw a new teacher and check that the pattern holds.</p>
 <canvas id="cI" height="270"></canvas>
 <div class="legend"><span><i class="sw" style="background:#084c57"></i>initial scale 0.00001</span><span><i class="sw" style="background:#2b9cab"></i>0.001</span><span><i class="sw" style="background:#e8590c"></i>0.5</span></div>
 <div class="ctl"><button id="fIseed">New teacher and data</button><button id="fIreset">Reset</button></div>
 <p class="small">Student has 16 ReLU units, both layers trained by full-batch gradient descent with learning rate 0.05 on 128 Gaussian inputs in 8 dimensions. The teacher has three ReLU units with orthogonal directions and output weights 3, 1.5 and 0.6. The student's output weights start positive. Training loss is on a log scale.</p>
 </div>
 
-<p>At small scales the loss sits on a plateau, drops, and sits on a second plateau. At the large scale it falls smoothly. That matches the linear theory qualitatively but not in detail. In my runs the first drop does not correspond to the strongest teacher unit alone (I measured how much of each teacher unit the student had captured, and that measurement is not plotted). The student first fits the best overall linear trend of the data, which mixes all three teacher units, and separates them later. The stages of a nonlinear network are not simply singular modes.</p>
+<p>At small scales the loss sits on a plateau, drops and then sits on a second plateau, while at the large scale it falls smoothly. This matches the linear theory qualitatively but not in detail. In my runs the first drop does not correspond to the strongest teacher unit alone (I measured how much of each teacher unit the student had captured, and that measurement is not plotted). The student first fits the best overall linear trend of the data, which mixes all three teacher units, and separates them later, so in a nonlinear network the stages need not be singular modes.</p>
 
 <p class="take">Stepwise learning from small initialization is proven in a few nonlinear models and measured in several real ones, but outside those cases the linear-network picture is an analogy and should be labelled as one.</p>
 
@@ -449,21 +449,21 @@ $$\tau\,\dot{\color{#0b7285}u}=(N_l-1)\,{\color{#0b7285}u}^{\,2-\frac{2}{N_l-1}}
 <li>Gradient descent is that loop for the ODE $\dot w=-\nabla L(w)$, called gradient flow. Time is steps times learning rate, and the loss never rises along the flow.</li>
 <li>For a quadratic loss the flow splits into independent directions, each decaying at the rate of its eigenvalue.</li>
 <li>Put two weights in a row and each one's speed is proportional to the other. The product follows a sigmoid in time.</li>
-<li>A rescaling symmetry makes $a^2-b^2$ constant. That is what reduces two equations to one.</li>
+<li>A rescaling symmetry makes $a^2-b^2$ constant, which is what reduces two equations to one.</li>
 <li>The origin is a saddle. Starting near it costs a wait of about $\frac{\tau}{2s}\ln\frac{s}{u_0}$, which shows up as a plateau.</li>
 <li>A linear network with whitened inputs is one such two-weight model per singular mode of the input-output correlation. Stronger modes escape first, so the loss falls in steps and the rank of the learned map grows one at a time.</li>
 <li>Small balanced initialization and depth sharpen the steps. Large initialization removes them and gives lazy, regression-like training, and so does unbalanced initialization in a linear network.</li>
-<li>Stepwise learning is proven in a few nonlinear models and observed in more. Beyond those it is an analogy.</li>
+<li>Stepwise learning is proven in a few nonlinear models and observed in more, and beyond those it is an analogy.</li>
 </ol>
 
 <h2 id="critical">A critical read</h2>
 <ul>
 <li><b>Whitened inputs are a strong assumption.</b> Real inputs have a wide range of variances. Without whitening the modes of a linear network couple to each other, and the order of learning depends on both the input spectrum and the input-output correlation.</li>
-<li><b>The exact solution needs aligned and balanced weights.</b> For random small weights it is an approximation. It is a good one in simulation, as the figure in step 7 shows, but the alignment phase at the start is not part of the closed form.</li>
+<li><b>The exact solution needs aligned and balanced weights.</b> For random small weights it is an approximation, a good one in simulation as the figure in step 7 shows, but the closed form leaves out the alignment phase at the start.</li>
 <li><b>Standard initializations are not tiny.</b> The cleanest results hold as the initial scale goes to zero. Common schemes sit somewhere between the lazy and rich extremes, and where exactly depends on width and parametrization. Part 2 covers this.</li>
 <li><b>Gradient flow ignores step size and noise.</b> Practical training uses large steps and minibatches. Step 5 already showed a conservation law breaking at finite step size. Part 3 covers what else changes.</li>
 <li><b>Squared loss only.</b> With cross-entropy on separable data there is no finite minimizer and the weights grow forever, so the dynamics are qualitatively different.</li>
-<li><b>How much to update.</b> Treat this page as establishing a mechanism, that multiplying weights together creates saddles and saddles create plateaus. Do not treat it as evidence that any particular plateau in a real training run is a saddle of this kind. That needs to be checked case by case.</li>
+<li><b>How much to update.</b> This page establishes a mechanism, that multiplying weights together creates saddles and saddles create plateaus. It gives no evidence that any particular plateau in a real training run is a saddle of this kind, which has to be checked case by case.</li>
 </ul>
 
 <h2 id="questions">Questions worth asking</h2>
@@ -478,9 +478,9 @@ $$\tau\,\dot{\color{#0b7285}u}=(N_l-1)\,{\color{#0b7285}u}^{\,2-\frac{2}{N_l-1}}
 
 <h2 id="misconceptions">Common misconceptions</h2>
 <ul>
-<li><b>"A linear network is just linear regression."</b> The function is linear in the input. The loss is not quadratic in the weights, and the training dynamics are nonlinear. That is why the model is worth studying.</li>
+<li><b>"A linear network is just linear regression."</b> The function is linear in the input, but the loss is not quadratic in the weights and the training dynamics are nonlinear, which is why the model is worth studying.</li>
 <li><b>"Plateaus mean the optimizer is stuck in a local minimum."</b> In linear networks there are no bad local minima. The plateaus are slow escapes from saddles, and the loss always gets out eventually.</li>
-<li><b>"Gradient flow is what gradient descent does."</b> It is what gradient descent does when the step is small relative to the curvature. At practical learning rates the two can differ in kind, not only in accuracy.</li>
+<li><b>"Gradient flow is what gradient descent does."</b> It is what gradient descent does when the step is small relative to the curvature. At practical learning rates the two can differ qualitatively as well as in accuracy.</li>
 <li><b>"Smaller initialization only delays learning."</b> It also changes what is learned along the way. Small initialization makes the network pass through low-rank solutions first, which acts as a form of regularization if you stop early.</li>
 <li><b>"The staircase in step 3 and the staircase in step 7 are the same thing."</b> The first comes from a spread of eigenvalues in a linear model and only shows on a log time axis. The second comes from saddles and shows as flat plateaus with sudden drops on a linear axis.</li>
 </ul>
@@ -491,14 +491,14 @@ $$\tau\,\dot{\color{#0b7285}u}=(N_l-1)\,{\color{#0b7285}u}^{\,2-\frac{2}{N_l-1}}
 <li><b>Lyapunov functions.</b> In step 2 the loss played the role of a quantity that always decreases along the flow. Such a quantity is called a Lyapunov function, and finding one is the standard way to prove that an ODE converges. Much of optimization theory in continuous time is a search for the right one.</li>
 <li><b>Flows in other geometries.</b> Gradient flow uses Euclidean distance on the weights. Changing the notion of distance gives mirror flow and natural gradient flow. The <a href="/artifacts/geometry-of-optimizers-part-1/">geometry of optimizers</a> series covers the discrete versions.</li>
 <li><b>Momentum in continuous time.</b> Gradient descent with momentum corresponds to a second-order ODE, like a ball with mass and friction. This is the starting point for continuous-time analyses of accelerated methods.</li>
-<li><b>Singular learning theory.</b> A separate line of work, from Watanabe's Bayesian statistics, explains stagewise learning through the geometry of degenerate points of the loss. It is a different lens on the same plateaus and is used in some interpretability research.</li>
-<li><b>Neural ODEs are something else.</b> A neural ODE is a model whose forward pass is an ODE in depth. Learning dynamics is about an ODE in training time. The names are similar, but the subjects are different.</li>
+<li><b>Singular learning theory.</b> A separate line of work, from Watanabe's Bayesian statistics, explains stagewise learning through the geometry of degenerate points of the loss. It gives a different account of the same plateaus and is used in some interpretability research.</li>
+<li><b>Neural ODEs are something else.</b> A neural ODE is a model whose forward pass is an ODE in depth, while learning dynamics is about an ODE in training time. The two are separate subjects despite the similar names.</li>
 </ul>
 
 <h2 id="research">Research directions</h2>
 <ul>
 <li><b>Beyond whitened inputs.</b> Exact or approximate mode dynamics when the input covariance has a power-law spectrum, as real data does. Part 4 shows what is known in the high-dimensional limit.</li>
-<li><b>Predicting drop times in real networks.</b> Alternating Gradient Flows predicts the timing of loss drops in two-layer networks. Extending a framework like that to deeper models and to attention is open.</li>
+<li><b>Predicting drop times in real networks.</b> Alternating Gradient Flows predicts the timing of loss drops in two-layer networks. Extending such a framework to deeper models and to attention is an open problem.</li>
 <li><b>Which plateaus are saddles?</b> A cheap diagnostic that tells saddle escape from slow valley descent in a large model would make this theory testable on real runs. The Hessian's most negative eigenvalue along the run is one candidate signal.</li>
 <li><b>Conservation laws at finite step size.</b> Step 5 showed the balance law drifting under gradient descent. How it drifts under large steps, momentum and Adam connects this part to parts 3 and 5.</li>
 <li><b>Curricula from dynamics.</b> If modes are learned in order of strength, reweighting the data changes the order. Whether that can be used on purpose is a practical question with a clean toy version.</li>
