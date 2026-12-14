@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 4. Raising the money"
+  url: /artifacts/frontier-lab-part-4-money/
+  series: frontier-lab
+  part: 4
+  thumb: /assets/img/artifacts/frontier-lab-part-4-money.webp
+  date: 2026-12-14
+  blurb: "The biggest checks in AI come from the companies that sell labs their chips and cloud capacity, and I wanted to work out whether that is as circular as it sounds. This page covers valuations and rounds, what the FTC found inside the cloud partnerships, a toy model of a supplier funding its own customer, and a loan calculator that shows why lenders finance contracts and not GPUs. (Part 4 of 10)"
+
 - title: "Starting a frontier lab, part 3. Day zero and control"
   url: /artifacts/frontier-lab-part-3-control/
   series: frontier-lab
