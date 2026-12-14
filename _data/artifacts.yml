@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 9. Law, security and policy"
+  url: /artifacts/frontier-lab-part-9-law/
+  series: frontier-lab
+  part: 9
+  thumb: /assets/img/artifacts/frontier-lab-part-9-law.webp
+  date: 2026-12-14
+  blurb: "I wanted to know why a company that writes software ends up with a billion-dollar legal bill and a court fight with its own government. This page maps the four exposures a lab carries that most software companies do not. They are copyright claims counted per work, theft of weights and copying through the API, safety laws triggered by training compute, and governments that control chips and contracts. Three calculators cover statutory damages, the odds of keeping weights secret, and whether a training run crosses a legal threshold. (Part 9 of 10)"
+
 - title: "Starting a frontier lab, part 8. Revenue and distribution"
   url: /artifacts/frontier-lab-part-8-revenue/
   series: frontier-lab
