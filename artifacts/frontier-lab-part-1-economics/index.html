@@ -96,20 +96,20 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 
 <p class="kick">Starting a frontier lab from scratch · the business side · part 1 of 10</p>
 <h1>The economics of a lab, read from the filings</h1>
-<p class="lede">Papers tell you how to train a model. They do not tell you what it costs to run the company that trains it, or where the money goes. In October 2026 Anthropic filed to go public. Its prospectus, the document a company must publish before selling shares, is the first look inside a frontier lab that comes with audited annual accounts.</p>
-<p>The puzzle this page answers is simple to state. A lab reports a gross margin near 85%, an operating loss near zero, and a net loss of $80 billion, all for the same six months (each term is defined below). All three trace back to the same filing, and none of them is a mistake.</p>
-<p>To start a lab you need to know which one describes the business you would be running, and that takes about an hour of accounting, taught here from scratch.</p>
+<p class="lede">Papers tell you how to train a model, but not what it costs to run the company that trains it or where the money goes. In October 2026 Anthropic filed to go public, and its prospectus, the document a company must publish before selling shares, is the first look inside a frontier lab that comes with audited annual accounts.</p>
+<p>For the same six months the filing gives a gross margin near 85%, an operating loss near zero, and a net loss of $80 billion (each term is defined below). All three trace back to the same document, and none of them is a mistake.</p>
+<p>If you want to start a lab you need to know which of those numbers describes the business you would be running, and working that out takes about an hour of accounting, which I teach here from scratch.</p>
 
 <div class="box">
 <dl>
 <dt>Main source</dt><dd>Anthropic, PBC. Form S-1 registration statement, filed with the US Securities and Exchange Commission on 26 October 2026. An S-1 is the document a company must publish before selling shares to the public. <a href="https://www.sec.gov/Archives/edgar/data/2130357/000162828026067168/anthropicpbc-sx1.htm">Prospectus on sec.gov</a> · <a href="https://www.anthropic.com/news/s1-sec">company announcement</a></dd>
 <dt>Other sources</dt><dd>Secondary analyses of the filing's notes (<a href="https://sec-api.io/insights/anthropic-ant-s-1-ipo-sec-filing-analysis">sec-api.io</a>, <a href="https://finance.yahoo.com/technology/ai/articles/anthropics-gross-margin-rocketed-85-110500052.html">Yahoo Finance</a>, <a href="https://wolf.financial/blog/anthropic-gross-margin">Wolf Financial</a>), and press reports of OpenAI's 2025 accounts (<a href="https://qz.com/openai-leaked-financials-losses-revenue-ipo-061626">Quartz</a>).</dd>
-<dt>What kind of page</dt><dd>Not a paper explainer. There are no authors' claims to test here. The job is to read financial statements correctly and to say which numbers are audited (checked by an outside accounting firm), which are reported by the press, and which are my own arithmetic.</dd>
-<dt>Main claim</dt><dd>A frontier lab is a business with very high margins on each unit it serves and very large fixed bills that it must sign for long before the revenue exists. Most of the risk is in the gap between the two.</dd>
+<dt>What kind of page</dt><dd>There is no paper behind this page, so there are no authors' claims to test. The work is reading financial statements correctly and saying which numbers are audited (checked by an outside accounting firm), which come from the press, and which are my own arithmetic.</dd>
+<dt>Main claim</dt><dd>A frontier lab earns very high margins on each unit it serves, but it has to sign very large fixed bills long before the revenue that pays them exists, and most of the risk sits in the gap between the two.</dd>
 </dl>
 </div>
 
-<div class="series"><b>This is part 1 of a ten-part series</b> on the company side of starting a lab. The technical side of training is out of scope. Every figure on this page carries one of three labels. <span class="real">filing</span> means I read it in the S-1 itself. <span class="sec2">reported</span> means it comes from the filing's notes or from another company's accounts as described by a secondary source, and I did not read the original page. <span class="toy">toy</span> means a small model of mine that runs in your browser.</div>
+<div class="series"><b>This is part 1 of a ten-part series</b> on the company side of starting a lab, and it leaves the technical side of training out. Every figure on this page carries one of three labels. <span class="real">filing</span> means I read it in the S-1 itself. <span class="sec2">reported</span> means it comes from the filing's notes or from another company's accounts as described by a secondary source, and I did not read the original page. <span class="toy">toy</span> means a small model of mine that runs in your browser.</div>
 
 <h3>Roadmap</h3>
 <ol class="road">
@@ -138,20 +138,20 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 </table></div></details>
 
 <h2 id="sec1">1. An income statement in one picture</h2>
-<p>Start from something familiar. A training run has a budget and a bill. A company has the same two things for every quarter and every year, and the document that lists them is the <b>income statement</b>. The top line is <b class="c-rev">revenue</b>, the money customers paid for what was delivered in that period. Below it are <b>operating expenses</b>, the costs of running the business in that period.</p>
-<p>Revenue minus operating expenses is <b>operating income</b>. When it is negative it is called an <b>operating loss</b>. This is the number that says whether the day-to-day business pays for itself.</p>
-<p>A tiny example with the filing's own numbers. In 2023 Anthropic had revenue of $41 million and operating expenses of $592 million. So the operating loss was 41 minus 592, which is 551 million dollars. The company spent about fourteen dollars for every dollar it earned.</p>
-<p>Anthropic lists its expenses <b>by nature</b>, which means by what the money bought. There are five lines.</p>
+<p>A training run has a budget and a bill, and a company has the same two things for every quarter and every year. The document that lists them is the <b>income statement</b>. Its top line is <b class="c-rev">revenue</b>, the money customers paid for what was delivered in that period, and below it sit the <b>operating expenses</b>, what it cost to run the business over the same stretch.</p>
+<p>Revenue minus operating expenses is <b>operating income</b>, or an <b>operating loss</b> when it comes out negative, and it tells you whether the day-to-day business pays for itself.</p>
+<p>Take the filing's own numbers for 2023, when Anthropic had revenue of $41 million and operating expenses of $592 million. The operating loss was 41 minus 592, or 551 million dollars, so the company spent about fourteen dollars for every dollar it earned.</p>
+<p>Anthropic lists its expenses <b>by nature</b>, meaning by what the money bought, in five lines.</p>
 <ul>
-<li><b class="c-cmp">Compute and infrastructure.</b> Rented chips and data center capacity, for training, research and serving customers together.</li>
-<li><b class="c-ppl">Personnel.</b> Salaries and stock given to employees.</li>
-<li><b class="c-sal">Sales, marketing, and partnerships.</b> Advertising, plus fees paid to the cloud companies that resell Claude.</li>
+<li><b class="c-cmp">Compute and infrastructure.</b> Rented chips and data center capacity, used for training, research and serving customers alike.</li>
+<li><b class="c-ppl">Personnel.</b> Salaries, plus stock given to employees.</li>
+<li><b class="c-sal">Sales, marketing, and partnerships.</b> Advertising, and the fees paid to the cloud companies that resell Claude.</li>
 <li><b class="c-oth">Other operating and administrative.</b> Everything else, such as offices and legal fees.</li>
 <li><b style="color:var(--leg)">Bartz settlement.</b> A one-time $1.5 billion copyright settlement with book authors, booked in 2025.</li>
 </ul>
 
 <div class="fig">
-<p class="try"><span class="real">filing</span><b>Try</b> stepping through the periods. Watch the green revenue bar catch up with the stacked expense bar. H1 means the six months ending 30 June.</p>
+<p class="try"><span class="real">filing</span><b>Try</b> stepping through the periods and watch the green revenue bar catch up with the stacked expense bar. H1 means the six months ending 30 June.</p>
 <div class="ctl" id="perBtns"></div>
 <canvas id="incCv" height="300"></canvas>
 <div class="legend"><span><i style="background:var(--rev)"></i>revenue</span><span><i style="background:var(--cmp)"></i>compute and infrastructure</span><span><i style="background:var(--ppl)"></i>personnel</span><span><i style="background:var(--sal)"></i>sales, marketing, partnerships</span><span><i style="background:var(--oth)"></i>other</span><span><i style="background:var(--leg)"></i>Bartz settlement</span></div>
@@ -170,24 +170,24 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <tr><td><b>Total operating expenses</b></td><td class="n">592</td><td class="n">3,366</td><td class="n">12,645</td><td class="n">3,298</td><td class="n">16,979</td></tr>
 <tr><td><b>Operating loss</b></td><td class="n">(551)</td><td class="n">(2,980)</td><td class="n">(8,060)</td><td class="n">(2,135)</td><td class="n">(693)</td></tr>
 </table></div>
-<p class="small">Accountants write negative numbers in brackets. Formally, with \(R\) for revenue and \(E\) for total operating expenses, operating income is \(R - E\).</p>
-<div class="take">In the first half of 2026 the company took in $16.3 billion, spent $17.0 billion on operations, and so lost about $0.7 billion on the day-to-day business.</div>
+<p class="small">Accountants write negative numbers in brackets. With \(R\) for revenue and \(E\) for total operating expenses, operating income is \(R - E\).</p>
+<div class="take">The fourteen-to-one gap of 2023 had closed to a $0.7 billion loss by the first half of 2026, when $16.3 billion of revenue met $17.0 billion of operating costs.</div>
 
 <h2 id="sec2">2. The same costs, cut a second way</h2>
-<p>Listing costs by what was bought hides a question you will care about a lot. Of the $8.9 billion of compute, how much served paying customers and how much trained the next model? The by-nature table cannot say.</p>
-<p>The older and more common layout lists costs <b>by function</b>, which means by what the money was for. It has four standard lines.</p>
+<p>Listing costs by what was bought hides something you will care about a lot, which is how much of the $8.9 billion of compute served paying customers and how much went into training the next model. The by-nature table has no way to tell you.</p>
+<p>The older and more common layout lists costs <b>by function</b>, meaning by what the money was for, and it uses four standard lines.</p>
 <ul>
-<li><b>Cost of revenue.</b> What it cost to deliver the product that customers paid for. For a lab this is mostly inference compute, the chips that answer customer requests.</li>
-<li><b>Research and development (R&amp;D).</b> Building future products. For a lab this holds training compute, research compute, and researchers' pay.</li>
-<li><b>Sales and marketing (S&amp;M).</b> Getting customers. Here it also holds fees paid to cloud resellers and the compute behind free usage.</li>
+<li><b>Cost of revenue.</b> What it cost to deliver the product customers paid for, which for a lab is mostly inference compute, the chips that answer customer requests.</li>
+<li><b>Research and development (R&amp;D).</b> Building future products. In a lab that means training compute, research compute and researchers' pay.</li>
+<li><b>Sales and marketing (S&amp;M).</b> Winning customers. Here it also holds the fees paid to cloud resellers and the compute behind free usage.</li>
 <li><b>General and administrative (G&amp;A).</b> Running the company itself.</li>
 </ul>
-<p>A tiny example. Suppose you rent 100 GPUs for a month at $1,000 each. By nature this is one line, compute, $100,000. By function, if 20 GPUs served customers and 80 trained a model, it becomes $20,000 of cost of revenue and $80,000 of R&amp;D. The total is unchanged. Only the labels moved.</p>
-<p>The S-1's main statements use the by-nature layout. The by-function split appears in a note to the accounts, one of the explanatory pages that follow the main tables. Some of the secondary figures come from later amended versions of the filing. That note is where every "gross margin" figure in the press comes from.</p>
-<p>I could not read the note itself, because the public copy I can access cuts off before it. The numbers below are from secondary analyses. They do add up to the audited totals in every period to within rounding, which is some comfort.</p>
+<p>Say you rent 100 GPUs for a month at $1,000 each. By nature that is a single line, $100,000 of compute. By function, if 20 of the GPUs served customers and 80 trained a model, the same bill becomes $20,000 of cost of revenue and $80,000 of R&amp;D, with the total unchanged.</p>
+<p>The S-1's main statements use the by-nature layout, and the by-function split appears in a note to the accounts, one of the explanatory pages that follow the main tables. Some of the secondary figures come from later amended versions of the filing. Every "gross margin" figure you see in the press comes from that note.</p>
+<p>I could not read the note myself, because the public copy I can access cuts off before it, so the numbers below come from secondary analyses. They do add up to the audited totals in every period to within rounding, which is some comfort.</p>
 
 <div class="fig">
-<p class="try"><span class="real">filing</span><span class="sec2">reported</span><b>Try</b> switching the layout and the period. The bar's total height never changes. Notice how small the serving slice is in the by-function view.</p>
+<p class="try"><span class="real">filing</span><span class="sec2">reported</span><b>Try</b> switching the layout and the period. The bar's total height never changes, and in the by-function view the serving slice turns out to be small.</p>
 <div class="ctl"><button id="layN" class="on">By nature</button><button id="layF">By function</button><span style="flex:1"></span><span id="layPer"></span></div>
 <canvas id="layCv" height="150"></canvas>
 <div class="read" id="layRead"></div>
@@ -204,24 +204,24 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <tr><td><b>Sum</b></td><td class="n">3.37</td><td class="n">12.64</td><td class="n">3.30</td><td class="n">16.98</td></tr>
 <tr><td>Filing total from step 1</td><td class="n">3.37</td><td class="n">12.65</td><td class="n">3.30</td><td class="n">16.98</td></tr>
 </table></div>
-<div class="take">The same $17.0 billion can be read as "mostly compute" or as "mostly R&amp;D", and both readings are correct because they answer different questions.</div>
+<div class="take">In H1 2026 serving customers cost only $2.38 billion of the $17.0 billion total, while R&amp;D took $9.74 billion, a split the by-nature table hides inside one compute line.</div>
 
 <h2 id="sec3">3. Gross margin, and where the line is drawn</h2>
-<p>Now the number everyone quotes. <b>Gross profit</b> is revenue minus cost of revenue. <b>Gross margin</b> is gross profit as a fraction of revenue. It answers one question. Out of each dollar a customer pays, how much is left after paying for the delivery of that dollar's worth of product?</p>
-<p>A tiny example. A sandwich shop sells a sandwich for $10. The bread and filling cost $4. The gross margin is 6 out of 10, or 60%. Rent and the owner's time are not in that number. They come later.</p>
-<p>For the lab, take the first half of 2026 and work it line by line.</p>
+<p>This is the number everyone quotes. <b>Gross profit</b> is revenue minus cost of revenue, and <b>gross margin</b> is gross profit as a fraction of revenue, so it tells you how much of each dollar a customer pays is left after paying to deliver that dollar's worth of product.</p>
+<p>If a sandwich shop sells a sandwich for $10 and the bread and filling cost $4, its gross margin is 6 out of 10, or 60%. Rent and the owner's time are not in that number and come later.</p>
+<p>For the lab, take the first half of 2026.</p>
 <div class="deriv">
-<div>\[\mathrm{GM}=\frac{R-C}{R}\]</div><div class="why">The definition. \(R\) is revenue and \(C\) is cost of revenue.</div>
+<div>\[\mathrm{GM}=\frac{R-C}{R}\]</div><div class="why">The definition, with \(R\) for revenue and \(C\) for cost of revenue.</div>
 <div>\[=\frac{16.29-2.38}{16.29}\]</div><div class="why">Put in H1 2026 revenue and cost of revenue, in billions of dollars.</div>
 <div>\[=\frac{13.91}{16.29}\approx 0.85\]</div><div class="why">Subtract, then divide. About 85 cents of each revenue dollar is left after serving costs.</div>
 </div>
-<p>The same sum for the first half of 2025 gives \((1.16-1.02)/1.16\approx 0.12\). So the margin went from 12% to 85% in one year. Anthropic does not print a gross margin anywhere in its main statements. This figure is computed by outsiders from the note.</p>
-<p>Why did it jump? Revenue grew 14 times while cost of revenue grew 2.3 times. Coverage of the filing gives one reason to be careful with that jump.</p>
+<p>The same sum for the first half of 2025 gives \((1.16-1.02)/1.16\approx 0.12\), so the margin went from 12% to 85% in one year. Anthropic does not print a gross margin anywhere in its main statements, and this figure is computed by outsiders from the note.</p>
+<p>It jumped because revenue grew 14 times while cost of revenue grew 2.3 times, and coverage of the filing gives one reason to be careful with that.</p>
 <p>Capacity is contracted well ahead of use, reportedly 12 to 18 months, so the serving bill in early 2026 reflects orders placed when the business was far smaller. I could not find that range in the part of the filing I could read.</p>
-<p>The important thing for you is the line itself. Gross margin depends completely on which costs are filed under cost of revenue. Three large items sit outside it.</p>
+<p>What matters for you is where the line sits, because gross margin depends entirely on which costs get filed under cost of revenue, and three large items sit outside it.</p>
 <ul>
-<li><b>Training and research compute</b> is in R&amp;D. A model has to be retrained or replaced to stay competitive, so this cost recurs.</li>
-<li><b>Fees to cloud resellers</b> are in S&amp;M. Those fees scale with sales, much like a cost of delivery does.</li>
+<li><b>Training and research compute</b> is in R&amp;D. A model has to be retrained or replaced to stay competitive, so this cost keeps coming back.</li>
+<li><b>Fees to cloud resellers</b> are in S&amp;M, even though they scale with sales much as a cost of delivery does.</li>
 <li><b>Compute for free users</b> is in S&amp;M as well.</li>
 </ul>
 
@@ -229,7 +229,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <div class="opts"><button data-a="0">Still about 85%</button><button data-a="1">About 62%</button><button data-a="2">About 40%</button></div><div class="fb"></div></div></div>
 
 <div class="fig">
-<p class="try"><span class="sec2">reported</span><b>Try</b> dragging each slider to move costs above the line. See how the margin falls from 85% toward 2% as more of S&amp;M and R&amp;D is treated as a cost of serving.</p>
+<p class="try"><span class="sec2">reported</span><b>Try</b> dragging each slider to move costs above the line. The margin falls from 85% toward 2% as more of S&amp;M and R&amp;D is treated as a cost of serving.</p>
 <div class="ctl"><label>Share of S&amp;M counted <input type="range" id="gmS" min="0" max="100" step="5" value="0"><span id="gmSv"></span></label></div>
 <div class="ctl"><label>Share of R&amp;D counted <input type="range" id="gmR" min="0" max="100" step="5" value="0"><span id="gmRv"></span></label></div>
 <div class="ctl"><button id="gmP0" class="on">H1 2026</button><button id="gmP1">H1 2025</button><button id="gmP2">2025</button><button id="gmReset">Reset</button></div>
@@ -237,77 +237,77 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <div class="read" id="gmRead"></div>
 <p class="src">Inputs are the by-function figures from step 2. The slider positions are a thought experiment, not anything the company reports.</p>
 </div>
-<p>Neither end of the slider is the truth. The 85% end tells you serving one more customer is very profitable. The 2% end tells you the whole operation barely broke even before admin costs. A founder needs both numbers, for different decisions.</p>
-<div class="take">Gross margin measures the cost of serving today's customers with today's model. It says nothing about the cost of having a model worth serving.</div>
+<p>Each end of the slider answers a real question. The 85% end says that serving one more customer is very profitable, and the 2% end says the whole operation barely broke even before admin costs. A founder needs both numbers, for different decisions.</p>
+<div class="take">The 85% figure leaves the training bill out entirely, and counting all of R&amp;D and S&amp;M as serving cost drags it down to about 2%.</div>
 
 <h2 id="sec4">4. Why the net loss is $80 billion</h2>
-<p>Step 1 ended with an operating loss of $0.7 billion for H1 2026. The bottom line of the same statement, the <b>net loss</b>, is $80.7 billion. Net loss is what remains after adding items that are not part of operations, such as interest and financing effects.</p>
-<p>Almost all of the gap is one line with a long name, "change in fair value of convertible notes, derivative liabilities, and SAFEs". It was $72.4 billion in those six months. To see what it is, you need one idea.</p>
-<p>A <b>convertible note</b> or a <b>SAFE</b> (simple agreement for future equity) is a way to take an investor's money now and give them shares later. Until the shares are handed over, the company owes the investor something, so accountants record a debt, called a liability. The size of that liability is the current value of the shares owed, which accountants call its fair value.</p>
-<p>A tiny example. An investor gives you $100 for a note that will turn into 10 shares. Your books show a $100 liability. A year later a new funding round prices your shares at $50 each. Those 10 shares are now worth $500, so the liability is restated to $500. The $400 increase is booked as a loss, even though no cash left the company and the reason is that the company became more valuable.</p>
+<p>Step 1 ended with an operating loss of $0.7 billion for H1 2026, but the bottom line of the same statement, the <b>net loss</b>, is $80.7 billion. Net loss is what remains after adding items that are not part of operations, such as interest and financing effects.</p>
+<p>Almost all of the gap is one line with a long name, "change in fair value of convertible notes, derivative liabilities, and SAFEs", which came to $72.4 billion in those six months. One idea is enough to explain it.</p>
+<p>A <b>convertible note</b> or a <b>SAFE</b> (simple agreement for future equity) lets a company take an investor's money now and give them shares later. Until the shares are handed over the company owes the investor something, so accountants record a debt, called a liability, and size it at the current value of the shares owed, which they call its fair value.</p>
+<p>Suppose an investor gives you $100 for a note that will turn into 10 shares, so your books show a $100 liability. A year later a new funding round prices your shares at $50 each. Those 10 shares are now worth $500 and the liability is restated to $500, so the $400 increase is booked as a loss, even though no cash left the company and the cause was the company becoming more valuable.</p>
 <div class="deriv">
 <div>\[-0.69\]</div><div class="why">Operating loss for H1 2026, in billions of dollars.</div>
 <div>\[-0.69+1.11=+0.42\]</div><div class="why">Add interest earned on the company's cash.</div>
 <div>\[0.42-72.39=-71.97\]</div><div class="why">Subtract the change in fair value of notes and SAFEs.</div>
 <div>\[-71.97-8.76=-80.73\]</div><div class="why">Subtract "other expense, net". I could not read the note that explains this line.</div>
-<div>\[-80.73-0.02=-80.75\]</div><div class="why">Subtract income taxes. This is the net loss.</div>
+<div>\[-80.73-0.02=-80.75\]</div><div class="why">Subtract income taxes, which leaves the net loss.</div>
 </div>
-<p>So the headline loss is mostly an accounting echo of a rising valuation. Instruments like these normally convert into ordinary shares at a public offering, and after that the line goes away.</p>
-<p>Cash tells the same story. Operating activities reportedly brought in $3.9 billion of cash over these six months. Costs that use no cash helped, such as stock pay, which is pay given to employees in shares.</p>
-<p>The company also reports an <b>adjusted operating income</b> of plus $1.6 billion for the same period. "Adjusted" means management has removed some costs it considers unrepresentative. The gap of $2.3 billion from the operating loss is close to the reported stock-based compensation (the formal name for stock pay) of $2.2 billion, so that is very likely the main item removed. I could not read the reconciliation table, so treat that as my inference.</p>
-<p>Stock pay uses no cash, but existing owners are diluted, which means each share becomes a smaller slice of the company. For a lab that competes for researchers with equity, it is a real cost. Part 6 of this series is about it.</p>
-<div class="take">Read the operating line to judge the business, the net line to see financing effects, and treat any "adjusted" figure as the company's preferred view.</div>
+<p>So the headline loss is mostly an accounting echo of a rising valuation. Instruments like these normally convert into ordinary shares at a public offering, after which the line goes away.</p>
+<p>The cash points the same way. Operating activities reportedly brought in $3.9 billion of cash over these six months, helped by costs that use no cash, such as stock pay, which is pay given to employees in shares.</p>
+<p>The company also reports an <b>adjusted operating income</b> of plus $1.6 billion for the same period, where "adjusted" means management has removed some costs it considers unrepresentative. The $2.3 billion gap between that and the operating loss is close to the reported stock-based compensation (the formal name for stock pay) of $2.2 billion, so stock pay is very likely the main item removed. I could not read the reconciliation table, so treat that as my inference.</p>
+<p>Stock pay uses no cash, but it dilutes existing owners, meaning each share becomes a smaller slice of the company, and for a lab that competes for researchers with equity that is a real cost. Part 6 of this series is about it.</p>
+<div class="take">Here the net loss is more than a hundred times the operating loss and nearly all of the difference is a paper revaluation, so judge the business on the operating line and treat any "adjusted" figure as the company's preferred view.</div>
 
 <h2 id="sec5">5. Compute as a share of revenue</h2>
-<p>If you remember one ratio from this page, make it this one. Divide the <b class="c-cmp">compute and infrastructure</b> line by <b class="c-rev">revenue</b>. It says how many dollars of chips the company rented for each dollar it earned, counting training, research and serving together. It does not depend on where anyone draws the cost of revenue line.</p>
-<p>A tiny example. In 2024 compute was $2,522 million and revenue was $386 million. The ratio is 2,522 divided by 386, about 6.5. The company spent $6.50 on compute for every dollar of sales.</p>
+<p>If you remember one ratio from this page, make it the <b class="c-cmp">compute and infrastructure</b> line divided by <b class="c-rev">revenue</b>. It tells you how many dollars of chips the company rented for each dollar it earned, with training, research and serving counted together, so it does not depend on where anyone draws the cost of revenue line.</p>
+<p>In 2024 compute was $2,522 million and revenue was $386 million, a ratio of 2,522 divided by 386, about 6.5. The company spent $6.50 on compute for every dollar of sales.</p>
 
 <div><div class="pred" id="p2"><div class="q">Pause and predict. Between H1 2025 and H1 2026 revenue grew 14 times. By how much did compute spending grow?</div>
 <div class="opts"><button data-a="0">About 14 times</button><button data-a="1">About 4 times</button><button data-a="2">About 1.5 times</button></div><div class="fb"></div></div></div>
 
 <div class="fig">
-<p class="try"><span class="real">filing</span><b>Look for</b> the point where the orange line crosses 100%. Below that line, revenue alone would cover the compute bill. The vertical axis is logarithmic.</p>
+<p class="try"><span class="real">filing</span><b>Look for</b> the point where the orange line crosses 100%, below which revenue alone would cover the compute bill. The vertical axis is logarithmic.</p>
 <canvas id="shCv" height="280"></canvas>
 <div class="read" id="shRead"></div>
 <p class="src">My arithmetic from the S-1 statements of operations. Full years 2023 to 2025, then the six months to June 2026.</p>
 </div>
-<p>The ratio fell from about 1,060% in 2023 to 55% in the first half of 2026. This pattern has a name, <b>operating leverage</b>. A cost that does not rise in step with sales shrinks as a share of sales when sales grow fast. Training a model costs the same whether ten customers use it or ten million.</p>
-<p>Operating leverage cuts both ways, and this is the part founders tend to miss. The compute bill was signed in advance and does not shrink if sales stall. If revenue had grown 3 times in that year and not 14, the same $8.9 billion of compute would have been about 256% of revenue. With every other cost unchanged, the operating loss would have been near $13 billion.</p>
-<div class="take">The lab got close to break-even because revenue outgrew a compute bill that was committed in advance, which also means slower growth would have produced a very large loss.</div>
+<p>The ratio fell from about 1,060% in 2023 to 55% in the first half of 2026. The pattern is called <b>operating leverage</b>. A cost that does not rise in step with sales shrinks as a share of sales when sales grow fast, and training a model costs the same whether ten customers use it or ten million.</p>
+<p>Founders tend to miss that operating leverage works in reverse too. The compute bill was signed in advance and does not shrink if sales stall, so if revenue had grown 3 times in that year instead of 14, the same $8.9 billion of compute would have been about 256% of revenue, and with every other cost unchanged the operating loss would have been near $13 billion.</p>
+<div class="take">Had revenue grown threefold instead of fourteenfold, the same pre-committed compute bill would have turned a near break-even half year into a loss of about $13 billion.</div>
 
 <h2 id="sec6">6. Commitments, the bills signed in advance</h2>
-<p>An income statement only shows costs already incurred. A separate part of the filing lists <b>commitments</b>, which are contracts that oblige the company to pay in future periods. For a lab these are almost all for compute.</p>
-<p>Two terms need defining. A <b>take-or-pay</b> contract means you pay for the capacity whether or not you use it. A <b>minimum commitment</b> is the floor you owe under such a contract. Words like "at least" in the table below mark these floors. "Up to" marks a ceiling, where the company may be able to take less.</p>
-<p>A tiny example. You reserve 1,000 GPUs for three years at $2 per GPU-hour, take-or-pay. A year has 8,760 hours. You owe 1,000 times 8,760 times 3 times 2, which is about $52.6 million, on the day you sign. If your product flops in month four you still owe the rest.</p>
+<p>An income statement shows only costs already incurred. Contracts that oblige the company to pay in future periods, called <b>commitments</b>, are listed in a separate part of the filing, and for a lab they are almost all for compute.</p>
+<p>A <b>take-or-pay</b> contract means you pay for the capacity whether or not you use it, and a <b>minimum commitment</b> is the floor you owe under such a contract. In the table below, words like "at least" mark these floors, while "up to" marks a ceiling, where the company may be able to take less.</p>
+<p>Say you reserve 1,000 GPUs for three years at $2 per GPU-hour, take-or-pay. A year has 8,760 hours, so on the day you sign you owe 1,000 times 8,760 times 3 times 2, about $52.6 million, and if the product flops in month four you still owe the rest.</p>
 
 <div class="fig">
-<p class="try"><span class="sec2">reported</span><b>Look for</b> the scale. The dashed line marks the cash the company held on 30 June 2026. Several single contracts are of the same size as all of it. Lighter bars are ceilings, darker bars are floors or fixed amounts.</p>
+<p class="try"><span class="sec2">reported</span><b>Look for</b> the scale. The dashed line marks the cash the company held on 30 June 2026, and several single contracts are about as large as all of it. Lighter bars are ceilings and darker bars are floors or fixed amounts.</p>
 <canvas id="cmCv" height="300"></canvas>
 <p class="src">Amounts per counterparty (the company on the other side of each contract) as reported from the S-1 by sec-api.io and by Deepak Gupta's notes with page references (pp. 171 to 172). These overlap in part and should not be summed. Cash and short-term investments of $131.7 billion as reported from the balance sheet, the statement of what the company owns and owes on one date.</p>
 </div>
-<p>Some reported terms are worth knowing. The Google commitment of at least $114.5 billion runs from April 2026 to July 2033 and is payable even if usage falls short. The Amazon floor of $110.0 billion runs to April 2036. The SpaceXAI contract of up to $120.5 billion can reportedly be cancelled on 90 days' notice after early 2027, which makes it a very different kind of promise.</p>
-<p>Put the Google floor next to the income statement. It covers about 7.25 years, so it averages about $15.8 billion a year. All compute spending in H1 2026 ran at about $17.9 billion a year. One contract's minimum is close to the entire current compute bill.</p>
-<p>I do not give a single total. Outside sources add these up differently and arrive anywhere from about $245 billion to more than $600 billion, and the summary section of the filing copy I could read leaves the total blank. The filing splits the amount into a part due before the end of 2030 and a remainder due mostly between 2031 and 2045.</p>
-<p>Now set this against how revenue arrives. The filing describes most revenue as consumption, "metered in tokens". A customer who stops calling the API stops paying that day. So the costs are fixed for years and the revenue can leave in a month.</p>
-<p>One more fact changes how you should read the counterparties. In H1 2026, a reported 48% of revenue was billed through the cloud companies' marketplaces, up from 32% in 2024. The same firms are suppliers of compute, resellers of the product, investors in the company, and builders of rival models. Part 8 of this series is about that dependence.</p>
-<div class="take">A lab's largest obligations never appear in its income statement until the bills come due, so you have to read the commitments note to see the real size of the bet.</div>
+<p>A few of the reported terms are worth knowing. The Google commitment of at least $114.5 billion runs from April 2026 to July 2033 and is payable even if usage falls short, and the Amazon floor of $110.0 billion runs to April 2036. The SpaceXAI contract of up to $120.5 billion can reportedly be cancelled on 90 days' notice after early 2027, which makes it a very different kind of promise.</p>
+<p>Put the Google floor next to the income statement. Spread over its roughly 7.25 years it averages about $15.8 billion a year, while all compute spending in H1 2026 ran at about $17.9 billion a year, so one contract's minimum comes close to the entire current compute bill.</p>
+<p>I do not give a single total, because outside sources add these up differently and land anywhere from about $245 billion to more than $600 billion, and the summary section of the filing copy I could read leaves the total blank. The filing does split the amount into a part due before the end of 2030 and a remainder due mostly between 2031 and 2045.</p>
+<p>Revenue arrives in a very different way. The filing describes most of it as consumption, "metered in tokens", and a customer who stops calling the API stops paying that day, so the costs are fixed for years while the revenue can leave within a month.</p>
+<p>The counterparties deserve a second look too. In H1 2026 a reported 48% of revenue was billed through the cloud companies' marketplaces, up from 32% in 2024, and the same firms supply the compute, resell the product, invest in the company and build rival models. Part 8 of this series is about that dependence.</p>
+<div class="take">The Google floor alone averages close to what the company now spends each year on all of its compute, and none of it shows up in the income statement until the bills arrive.</div>
 
 <h2 id="sec7">7. How much capacity to order when demand is uncertain</h2>
-<p>Steps 5 and 6 leave a practical question. You must order capacity today for a period more than a year away, and you do not know what demand will be. Order too little and you turn customers away. Order too much and you pay for idle chips. How much should you order?</p>
-<p>Operations research has a classic model for this, the <b>newsvendor problem</b>. A newspaper seller must buy papers in the morning before knowing how many people will want one. Unsold papers are worthless by evening. The lab's version swaps papers for GPU-hours, which also cannot be stored.</p>
-<p>Set it up with four symbols. Demand \(D\) is random. You commit to capacity \(Q\). Each unit of capacity that serves a customer earns revenue \(p\). Each unit of capacity costs \(c\), used or not.</p>
-<p>A tiny example. Demand will be 50 or 150 units with equal chance. Price is \(p=1\) and cost is \(c=0.15\), which is the 85% margin of step 3.</p>
+<p>Steps 5 and 6 leave a practical question. You have to order capacity today for a period more than a year away without knowing what demand will be. Order too little and you turn customers away, order too much and you pay for idle chips, so how much should you order?</p>
+<p>Operations research has a classic model for this called the <b>newsvendor problem</b>. A newspaper seller buys papers in the morning before knowing how many people will want one, and whatever is unsold is worthless by evening. The lab's version swaps papers for GPU-hours, which can't be stored either.</p>
+<p>The model needs four symbols. Demand \(D\) is random, you commit to capacity \(Q\), each unit of capacity that serves a customer earns revenue \(p\), and each unit of capacity costs \(c\), used or not.</p>
+<p>Suppose demand will be 50 or 150 units with equal chance, the price is \(p=1\) and the cost is \(c=0.15\), which is the 85% margin of step 3.</p>
 <ul>
 <li>Order 50. You always sell 50. Profit is \(50-0.15\times 50=42.5\).</li>
 <li>Order 150. You sell 50 or 150, so 100 on average. Profit is \(100-0.15\times 150=77.5\).</li>
 </ul>
-<p>Ordering for the high case wins easily. Now make capacity expensive, \(c=0.6\). Ordering 50 gives \(50-30=20\). Ordering 150 gives \(100-90=10\). Now the cautious order wins. The margin decides how bold you should be.</p>
+<p>Ordering for the high case wins easily. Make capacity expensive, though, with \(c=0.6\), and ordering 50 gives \(50-30=20\) while ordering 150 gives \(100-90=10\), so the cautious order wins even though only the margin changed.</p>
 
 <div><div class="pred" id="p3"><div class="q">Pause and predict. Serving margin is 85% and your demand forecast could easily be off by half in either direction. Where should you set capacity relative to your median forecast?</div>
 <div class="opts"><button data-a="0">Below the median, to be safe</button><button data-a="1">At the median</button><button data-a="2">Well above the median</button></div><div class="fb"></div></div></div>
 
 <div class="fig">
-<p class="try"><span class="toy">toy</span><b>Try</b> dragging the capacity slider and watch expected profit. Then lower the margin to 40% and see the best order drop below the median forecast.</p>
+<p class="try"><span class="toy">toy</span><b>Try</b> dragging the capacity slider while you watch expected profit, then lower the margin to 40% and the best order drops below the median forecast.</p>
 <div class="ctl"><label>Capacity ordered, as a multiple of median demand <input type="range" id="nvQ" min="0.3" max="4" step="0.02" value="1"><span id="nvQv"></span></label></div>
 <div class="ctl"><label>Serving margin <input type="range" id="nvM" min="5" max="95" step="5" value="85"><span id="nvMv"></span></label>
 <label>Forecast uncertainty <input type="range" id="nvS" min="0.1" max="1" step="0.05" value="0.5"><span id="nvSv"></span></label></div>
@@ -319,33 +319,33 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 </div>
 
 <h3>The formal statement, derived</h3>
-<p>Profit for a given demand is revenue on what you can serve, minus the bill for what you ordered.</p>
+<p>Profit for a given demand is the revenue on what you can serve, minus the bill for everything you ordered.</p>
 <div class="deriv">
-<div>\[\Pi(Q)=p\,\min(D,Q)-c\,Q\]</div><div class="why">You can serve at most \(Q\), and at most \(D\). You pay for all of \(Q\).</div>
+<div>\[\Pi(Q)=p\,\min(D,Q)-c\,Q\]</div><div class="why">You can serve at most \(Q\), and at most \(D\), but you pay for all of \(Q\).</div>
 <div>\[\mathbb{E}[\Pi(Q)]=p\,\mathbb{E}[\min(D,Q)]-c\,Q\]</div><div class="why">Take the average over demand. Only the first term is random.</div>
-<div>\[\frac{d}{dQ}\,\mathbb{E}[\min(D,Q)]=\Pr(D>Q)\]</div><div class="why">One extra unit of capacity gets used only when demand exceeds \(Q\). So it adds sales with exactly that probability.</div>
+<div>\[\frac{d}{dQ}\,\mathbb{E}[\min(D,Q)]=\Pr(D>Q)\]</div><div class="why">One extra unit of capacity gets used only when demand exceeds \(Q\), so it adds sales with exactly that probability.</div>
 <div>\[\frac{d}{dQ}\,\mathbb{E}[\Pi]=p\,(1-F(Q))-c\]</div><div class="why">Write \(\Pr(D>Q)\) as \(1-F(Q)\), and differentiate \(cQ\).</div>
-<div>\[p\,(1-F(Q^\ast))-c=0\]</div><div class="why">At the best order \(Q^\ast\) the slope is zero. The slope only falls as \(Q\) grows, so this is a maximum.</div>
+<div>\[p\,(1-F(Q^\ast))-c=0\]</div><div class="why">At the best order \(Q^\ast\) the slope is zero, and since the slope only falls as \(Q\) grows, this is a maximum.</div>
 <div>\[F(Q^\ast)=\frac{p-c}{p}\]</div><div class="why">Rearrange. The right side is the serving margin.</div>
 </div>
-<p>In words, order up to the level that demand will stay below with probability equal to your margin. With an 85% margin you should cover 85% of possible demand outcomes. At \(\sigma=0.5\) that is about 1.68 times the median forecast.</p>
-<p>This gives a clean reading of step 6. For the part of capacity that serves customers, signing very large commitments is what the simple model recommends when serving margins are high and demand is very uncertain. Running short is the costly mistake. The filing itself reportedly says the company has asked its cloud partners for more compute than they would provide.</p>
-<p>The toy leaves out four things, and each one pushes toward ordering less.</p>
+<p>Put into words, you order up to the level that demand will stay below with probability equal to your margin. With an 85% margin that means covering 85% of possible demand outcomes, which at \(\sigma=0.5\) is about 1.68 times the median forecast.</p>
+<p>That changes how step 6 looks. For the part of capacity that serves customers, signing very large commitments is what the simple model recommends when serving margins are high and demand is very uncertain, because running short is the costly mistake. The filing itself reportedly says the company has asked its cloud partners for more compute than they would provide.</p>
+<p>The toy leaves out four things, and each of them pushes toward ordering less.</p>
 <ul>
-<li><b>Ruin.</b> The model maximizes average profit. A company that cannot pay its bill in the bad case does not get to average over many tries.</li>
-<li><b>Multi-year terms.</b> Real contracts run for years, so one bad forecast is paid for many times.</li>
-<li><b>Training compute.</b> Much of the capacity trains models and earns nothing directly. Its payoff is a better product later, which the model has no term for.</li>
-<li><b>Falling prices.</b> Both chip prices and token prices move during the contract.</li>
+<li><b>Ruin.</b> The model maximizes average profit, but a company that cannot pay its bill in the bad case does not get to average over many tries.</li>
+<li><b>Multi-year terms.</b> Real contracts run for years, so one bad forecast gets paid for many times over.</li>
+<li><b>Training compute.</b> Much of the capacity trains models and earns nothing directly. It pays off as a better product later, and the model has no term for that.</li>
+<li><b>Falling prices.</b> Chip prices and token prices both move during the contract.</li>
 </ul>
-<div class="take">High serving margins make it rational to order far more capacity than you expect to need, and the limit on that logic is whether you can survive the case where demand does not show up.</div>
+<div class="take">At an 85% margin the math says to order about 1.7 times your median forecast, so what really caps a lab's commitments is whether it can survive the case where demand comes in low.</div>
 
 <h2 id="sec8">8. Scaling it down to a new lab</h2>
-<p>Everything so far described a company with $16 billion of half-year revenue. A new lab starts with a pile of investor cash, almost no revenue, and the same kind of bills. The number that matters then is <b>runway</b>, the number of months until the cash is gone. <b>Burn</b> is the net cash going out each month.</p>
-<p>A tiny example. Suppose you raise $2 billion, which is what Thinking Machines Lab was reported to have raised as a seed round, its first funding round, in 2025. If you spent at Anthropic's 2023 rate of $592 million a year with no revenue, the cash would last 2,000 divided by 592, about 3.4 years. At Anthropic's 2024 rate of $3,366 million a year it would last about 7 months.</p>
-<p>So the same seed is a comfortable multi-year budget or a two-quarter budget, depending on how fast costs climb. Anthropic's operating expenses grew 5.7 times from 2023 to 2024 and 3.8 times from 2024 to 2025. Its revenue grew 9.4 times and then 11.9 times.</p>
+<p>Everything so far describes a company with $16 billion of half-year revenue. A new lab starts with a pile of investor cash, almost no revenue and the same kind of bills, so the number that matters is <b>runway</b>, the months until the cash is gone. It depends on <b>burn</b>, the net cash going out each month.</p>
+<p>Suppose you raise $2 billion, which is what Thinking Machines Lab was reported to have raised as a seed round (its first funding round) in 2025. Spending at Anthropic's 2023 rate of $592 million a year with no revenue, the cash would last 2,000 divided by 592, about 3.4 years. At Anthropic's 2024 rate of $3,366 million a year it would last about 7 months.</p>
+<p>The same seed is a comfortable multi-year budget or a two-quarter budget depending on how fast costs climb. Anthropic's operating expenses grew 5.7 times from 2023 to 2024 and 3.8 times from 2024 to 2025, while its revenue grew 9.4 times and then 11.9 times.</p>
 
 <div class="fig">
-<p class="try"><span class="toy">toy</span><b>Try</b> the three presets. Then drag revenue growth from 9 times a year down to 3 and see that the runway does not move, while cost growth moves it a lot.</p>
+<p class="try"><span class="toy">toy</span><b>Try</b> the three presets. Then drag revenue growth from 9 times a year down to 3 and the runway stays put, while changing cost growth moves it a lot.</p>
 <div class="ctl"><label>Cash raised, $B <input type="range" id="rwC" min="0.5" max="10" step="0.5" value="2"><span id="rwCv_"></span></label>
 <label>Fixed costs now, $B a year <input type="range" id="rwE" min="0.1" max="4" step="0.1" value="0.6"><span id="rwEv"></span></label></div>
 <div class="ctl"><label>Cost growth, times a year <input type="range" id="rwEg" min="1" max="6" step="0.5" value="3"><span id="rwEgv"></span></label>
@@ -357,14 +357,14 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <div class="read" id="rwRead"></div>
 <p class="src">Toy model, monthly steps over five years. "Fixed costs" means everything except the cost of serving customers. The defaults borrow the rough shape of Anthropic's 2023 figures. They are not a forecast for any company.</p>
 </div>
-<p>The rule the toy applies each month is short. With \(K_t\) for cash, \(R_t\) for annualized revenue and \(E_t\) for annualized fixed costs in month \(t\),</p>
+<p>Each month the toy applies one short rule. With \(K_t\) for cash, \(R_t\) for annualized revenue and \(E_t\) for annualized fixed costs in month \(t\),</p>
 \[K_{t+1}=K_t+\frac{\mathrm{GM}\cdot R_t-E_t}{12}.\]
-<p>Revenue only helps through its margin, and costs grow whether or not revenue does. With the default settings the cash lasts 18 months. Doubling the seed to $4 billion adds only 8 months, because costs are tripling each year. Cutting revenue growth from 9 times to 3 times changes nothing, because early revenue is too small to matter.</p>
-<p>What moves the runway is the growth rate of costs. Revenue starts to matter only once its margin is large next to the fixed costs, which took Anthropic until 2026. Until then a lab lives on what it raises. Part 4 of this series is about how.</p>
-<div class="take">For a new lab the seed round buys time measured in months, and the growth rate of costs sets how many.</div>
+<p>Revenue helps only through its margin, and costs grow whether or not revenue does. With the default settings the cash lasts 18 months, and doubling the seed to $4 billion adds only 8 more because costs are tripling each year. Cutting revenue growth from 9 times to 3 changes nothing, since early revenue is too small to matter.</p>
+<p>Revenue starts to matter only once its margin is large next to the fixed costs, which took Anthropic until 2026. Before that point the growth rate of costs sets the runway and a lab lives on what it raises, which is the subject of part 4.</p>
+<div class="take">In the toy, doubling a $2 billion seed buys only 8 extra months, because costs that triple every year eat through any fixed pile of cash quickly.</div>
 
 <h2 id="sec9">9. A second lab, and how far to trust all this</h2>
-<p>One company is one data point. The only other lab with numbers of similar quality is OpenAI, and there the source is weaker. Its 2025 accounts were not published. They were obtained by a writer, and the Financial Times reported verifying them.</p>
+<p>One company is one data point. The only other lab with numbers of similar quality is OpenAI, and the source there is weaker, because its 2025 accounts were not published. A writer obtained them, and the Financial Times reported verifying them.</p>
 <div class="scroll"><table>
 <tr><th>2025, $ billions</th><th class="n">Anthropic <span class="real">filing</span></th><th class="n">OpenAI <span class="sec2">reported</span></th></tr>
 <tr><td>Revenue</td><td class="n">4.6</td><td class="n">13</td></tr>
@@ -374,36 +374,36 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <tr><td>Stock pay as a share of revenue</td><td class="n">about 26%</td><td class="n">about 46%</td></tr>
 </table></div>
 <p class="small">OpenAI figures from Quartz, citing the leaked accounts, and from Fortune, citing the Wall Street Journal, for stock pay. "Total spending" for OpenAI is the press figure and may not match Anthropic's operating expense definition. Anthropic's stock pay figure of $1.17 billion is reported from the filing's notes.</p>
-<p>Two things line up. Both labs spent between two and a half and three dollars for each dollar of revenue in 2025. Both report net losses far larger than their operating shortfall, which suggests the same kind of financing effects as in step 4. I have not seen OpenAI's statements, so that second point is a guess.</p>
-<p>How much should this page change your beliefs? The income statement lines in steps 1, 4 and 5 are ones I read in the filing itself. Its full-year figures are audited. Half-year figures in a prospectus are normally reviewed by the auditor but not audited. The cash flow, stock pay and adjusted-figure details in step 4 are second-hand. The by-function numbers in steps 2 and 3 are second-hand, though they reconcile. The commitment figures in step 6 are second-hand and partly inconsistent across sources. The two toys in steps 7 and 8 are teaching models with made-up demand.</p>
+<p>Two things line up. Both labs spent between two and a half and three dollars for each dollar of revenue in 2025, and both report net losses far larger than their operating shortfall, which suggests the same kind of financing effects as in step 4. I have not seen OpenAI's statements, so that second point is a guess.</p>
+<p>How much weight each number can bear depends on where it came from. I read the income statement lines in steps 1, 4 and 5 in the filing itself, and its full-year figures are audited, although half-year figures in a prospectus are normally only reviewed by the auditor. The cash flow, stock pay and adjusted-figure details in step 4 are second-hand, and so are the by-function numbers in steps 2 and 3, though those reconcile with the audited totals. The commitment figures in step 6 are second-hand and partly inconsistent across sources, and the two toys in steps 7 and 8 are teaching models with made-up demand.</p>
 
 <h2 id="sum">Summary of the chain</h2>
 <ol>
-<li>An income statement sets revenue against operating expenses. Anthropic's operating loss shrank from $2.1 billion in H1 2025 to $0.7 billion in H1 2026.</li>
-<li>The same expenses can be listed by nature or by function. Only the by-function view separates serving from research.</li>
-<li>Gross margin, about 85%, counts serving costs only. Training compute and reseller fees sit below the line.</li>
+<li>An income statement sets revenue against operating expenses, and Anthropic's operating loss shrank from $2.1 billion in H1 2025 to $0.7 billion in H1 2026.</li>
+<li>The same expenses can be listed by nature or by function, and only the by-function view separates serving from research.</li>
+<li>The gross margin of about 85% counts serving costs only, with training compute and reseller fees below the line.</li>
 <li>The $80.7 billion net loss is mostly a non-cash restatement of what is owed to note holders as the valuation rose.</li>
 <li>Compute fell from about 1,060% of revenue to 55% because revenue outgrew a bill that was committed in advance.</li>
-<li>The bills still to come, the commitments, are far larger than anything in the income statement, and they are fixed while revenue is pay-as-you-go.</li>
-<li>The newsvendor model says high margins justify ordering well above forecast. It ignores the risk of ruin.</li>
-<li>For a new lab the same logic appears as runway, and cost growth dominates the starting cash.</li>
+<li>The commitments, the bills still to come, are far larger than anything in the income statement, and they are fixed while revenue is pay-as-you-go.</li>
+<li>The newsvendor model says high margins justify ordering well above forecast, but it ignores the risk of ruin.</li>
+<li>For a new lab the same logic shows up as runway, where cost growth matters more than the starting cash.</li>
 </ol>
 
 <h2 id="crit">A critical read</h2>
 <ul>
-<li><b>One company, one unusual year.</b> A 14-fold revenue jump flatters every ratio on this page. Nothing here shows the ratios in a year of ordinary growth.</li>
-<li><b>The cost of revenue line is a judgment.</b> Splitting shared compute between serving and research needs an allocation rule. The filing reportedly does not publish how shared compute is divided between serving and research, so outsiders cannot check it.</li>
-<li><b>Lagged costs.</b> If capacity really is contracted a year or more ahead, the 85% margin pairs today's revenue with yesterday's smaller orders. Margins may fall as larger blocks of contracted capacity start billing. The filing reportedly warns of this.</li>
-<li><b>I read the filing in part.</b> The public copy available to me ends inside the risk factors. The notes, the detailed commitments table, and the non-GAAP reconciliation (the table that links "adjusted" figures back to figures under GAAP, the standard US accounting rules) came from secondary sources.</li>
-<li><b>Survivorship.</b> Only labs that got this far file an S-1. The economics of labs that failed are the subject of part 10, and they look different.</li>
-<li><b>The toys are stylized.</b> The newsvendor toy has one period and a known demand distribution. Real planning has neither.</li>
+<li><b>One company, one unusual year.</b> A 14-fold revenue jump flatters every ratio on this page, and nothing here shows how the ratios look in a year of ordinary growth.</li>
+<li><b>The cost of revenue line is a judgment.</b> Splitting shared compute between serving and research needs an allocation rule. The filing reportedly does not publish how it divides shared compute between the two, so outsiders cannot check it.</li>
+<li><b>Lagged costs.</b> If capacity really is contracted a year or more ahead, the 85% margin pairs today's revenue with yesterday's smaller orders, and margins may fall as larger blocks of contracted capacity start billing. The filing reportedly warns of this.</li>
+<li><b>I read the filing in part.</b> The public copy available to me ends inside the risk factors, so the notes, the detailed commitments table and the non-GAAP reconciliation (the table that links "adjusted" figures back to figures under GAAP, the standard US accounting rules) came from secondary sources.</li>
+<li><b>Survivorship.</b> Only labs that got this far file an S-1. Labs that failed look different, and their economics are the subject of part 10.</li>
+<li><b>The toys are stylized.</b> The newsvendor toy has one period and a known demand distribution, and real planning has neither.</li>
 </ul>
 
 <h2 id="qs">Questions to ask a lab founder or finance lead</h2>
 <ol>
 <li>What rule splits shared compute between cost of revenue and R&amp;D, and how much would gross margin move under a different rule?</li>
-<li>What share of committed compute is truly take-or-pay, and what share can be cancelled, delayed or resold?</li>
-<li>If revenue stopped growing tomorrow, how many months of committed payments does current cash cover?</li>
+<li>How much of the committed compute is truly take-or-pay, and how much can be cancelled, delayed or resold?</li>
+<li>If revenue stopped growing tomorrow, how many months of committed payments would current cash cover?</li>
 <li>For sales through a cloud marketplace, how large is the reseller fee as a share of the sale, and is it rising?</li>
 <li>How do you decide how much capacity to order for a date eighteen months out, and who signs off on that forecast?</li>
 </ol>
@@ -411,19 +411,19 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <h2 id="mis">Common misconceptions</h2>
 <ul>
 <li><b>"An 85% gross margin means the lab is very profitable."</b> It means serving is cheap relative to price. Operating margin, which is operating income as a share of revenue, was about minus 4% in the same period.</li>
-<li><b>"An $80 billion net loss means $80 billion of cash was burned."</b> Most of it was a non-cash fair value change. Reported operating cash flow was positive in H1 2026.</li>
-<li><b>"Compute is mostly a cost of serving customers."</b> By function, cost of revenue was 14% of operating expenses in H1 2026. R&amp;D, which holds training and research compute along with researchers' pay, was 57%.</li>
-<li><b>"Big commitments show recklessness."</b> For serving capacity, with high margins and uncertain demand, the simple model recommends them. The real question is survival in the bad case.</li>
-<li><b>"Adjusted profit is profit."</b> Adjusted figures leave out costs management chooses to leave out, very likely including stock pay here.</li>
+<li><b>"An $80 billion net loss means $80 billion of cash was burned."</b> Most of it was a non-cash fair value change, and reported operating cash flow was positive in H1 2026.</li>
+<li><b>"Compute is mostly a cost of serving customers."</b> By function, cost of revenue was 14% of operating expenses in H1 2026, while R&amp;D, which holds training and research compute along with researchers' pay, was 57%.</li>
+<li><b>"Big commitments show recklessness."</b> For serving capacity with high margins and uncertain demand, the simple model recommends them. What matters is whether the lab survives the bad case.</li>
+<li><b>"Adjusted profit is profit."</b> Adjusted figures leave out whatever costs management chooses to leave out, very likely including stock pay here.</li>
 </ul>
 
 <h2 id="blind">Blind spots</h2>
 <ul>
-<li><b>Cash flow versus profit.</b> A third statement, the cash flow statement, tracks actual cash. Prepayments from customers and stock pay make cash look better than profit, and prepayments to suppliers make it look worse. For runway, cash is what counts.</li>
-<li><b>Renting versus owning.</b> A lab that buys chips records them as assets and spreads the cost over an assumed useful life, called depreciation. The assumed life of a GPU, often debated between three and six years, can swing reported profit a lot. Leases that have not started yet sit off the balance sheet entirely.</li>
-<li><b>Gross versus net revenue.</b> When a cloud resells your model, you can book the full customer price as revenue and the reseller's cut as an expense, or book only your share. The choice changes revenue and margin without changing cash. The placement of reseller fees in S&amp;M suggests the first treatment here.</li>
-<li><b>Net revenue retention.</b> This measures how much last year's customers spend this year. The filing reportedly gives a figure near 900%. With consumption pricing it can fall as fast as it rose.</li>
-<li><b>Real options.</b> Finance treats the right to cancel or expand a contract as something with a price. The "up to" contracts in step 6 are worth more to the lab than "at least" contracts of the same size for that reason.</li>
+<li><b>Cash flow versus profit.</b> A third statement, the cash flow statement, tracks actual cash. Prepayments from customers and stock pay make cash look better than profit and prepayments to suppliers make it look worse, and for runway cash is what counts.</li>
+<li><b>Renting versus owning.</b> A lab that buys chips records them as assets and spreads the cost over an assumed useful life, which is called depreciation. The assumed life of a GPU, often debated between three and six years, can swing reported profit a lot, and leases that have not started yet sit off the balance sheet entirely.</li>
+<li><b>Gross versus net revenue.</b> When a cloud resells your model you can book the full customer price as revenue and the reseller's cut as an expense, or book only your share. The choice changes revenue and margin but leaves cash alone, and the placement of reseller fees in S&amp;M suggests the first treatment here.</li>
+<li><b>Net revenue retention.</b> This measures how much last year's customers spend this year. The filing reportedly gives a figure near 900%, and with consumption pricing it can fall as fast as it rose.</li>
+<li><b>Real options.</b> Finance treats the right to cancel or expand a contract as something with a price, which is why the "up to" contracts in step 6 are worth more to the lab than "at least" contracts of the same size.</li>
 <li><b>Circular financing.</b> When a supplier invests in its customer and the customer spends the money on the supplier's product, revenue on both sides looks stronger than outside demand alone would make it. Part 4 comes back to this.</li>
 </ul>
 
@@ -432,7 +432,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <li><b>A multi-period newsvendor with ruin.</b> What order policy maximizes long-run growth when contracts last years and a shortfall ends the company? This connects to the Kelly criterion from betting theory.</li>
 <li><b>Valuing training compute.</b> Is there a defensible way to treat a training run as an asset with a useful life, the way a factory is treated? Model lifetimes of a year or less make this hard.</li>
 <li><b>Margin under lagged capacity.</b> Build a simple model that predicts gross margin from revenue growth and contract lead time, then test it on the quarterly figures.</li>
-<li><b>Does this scale down?</b> Whether a lab at one hundredth of the size faces the same ratios is not answered by any public filing.</li>
+<li><b>Does this scale down?</b> No public filing tells you whether a lab at one hundredth of the size faces the same ratios.</li>
 </ul>
 
 <h2 id="ptr">Pointers</h2>
@@ -443,7 +443,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <li><a href="https://finance.yahoo.com/technology/ai/articles/anthropics-gross-margin-rocketed-85-110500052.html">Yahoo Finance on the margin and its warnings</a>.</li>
 <li><a href="https://qz.com/openai-leaked-financials-losses-revenue-ipo-061626">Quartz on OpenAI's 2025 accounts</a> and <a href="https://fortune.com/2026/02/18/openai-chatgpt-creator-record-million-dollar-equity-compensation-ai-tech-talent-war-career-retention-sam-altman-millionaire-staff/">Fortune on its stock pay</a>.</li>
 <li><a href="https://techcrunch.com/2026/11/11/coreweave-turns-to-customer-prepayments-shorter-contracts-to-fund-ai-growth/">TechCrunch on CoreWeave's contracts</a>, for the supplier's side of step 6.</li>
-<li>For the newsvendor model, any operations research textbook covers it under that name. The result in step 7 is usually called the critical ratio.</li>
+<li>Any operations research textbook covers the newsvendor model under that name, and the result in step 7 usually goes by the critical ratio.</li>
 </ul>
 <div class="series"><b>Next in the series.</b> <a href="/artifacts/frontier-lab-part-2-wedge/">Part 2</a> is about picking a wedge. It sorts new labs into four types by how they are funded and what they sell, and looks at which types have survived.</div>
 
