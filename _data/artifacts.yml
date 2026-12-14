@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 1. The economics of a lab, read from the filings"
+  url: /artifacts/frontier-lab-part-1-economics/
+  series: frontier-lab
+  part: 1
+  thumb: /assets/img/artifacts/frontier-lab-part-1-economics.webp
+  date: 2026-12-14
+  blurb: "Anthropic's S-1 reports an 85% gross margin, an operating loss near zero and an $80 billion net loss for the same six months, and I wanted to know which number describes the business. This page teaches just enough accounting to read the filing yourself, then uses the newsvendor model and a runway calculator to show why labs sign compute contracts far bigger than their revenue. (Part 1 of 10)"
+
 - title: "Random matrix theory for ML, part 2. Finding a signal in the noise"
   url: /artifacts/random-matrix-theory-part-2/
   series: random-matrix-theory
