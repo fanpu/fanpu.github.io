@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 5. Compute as a purchasing problem"
+  url: /artifacts/frontier-lab-part-5-compute/
+  series: frontier-lab
+  part: 5
+  thumb: /assets/img/artifacts/frontier-lab-part-5-compute.webp
+  date: 2026-12-14
+  blurb: "Owning GPUs looks about half the price of reserving them, and still almost no new lab owns any, which puzzled me until I worked through the numbers. This page covers how compute is sold by the gigawatt, what a take-or-pay contract commits you to, and why ordering capacity 18 months ahead compounds any error in your growth forecast. It has two calculators, one for owning against renting and one for lead time. (Part 5 of 10)"
+
 - title: "Starting a frontier lab, part 4. Raising the money"
   url: /artifacts/frontier-lab-part-4-money/
   series: frontier-lab
