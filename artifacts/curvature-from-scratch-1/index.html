@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="description" content="How could an ant living inside a surface tell that the surface is curved? Starting from that question, this page builds up charts, the metric and geodesics, then Gaussian, sectional and Ricci curvature, assuming only calculus and linear algebra. It ends with a test using two small balls, which is how curvature gets defined on graphs. (Part 1 of 2)"><link rel="canonical" href="https://fanpu.io/artifacts/curvature-from-scratch-1/"><meta property="og:type" content="article"><meta property="og:title" content="Curvature from scratch, part 1"><meta property="og:description" content="How could an ant living inside a surface tell that the surface is curved? Starting from that question, this page builds up charts, the metric and geodesics, then Gaussian, sectional and Ricci curvature, assuming only calculus and linear algebra. It ends with a test using two small balls, which is how curvature gets defined on graphs. (Part 1 of 2)"><meta property="og:url" content="https://fanpu.io/artifacts/curvature-from-scratch-1/"><meta property="og:site_name" content="Fan Pu Zeng"><meta name="author" content="Fan Pu Zeng">
+<head><meta name="description" content="How could an ant living inside a surface tell that the surface is curved? Starting from that question, this page builds up charts, the metric and geodesics, then Gaussian, sectional and Ricci curvature, assuming only calculus and linear algebra. It ends with a test using two small balls, which is how curvature gets defined on graphs. (Part 1 of 2)"><link rel="canonical" href="https://fanpu.io/artifacts/curvature-from-scratch-1/"><meta property="og:type" content="article"><meta property="og:title" content="Measuring curvature from the inside, part 1. Surfaces and manifolds"><meta property="og:description" content="How could an ant living inside a surface tell that the surface is curved? Starting from that question, this page builds up charts, the metric and geodesics, then Gaussian, sectional and Ricci curvature, assuming only calculus and linear algebra. It ends with a test using two small balls, which is how curvature gets defined on graphs. (Part 1 of 2)"><meta property="og:url" content="https://fanpu.io/artifacts/curvature-from-scratch-1/"><meta property="og:site_name" content="Fan Pu Zeng"><meta name="author" content="Fan Pu Zeng">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light only">
-<title>Curvature from scratch, part 1</title>
+<title>Measuring curvature from the inside, part 1. Surfaces and manifolds</title>
 <meta name="claude:search" content="Interactive explainer that teaches differential geometry from scratch for readers with no manifold background, part 1 of 2. Covers curvature of a curve, intrinsic versus extrinsic curvature, manifolds and charts, tangent spaces, the metric, geodesics, Gaussian curvature from circles and triangles, the sphere, plane and hyperbolic plane, geodesic deviation, sectional curvature, Ricci curvature, and the two-small-balls picture behind Ollivier-Ricci curvature. Single scrolling column with sliders, draggable points and live plots.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
@@ -95,7 +95,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <body>
 <main>
 <p class="kick">Concept explainer · Differential geometry · Part 1 of 2</p>
-<h1>Curvature from scratch</h1>
+<h1>Measuring curvature from the inside</h1>
 <p class="lede">Graph ML papers keep saying things like "this edge is negatively curved, so it is a bottleneck". The word "curved" there is borrowed from the geometry of smooth spaces such as spheres. This page builds that geometry from scratch, so that you know what the borrowed word means.</p>
 <p>The guiding puzzle is how a creature living <i>inside</i> a space, with no outside view, could tell whether its space is curved. The answer needs only a ruler. Graph ML later copies that same answer onto graphs.</p>
 <p>You need multivariable calculus and linear algebra. You do not need differential equations, manifolds, or any geometry beyond high school. Each of those ideas is taught here at its first use.</p>
@@ -536,7 +536,7 @@ $$\kappa(x,y) = \frac{\varepsilon^2}{2(n+2)}\,\mathrm{Ric}(v,v) \;+\; \text{smal
 
 <h2 id="ptr">Pointers</h2>
 <ul>
-<li><a href="/artifacts/curvature-from-scratch-2/">Curvature from scratch, part 2. Curvature on graphs</a>. The continuation of this page.</li>
+<li><a href="/artifacts/curvature-from-scratch-2/">Measuring curvature from the inside, part 2. Graphs</a>. The continuation of this page.</li>
 <li>Yann Ollivier, <a href="https://arxiv.org/abs/math/0701886">Ricci curvature of Markov chains on metric spaces</a>, Journal of Functional Analysis, 2009. The source of step 12, including the formula for small balls on a Riemannian manifold.</li>
 <li>Yann Ollivier, <i>A visual introduction to Riemannian curvatures and some discrete generalizations</i>, 2013. A short survey in the same spirit as this page, by the person who defined coarse Ricci curvature.</li>
 <li>Jake Topping, Francesco Di Giovanni, Benjamin Chamberlain, Xiaowen Dong, Michael Bronstein, <a href="https://arxiv.org/abs/2111.14522">Understanding over-squashing and bottlenecks on graphs via curvature</a>, ICLR 2022. The destination of part 2.</li>

@@ -21,7 +21,7 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
-- title: "Random matrix theory from scratch, part 2"
+- title: "Random matrix theory for ML, part 2. Finding a signal in the noise"
   url: /artifacts/random-matrix-theory-part-2/
   series: random-matrix-theory
   part: 2
@@ -29,7 +29,7 @@
   date: 2026-12-13
   blurb: "A weak signal added to a noise matrix leaves no trace in the eigenvalues, and past a sharp threshold one eigenvalue pops out. This page derives that threshold, shows how spectra add under free probability, and applies both to double descent, Hessian outliers, deep initialization, and the debated heavy tails in trained weights. (Part 2 of 2)"
 
-- title: "Geometry of optimizers, part 1: norms, preconditioners and mirror descent"
+- title: "Geometry of optimizers, part 1. Norms, preconditioners and mirror descent"
   url: /artifacts/geometry-of-optimizers-part-1/
   series: geometry-of-optimizers
   part: 1
@@ -37,7 +37,7 @@
   date: 2026-12-13
   blurb: "Gradient descent, Adam, Muon and Hedge look like unrelated recipes, and I wanted one picture that holds all four. A gradient only becomes a step once you decide how to measure step size. This page changes that ruler one norm at a time and gets sign descent, Muon's orthogonalized update, Newton's method and multiplicative weights, each with a toy that runs in your browser. (Part 1 of 2)"
 
-- title: "Geometry of optimizers, part 2: natural gradient, trust regions and the map"
+- title: "Geometry of optimizers, part 2. Natural gradient, trust regions and the map"
   url: /artifacts/geometry-of-optimizers-part-2/
   series: geometry-of-optimizers
   part: 2
@@ -51,7 +51,7 @@
   date: 2026-12-13
   blurb: "Muon orthogonalizes every gradient matrix with about fifteen matrix multiplications and no SVD, and I never fully understood why that works. The reason is that an odd matrix polynomial acts on each singular value separately, so the problem reduces to iterating a one-variable function. This page derives that, traces the classic cubic back to Newton's method, and lets you try Muon's coefficients and the Polar Express schedule on a real matrix in your browser."
 
-- title: "Curvature from scratch, part 2. Curvature on graphs"
+- title: "Measuring curvature from the inside, part 2. Graphs"
   url: /artifacts/curvature-from-scratch-2/
   series: curvature
   part: 2
@@ -59,7 +59,7 @@
   date: 2026-12-13
   blurb: "What does it mean for an edge of a graph to be negatively curved? This page defines Ollivier-Ricci curvature through optimal transport, then Forman's counting version, and shows why messages in a graph neural network get squashed at the most negatively curved edges. It ends with curvature-based rewiring and what later papers found when they checked it. (Part 2 of 2)"
 
-- title: "Random matrix theory from scratch, part 1"
+- title: "Random matrix theory for ML, part 1. Why random spectra are predictable"
   url: /artifacts/random-matrix-theory-part-1/
   series: random-matrix-theory
   part: 1
@@ -67,19 +67,21 @@
   date: 2026-12-13
   blurb: "Fill a big symmetric matrix with noise and its eigenvalue histogram comes out as the same semicircle every time. This page samples real matrices in your browser to show why, then covers the Marchenko–Pastur law for sample covariances, the Stieltjes transform, and the leave-one-out derivation that ML theory papers use. (Part 1 of 2)"
 
-- title: Optimal transport from scratch
+- title: "Optimal transport for ML, part 1. From piles of sand to Sinkhorn"
   url: /artifacts/optimal-transport-from-scratch/
+  series: optimal-transport
+  part: 1
   thumb: /assets/img/artifacts/optimal-transport-from-scratch.webp
   date: 2026-12-13
   blurb: "Optimal transport shows up in WGAN, FID, DETR, SwAV and flow matching, and I never had a clear picture of why. This page starts from two piles of sand and works up to couplings, the Wasserstein distance, the WGAN critic, Sinkhorn, and paths between distributions. Every figure is solved live in your browser."
 
-- title: Information geometry from scratch
+- title: "Information geometry, and how far a step moves a model"
   url: /artifacts/information-geometry-from-scratch/
   thumb: /assets/img/artifacts/information-geometry-from-scratch.webp
   date: 2026-12-13
   blurb: "A step of 0.01 in a model's parameters can change its predictions a lot or hardly at all. This page starts from KL divergence and a biased coin and builds the Fisher information matrix, which measures that change. It then derives the natural gradient, shows how K-FAC, mirror descent, and the trust regions in TRPO and PPO use the same idea, and checks the claim that Adam approximates it."
 
-- title: "Curvature from scratch, part 1"
+- title: "Measuring curvature from the inside, part 1. Surfaces and manifolds"
   url: /artifacts/curvature-from-scratch-1/
   series: curvature
   part: 1
