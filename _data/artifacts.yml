@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 3. Day zero and control"
+  url: /artifacts/frontier-lab-part-3-control/
+  series: frontier-lab
+  part: 3
+  thumb: /assets/img/artifacts/frontier-lab-part-3-control.webp
+  date: 2026-12-14
+  blurb: "A board that owned nothing fired OpenAI's chief executive and lost, and Anthropic's founders hold one share with 50.1% of the votes and no money. I wanted to understand the machinery behind both. This page covers cap tables, dilution, vesting, supervoting shares, boards and mission trusts, with three small calculators, and ends on how to leave an employer without a lawsuit. (Part 3 of 10)"
+
 - title: "Starting a frontier lab, part 2. Picking a wedge"
   url: /artifacts/frontier-lab-part-2-wedge/
   series: frontier-lab
