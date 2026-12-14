@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Learning dynamics, part 1. Gradient flow and the models you can solve by hand"
+  url: /artifacts/learning-dynamics-part-1/
+  series: learning-dynamics
+  part: 1
+  thumb: /assets/img/artifacts/learning-dynamics-part-1.webp
+  date: 2026-12-14
+  blurb: "Loss curves sit flat, drop suddenly, and sit flat again, and I wanted to know why. This page starts from what a differential equation is and works up to the linear networks of Saxe, McClelland and Ganguli, where the whole training path can be written down. It covers gradient flow, why two weights multiplied together give a sigmoid, the conservation law that keeps layers balanced, and how saddles turn into plateaus. Every figure trains a small model in your browser. (Part 1 of 5)"
+
 - title: "Starting a frontier lab, part 10. How labs end"
   url: /artifacts/frontier-lab-part-10-endings/
   series: frontier-lab
