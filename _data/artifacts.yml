@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Learning dynamics, part 2. Lazy and rich training, and when a network learns features"
+  url: /artifacts/learning-dynamics-part-2/
+  series: learning-dynamics
+  part: 2
+  thumb: /assets/img/artifacts/learning-dynamics-part-2.webp
+  date: 2026-12-14
+  blurb: "Theory describes two ways a neural network can train. In one the weights barely move and the network acts like a kernel method on random features, and in the other every neuron travels and the features get rebuilt. This page trains small networks in your browser to show that the scale of the output decides which one you get. It covers the neural tangent kernel, the mean-field limit, why μP lets a learning rate tuned on a narrow model carry over to a wide one, and grokking as a slow drift from the first regime to the second. (Part 2 of 5)"
+
 - title: "Learning dynamics, part 1. Gradient flow and the models you can solve by hand"
   url: /artifacts/learning-dynamics-part-1/
   series: learning-dynamics
