@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Learning dynamics, part 5. How a transformer learns to learn in context, and what Adam does differently"
+  url: /artifacts/learning-dynamics-part-5/
+  series: learning-dynamics
+  part: 5
+  thumb: /assets/img/artifacts/learning-dynamics-part-5.webp
+  date: 2026-12-14
+  blurb: "A transformer can pick up a new task from a few examples in its prompt, and that skill is itself something training has to find. This page works through the simplest case, one linear attention layer learning linear regression, where the trained layer ends up running a preconditioned gradient step on the prompt. You can train it in your browser and watch plateaus and staged drops appear once the weights are factored. The second half turns to Adam, covering why it behaves like sign descent, why heavy-tailed token frequencies slow gradient descent much more than Adam, and which solution Adam prefers when many fit the data. (Part 5 of 5)"
+
 - title: "Learning dynamics, part 4. High dimensions, where training becomes predictable and loss curves become power laws"
   url: /artifacts/learning-dynamics-part-4/
   series: learning-dynamics
