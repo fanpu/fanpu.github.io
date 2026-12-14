@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="description" content="Optimal transport shows up in WGAN, FID, DETR, SwAV and flow matching, and I never had a clear picture of why. This page starts from two piles of sand and works up to couplings, the Wasserstein distance, the WGAN critic, Sinkhorn, and paths between distributions. Every figure is solved live in your browser."><link rel="canonical" href="https://fanpu.io/artifacts/optimal-transport-from-scratch/"><meta property="og:type" content="article"><meta property="og:title" content="Optimal transport from scratch"><meta property="og:description" content="Optimal transport shows up in WGAN, FID, DETR, SwAV and flow matching, and I never had a clear picture of why. This page starts from two piles of sand and works up to couplings, the Wasserstein distance, the WGAN critic, Sinkhorn, and paths between distributions. Every figure is solved live in your browser."><meta property="og:url" content="https://fanpu.io/artifacts/optimal-transport-from-scratch/"><meta property="og:site_name" content="Fan Pu Zeng"><meta name="author" content="Fan Pu Zeng">
+<head><meta name="description" content="Optimal transport shows up in WGAN, FID, DETR, SwAV and flow matching, and I never had a clear picture of why. This page starts from two piles of sand and works up to couplings, the Wasserstein distance, the WGAN critic, Sinkhorn, and paths between distributions. Every figure is solved live in your browser."><link rel="canonical" href="https://fanpu.io/artifacts/optimal-transport-from-scratch/"><meta property="og:type" content="article"><meta property="og:title" content="Optimal transport for ML, part 1. From piles of sand to Sinkhorn"><meta property="og:description" content="Optimal transport shows up in WGAN, FID, DETR, SwAV and flow matching, and I never had a clear picture of why. This page starts from two piles of sand and works up to couplings, the Wasserstein distance, the WGAN critic, Sinkhorn, and paths between distributions. Every figure is solved live in your browser."><meta property="og:url" content="https://fanpu.io/artifacts/optimal-transport-from-scratch/"><meta property="og:site_name" content="Fan Pu Zeng"><meta name="author" content="Fan Pu Zeng">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light only">
-<title>Optimal transport from scratch</title>
+<title>Optimal transport for ML, part 1. From piles of sand to Sinkhorn</title>
 <meta name="claude:search" content="Interactive concept explainer of optimal transport for machine learning. Builds from moving sand between piles to transport plans, the Kantorovich coupling matrix, Wasserstein distances, why KL and JS ignore geometry, the one-dimensional sorting solution, the assignment problem and Hungarian matching, W1 on a graph as a min-cost flow and Ollivier-Ricci curvature, Kantorovich-Rubinstein duality and the WGAN critic, entropic regularization and Sinkhorn iterations, displacement interpolation and flow matching, sample complexity in high dimension, and a map of where OT appears in ML.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
@@ -78,7 +78,7 @@ canvas.drag{touch-action:none;cursor:grab}
 <body>
 <main>
 <p class="kick">Concept explainer · part 1 of 2 · foundations</p>
-<h1>Optimal transport from scratch</h1>
+<h1>Optimal transport for ML, part 1. From piles of sand to Sinkhorn</h1>
 <p class="lede">Machine learning keeps needing to compare two probability distributions, to match the items of one set to another, and to morph one distribution into another. Optimal transport does all three with a single idea. Find the cheapest way to move one pile of mass onto another.</p>
 <p>That idea is why the same mathematics sits under the WGAN loss, the FID score, the box matching in DETR, the cluster assignments in SwAV, flow matching, and the graph curvature used in graph learning. This page builds the idea from two piles of sand, with every figure solved live in your browser.</p>
 
