@@ -21,6 +21,14 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Starting a frontier lab, part 10. How labs end"
+  url: /artifacts/frontier-lab-part-10-endings/
+  series: frontier-lab
+  part: 10
+  thumb: /assets/img/artifacts/frontier-lab-part-10-endings.webp
+  date: 2026-12-14
+  blurb: "Big companies keep paying billions to a lab, hiring its founders, and not buying it. I wanted to understand that deal and what happens to the company left behind. This last page walks through the five ways a lab ends, the order in which creditors, investors and employees get paid, and why founders take a sure payout over a small chance at a much larger one. Two small models let you split a deal's proceeds and weigh staying independent against selling. (Part 10 of 10)"
+
 - title: "Starting a frontier lab, part 9. Law, security and policy"
   url: /artifacts/frontier-lab-part-9-law/
   series: frontier-lab
