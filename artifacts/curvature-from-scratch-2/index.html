@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="description" content="What does it mean for an edge of a graph to be negatively curved? This page defines Ollivier-Ricci curvature through optimal transport, then Forman&#x27;s counting version, and shows why messages in a graph neural network get squashed at the most negatively curved edges. It ends with curvature-based rewiring and what later papers found when they checked it. (Part 2 of 2)"><link rel="canonical" href="https://fanpu.io/artifacts/curvature-from-scratch-2/"><meta property="og:type" content="article"><meta property="og:title" content="Measuring curvature from the inside, part 2. Graphs"><meta property="og:description" content="What does it mean for an edge of a graph to be negatively curved? This page defines Ollivier-Ricci curvature through optimal transport, then Forman&#x27;s counting version, and shows why messages in a graph neural network get squashed at the most negatively curved edges. It ends with curvature-based rewiring and what later papers found when they checked it. (Part 2 of 2)"><meta property="og:url" content="https://fanpu.io/artifacts/curvature-from-scratch-2/"><meta property="og:site_name" content="Fan Pu Zeng"><meta name="author" content="Fan Pu Zeng">
+<head><meta name="description" content="What does it mean for an edge of a graph to be negatively curved? This page defines Ollivier-Ricci curvature through optimal transport, then Forman&#x27;s counting version, and shows why messages in a graph neural network get squashed at the most negatively curved edges. It ends with curvature-based rewiring and what later papers found when they checked it. (Part 2 of 2)"><link rel="canonical" href="https://fanpu.io/artifacts/curvature-from-scratch-2/"><meta property="og:type" content="article"><meta property="og:title" content="Curvature from scratch, part 2. Curvature on graphs"><meta property="og:description" content="What does it mean for an edge of a graph to be negatively curved? This page defines Ollivier-Ricci curvature through optimal transport, then Forman&#x27;s counting version, and shows why messages in a graph neural network get squashed at the most negatively curved edges. It ends with curvature-based rewiring and what later papers found when they checked it. (Part 2 of 2)"><meta property="og:url" content="https://fanpu.io/artifacts/curvature-from-scratch-2/"><meta property="og:site_name" content="Fan Pu Zeng"><meta name="author" content="Fan Pu Zeng">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light only">
-<title>Measuring curvature from the inside, part 2. Graphs</title>
+<title>Curvature from scratch, part 2. Curvature on graphs</title>
 <meta name="claude:search" content="Interactive explainer, part 2 of 2, on curvature for graphs, written for readers new to differential geometry. Covers hop distance and ball growth, the transport (Wasserstein-1) distance, Ollivier-Ricci curvature, Forman and Balanced Forman curvature, over-squashing in graph neural networks, the theorem of Topping et al. linking negative curvature to bottlenecks, and curvature-based rewiring (SDRF) with its evidence and later critiques. Single scrolling column with tappable graphs, sliders and live computations.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
@@ -95,7 +95,7 @@ select{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px 
 <body>
 <main>
 <p class="kick">Concept explainer · Differential geometry · Part 2 of 2</p>
-<h1>Measuring curvature from the inside, part 2. Graphs</h1>
+<h1>Curvature from scratch, part 2. Curvature on graphs</h1>
 <p class="lede">A graph has no tangent spaces, no metric tensor and no geodesic equation. So what could it mean to say that an edge is "negatively curved"? This page answers that, and then explains why such edges are where graph neural networks tend to lose information.</p>
 <p><a href="/artifacts/curvature-from-scratch-1/">Part 1</a> ended on a way to read curvature from distances alone. Take two nearby points, put a small ball around each, and ask whether the balls are closer together or farther apart than their centres. Closer means positive curvature, as on a sphere. Farther means negative curvature, as in hyperbolic space. This page carries that test over to graphs.</p>
 <p>You need part 1, or at least its last step. You should also know roughly what a graph neural network is. Everything else is taught here, including optimal transport.</p>
@@ -397,7 +397,7 @@ $$\mathrm{Ric}(i,j) = \frac{2}{d_i} + \frac{2}{d_j} - 2 + \frac{2\,\#_\triangle}
 
 <h2 id="ptr">Pointers</h2>
 <ul>
-<li><a href="/artifacts/curvature-from-scratch-1/">Measuring curvature from the inside, part 1. Surfaces and manifolds</a>. The smooth geometry behind this page.</li>
+<li><a href="/artifacts/curvature-from-scratch-1/">Curvature from scratch, part 1</a>. The smooth geometry behind this page.</li>
 <li>Jake Topping, Francesco Di Giovanni, Benjamin Chamberlain, Xiaowen Dong, Michael Bronstein, <a href="https://arxiv.org/abs/2111.14522">Understanding over-squashing and bottlenecks on graphs via curvature</a>, ICLR 2022. <a href="https://github.com/jctops/understanding-oversquashing">Code</a>.</li>
 <li>Yann Ollivier, <a href="https://arxiv.org/abs/math/0701886">Ricci curvature of Markov chains on metric spaces</a>, Journal of Functional Analysis, 2009.</li>
 <li>Robin Forman, <i>Bochner's method for cell complexes and combinatorial Ricci curvature</i>, Discrete and Computational Geometry, 2003.</li>
