@@ -1,6 +1,5 @@
 ---
 title: "Notes on Hyperparameter Tuning"
-published: false
 layout: distill
 tags: [machine-learning]
 cover: sognefjord_low_cloud.webp
@@ -16,29 +15,56 @@ authors:
 toc: true
 ---
 
-These are notes from an investigation into hyperparameter tuning, based on the
-first assignment of
+These are notes from my investigation into hyperparameter tuning, largely
+inspired by
 [Stanford CS 312: Deep Learning Alchemy](https://deep-learning-alchemy.github.io/).
-I sweep learning rate, weight decay, warmup and batch size one at a time, and
-then in pairs.
+
+The broad goals of this investigation is to understand the importance of each hyperparameter, and how they
+interact with each other. This includes: 
+
+- Learning rate
+- Weight decay
+- Warmup fraction
+- Batch size
+- LR schedule
+- Adam betas
+- Grad clipping
+- Final LR
 
 ## Setup
 
-Every run trains `d8`, the course's default model. It is a decoder-only
-transformer with 8 layers and hidden size 512. The runs are compute-matched.
-The model is the same in every run, and each run makes a single pass over the
-same 600,000 sequences of 1,024 tokens.
+Each run trains a decoder-only transformer, varying the hyperparameters, and
+the runs are compute-matched. Table 1 lists the default recipe.
 
-The default recipe is AdamW with peak learning rate $3 \times 10^{-3}$, weight
-decay $0.1$ and batch size 64, which gives 9,375 optimizer steps. The learning
-rate warms up linearly from zero over the first 1% of steps, then decays
-linearly to zero. The default run ends at a validation loss of 2.925.
+These are trained on H100s, with a cost of around $0.8 for the default run on Modal.
 
-Each point in the plots below is a single run with one seed.
+<table class="data-table">
+  <thead>
+    <tr><th>Setting</th><th>Default</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Layers</td><td>8</td></tr>
+    <tr><td>Hidden size</td><td>512</td></tr>
+    <tr><td>Training sequences</td><td>600k</td></tr>
+    <tr><td>Sequence length (tokens)</td><td>1,024</td></tr>
+    <tr><td>Optimizer</td><td>AdamW</td></tr>
+    <tr><td>Peak learning rate</td><td>3 × 10⁻³</td></tr>
+    <tr><td>Weight decay</td><td>0.1</td></tr>
+    <tr><td>Batch size (sequences)</td><td>64</td></tr>
+    <tr><td>Optimizer steps</td><td>9,375</td></tr>
+    <tr><td>Schedule</td><td>WSD</td></tr>
+    <tr><td>Warmup</td><td>Linear from 0, first 1% of steps</td></tr>
+    <tr><td>Decay</td><td>Linear to 0</td></tr>
+    <tr><td>Final validation loss</td><td>2.925</td></tr>
+  </tbody>
+</table>
+<p class="table-caption"><b>Table 1.</b> Hyperparameters for the default recipe</p>
 
-## Sweeping one hyperparameter at a time
+## Single hyperparameter sweeps
 
-Each sweep changes one hyperparameter and leaves the rest at their defaults.
+Let's first investigate the effect of sweeping individual hyperparameters that seem to matter the most.
+We do this for: LR, WD, warmup, and batch size. We space out the HP intervals by
+a factor of 3 for all except batch size, which uses 2.
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_sweeps_train_val.webp"
@@ -58,27 +84,32 @@ Each sweep changes one hyperparameter and leaves the rest at their defaults.
     caption="Training and validation loss during training for the same runs."
 %}
 
-1. **Learning rate is the most important hyperparameter to tune.** Its sweep
-   moves the final loss more than any other.
-2. **Weight decay is relatively flat.** An $81\times$ range moves the final loss
-   by about 0.04.
-3. **Too little warmup hurts, and extra warmup costs almost nothing.**
-4. **Larger batches hurt.** Every run sees the same tokens, so a larger batch
-   takes fewer optimizer steps.
+Observations:
+1. LR is by far the most sensitive HP to tune
+2. WD is relatively flat, but still has some curvature
+3. Too little warmup hurts the model, likely because 
+4. Larger batch sizes hurt, likely due to fewer optimizer steps being taken
+5. Since we only ever see each token once (single-epoch training), train and val loss mostly follow the same trends,
+and we can just show val loss for subsequent single-epoch runs
 
-## Changing two hyperparameters together
+## Tuning two hyperparameters together
+
+The choice of hyperparameters to be tuned are chosen based on theory of how they
+woudl likely interact with each other.
 
 ### Batch size and learning rate
 
-**The best learning rate did not clearly move with batch size between 16 and
-256.** The square-root rule scales the learning rate with the square root of
-the batch size, and the linear rule scales it in proportion. Neither is
-supported. A likely explanation is that the gradient
-noise is already small at these batch sizes, but I did not measure it.
+Since we keep the total number of tokens seen fixed, a larger batch means that
+the gradient contributions from batch elements are averaged with less variance,
+but also implies that we will take fewer optimizer steps, which decreases the effective
+update size on the weights over training. 
 
-The test was confounded by warmup, which the next section covers. With warmup
-held at 93 steps, batch size 256 slightly prefers the higher learning rate
-(2.966 at $6 \times 10^{-3}$ against 2.977 at $3 \times 10^{-3}$).
+So it is a natural guess that learning rate should
+increase with respect to batch size, though the question is by how much.
+I tried increasing LR by both sqrt and linearly with respect to batch size,
+and explored both increasing and decreasing the batch size by 4x.
+
+The results are surprising:
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_pair1_bs_lr.webp"
@@ -89,17 +120,31 @@ held at 93 steps, batch size 256 slightly prefers the higher learning rate
     caption="Final validation loss against learning rate at three batch sizes. The dashed line gives batch size 256 the same 93 warmup steps as batch size 64."
 %}
 
+As batch size was increased from 64 to 256, and LR increased from 2x to 4x, validation loss only increased. I then tried to decrease LR by 2x, and validation loss also increased.
+
+For the other direction, as batch size was decreased from 64 to 16, validation loss improved slightly when decreased by 2x but increased for 4x. 
+
+The lack of a clear trend here suggests that there may be other confounders. In
+particular, the large spike in final validation loss at batch size 256 was very
+asymmetric from the batch size 16 case. As the batch size was quadrupled, our
+number of optimizer steps dropped 4x, and similarly number of warmup steps also
+fell 4x. We did see in the previous section how too little warmup can hurt, 
+which can explain the asymmetry between increasing vs decreasing batch size (and
+inversely number of warmup steps) in this case.
+
+The original number of warmup steps was 93. At BS 256, this became 23. I did
+another two runs to increase warmup fraction to 4%, which restores this to 93 steps. 
+This is shown in the dotted plot, which improves from BS256 (but does not
+recover the performance at BS64).
+
 ### Batch size and warmup
 
-**Warmup is needed in steps, not as a percentage of the run.** Warmup is set as
-a percentage of all steps, and a larger batch has fewer steps. At 1% warmup,
-batch size 64 gets 93 warmup steps and batch size 256 gets 23. Giving batch
-size 256 the same 93 steps recovered 0.043 of its 0.095 penalty.
+Given our previous findings, looking at batch size and warmup seems important.
 
-The usual explanation for why steps matter is that the first updates are
-unreliable. Adam's running gradient statistics are still noisy and the loss
-surface is sharp early on, and both settle over a number of steps whatever the
-batch size. I did not test that explanation.
+First, some intuition for why warmup is important: in the initial updates,
+Adam's running first and second moment estimates are very noisy, and in
+addition, the loss landscape at initialization has high curvature and taking
+large steps is unstable. These both require a number of steps to settle.
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_pair2_bs_warmup.webp"
@@ -110,23 +155,16 @@ batch size. I did not test that explanation.
     caption="Final validation loss against warmup steps at four batch sizes. Batch size 256 improves when it gets as many warmup steps as batch size 64."
 %}
 
+We see that increasing warmup steps helps, but at the larger batch sizes still doesn't
+recover the performance at BS64, since in both cases they take fewer optimizer
+steps. 
+
 ### Warmup and learning rate
 
-**What matters is how fast the learning rate climbs.** Warmup raises the
-learning rate in a straight line from zero to its peak, so the slope of the ramp
-is the peak learning rate divided by the number of warmup steps. A higher peak
-over the same number of steps is a steeper climb, and the steep climb is what
-costs loss. Raising the learning rate $3\times$ needs $3\times$ the warmup
-steps.
-
-The default ramp has a slope of about $3 \times 10^{-5}$ per step, and ramps at
-or below that slope cost nothing. A slope near $1 \times 10^{-4}$ costs about
-0.02, and a slope near $3 \times 10^{-4}$ costs about 0.07. The one exception is
-learning rate $1 \times 10^{-3}$ over 10 steps, which has a slope of
-$1 \times 10^{-4}$ and paid nothing.
-
-The batch size result above is the same effect. Batch size 256 at 1% warmup has
-a slope of $0.003 / 23 = 1.3 \times 10^{-4}$, which is in the costly range.
+Depending on the stage of training, there is a ceiling on the learning rate where the model can train,
+which starts small at initialization. This ceiling gradually increases as Adam statistics stabilize,
+and the model weights moves to a landscape with less curvature. Therefore, the amount of warmup
+depends on the peak learning rate, and one can imagine that the slope of LR over steps cannot be too large.
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_pair3_warmup_lr.webp"
@@ -137,7 +175,21 @@ a slope of $0.003 / 23 = 1.3 \times 10^{-4}$, which is in the costly range.
     caption="Left: final validation loss against warmup steps at four learning rates. Right: each run's loss minus the loss of the longest-warmup run at the same learning rate, against the ramp slope, peak learning rate divided by warmup steps."
 %}
 
+The left plot shows that as learning rate increases, more warmup steps helps, up to a certain point. It doesn't help
+at all for the smallest LR, and plateaus for 0.003, but continues to help for the other two that are larger.
+
+The x-axis on the right plot gives the slope of the increase in LR over steps. 
+It tells us that slope can be safely increased up until 3e-5, after which it begins to hurt.
+It was also interesting that it appears to hurt at a similar slope between the different peak LRs.
+
+
 ### Learning rate and weight decay
+
+Learning rate and weight decay interact by changing the effective step size of each update.
+We can see this in the update of AdamW:
+$$w \leftarrow w - \text{LR} \cdot \text{(Adam update)} - \text{LR} \cdot \text{WD} \cdot w$$
+
+In particular, we see 
 
 **Keep learning rate $\times$ weight decay fixed when you change the learning
 rate.** The best product was $9 \times 10^{-4}$ at learning rates
