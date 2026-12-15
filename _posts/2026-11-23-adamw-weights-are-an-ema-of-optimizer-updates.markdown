@@ -16,10 +16,10 @@ toc: true
 ---
 
 This is perhaps not surprising given the EMA-style updates for the momentum and
-variance buffers, but here we analyse it formally.
+variance buffers, but here we analyze it formally.
 
 Let $$\hat{m}_t, \hat{v}_t$$ be the bias-corrected momentum and variance at
-timestep $$t$$. We have Adam's normalised step:
+timestep $$t$$. We have Adam's normalized step:
 
 $$
 u_t = \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \varepsilon}
