@@ -58,18 +58,7 @@ ninja.data = [{
               handler: () => {
                 window.location.href = "";
               },
-            },{id: "post-adamw-weights-are-an-ema-of-optimizer-updates",
-      
-        title: "AdamW Weights Are an EMA of Optimizer Updates",
-      
-      description: "A quick derivation of how AdamW weights can be viewed as an EMA of past updates with memory length τ = 1/(ηλ)",
-      section: "Posts",
-      handler: () => {
-        
-          window.location.href = "/blog/2026/adamw-weights-are-an-ema-of-optimizer-updates/";
-        
-      },
-    },{id: "post-notes-on-hyperparameter-tuning",
+            },{id: "post-notes-on-hyperparameter-tuning",
       
         title: "Notes on Hyperparameter Tuning",
       
@@ -78,6 +67,17 @@ ninja.data = [{
       handler: () => {
         
           window.location.href = "/blog/2026/notes-on-hyperparameter-tuning/";
+        
+      },
+    },{id: "post-adamw-weights-are-an-ema-of-optimizer-updates",
+      
+        title: "AdamW Weights Are an EMA of Optimizer Updates",
+      
+      description: "A quick derivation of how AdamW weights can be viewed as an EMA of past updates with memory length τ = 1/(ηλ)",
+      section: "Posts",
+      handler: () => {
+        
+          window.location.href = "/blog/2026/adamw-weights-are-an-ema-of-optimizer-updates/";
         
       },
     },{id: "post-understanding-how-batch-size-relates-to-gradient-noise-scale",
