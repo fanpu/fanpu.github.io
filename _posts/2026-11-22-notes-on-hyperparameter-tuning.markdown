@@ -149,8 +149,8 @@ shown at batch size 64. Across batch sizes, use the rule in the next section.
     class="z-depth-1"
     zoomable=true
     num=6
-    alt="Final validation loss at three learning rates, against weight decay on the left and against learning rate times weight decay on the right."
-    caption="Left: final validation loss against weight decay at three learning rates. Right: the same runs against learning rate $\times$ weight decay. Each learning rate has its lowest loss at the same product."
+    alt="Final validation loss at three learning rates against weight decay on the left, and on the right each run's loss above the best run at the same learning rate against learning rate times weight decay."
+    caption="Left: final validation loss against weight decay at three learning rates. Right: each run's loss above the best run at the same learning rate, against learning rate $\times$ weight decay. Each learning rate has its lowest loss at the same product."
 %}
 
 ### Batch size and weight decay
