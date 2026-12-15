@@ -82,7 +82,7 @@ held at 93 steps, batch size 256 slightly prefers the higher learning rate
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_pair1_bs_lr.webp"
-    class="z-depth-1 w-50"
+    class="z-depth-1 w-75"
     zoomable=true
     num=3
     alt="Final validation loss against learning rate for batch sizes 16, 64 and 256."
@@ -103,7 +103,7 @@ batch size. I did not test that explanation.
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_pair2_bs_warmup.webp"
-    class="z-depth-1 w-50"
+    class="z-depth-1 w-75"
     zoomable=true
     num=4
     alt="Final validation loss against warmup steps for batch sizes 64, 128 and 256."
