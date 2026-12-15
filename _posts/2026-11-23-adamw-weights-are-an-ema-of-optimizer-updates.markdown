@@ -78,7 +78,7 @@ w_t \approx \frac{1}{\tau} \sum_{k=0}^{t-1} e^{-\frac{k}{\tau}} q_{t-k},
 $$
 
 and we see that it is the weighted sum of previous updates with memory length of
-$$\tau$$.
+$$\tau$$, where recall that $$\tau = \frac{1}{\eta \lambda}$$.
 
 The inspiration for this post came from
 [How to set AdamW's weight decay as you scale model and dataset size](https://arxiv.org/abs/2405.13698)
