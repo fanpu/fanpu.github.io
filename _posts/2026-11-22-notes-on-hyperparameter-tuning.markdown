@@ -85,8 +85,8 @@ held at 93 steps, batch size 256 slightly prefers the higher learning rate
     class="z-depth-1"
     zoomable=true
     num=3
-    alt="Final validation loss against learning rate for batch sizes 16, 64 and 256, plotted against the raw learning rate and against the learning rate divided by the square root of batch size over 64."
-    caption="Left: final validation loss against learning rate at three batch sizes. Right: the same runs with the learning rate divided by $\sqrt{\text{batch size}/64}$. The square-root rule predicts that the minima line up on the right, and they do not."
+    alt="Final validation loss against learning rate for batch sizes 16, 64 and 256."
+    caption="Final validation loss against learning rate at three batch sizes. The dashed line gives batch size 256 the same 93 warmup steps as batch size 64."
 %}
 
 ### Batch size and warmup
