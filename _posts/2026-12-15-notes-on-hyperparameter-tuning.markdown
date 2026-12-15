@@ -204,11 +204,11 @@ See my [previous blog post](/blog/2026/adamw-weights-are-an-ema-of-optimizer-upd
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_pair4_lr_wd.webp"
-    class="z-depth-1"
+    class="z-depth-1 w-75"
     zoomable=true
     num=6
-    alt="Final validation loss at three learning rates against weight decay on the left, and on the right each run's loss above the best run at the same learning rate against learning rate times weight decay."
-    caption="Left: final validation loss against weight decay at three learning rates. Right: each run's loss above the best run at the same learning rate, against learning rate $\times$ weight decay. Each learning rate has its lowest loss at the same product."
+    alt="Final validation loss against weight decay at learning rates 0.001, 0.003 and 0.009, with each line's lowest point ringed, at weight decay 0.9, 0.3 and 0.1."
+    caption="Final validation loss against weight decay at three learning rates, shaded light to dark, all at batch size 64. Each line's lowest point is ringed and labeled with its weight decay. The star and the gray line mark the default run (learning rate $3 \times 10^{-3}$, weight decay 0.1)."
 %}
 
 In the plot above, we can see that keeping LR * WD at around 9e-4 is optimal.
@@ -223,14 +223,23 @@ effective amount by which we shrink our weights decreases.
     class="z-depth-1"
     zoomable=true
     num=7
-    alt="Final validation loss for batch sizes 16, 64 and 256 against weight decay on the left, plus a gray dashed line for batch size 256 with 23 warmup steps, and on the right each run's loss above the best run of its own line against peak learning rate times weight decay times optimizer steps."
-    caption="Left: final validation loss against weight decay at batch sizes 16 (375 warmup steps), 64 (93 warmup steps) and 256 (93 warmup steps), shaded light to dark. The gray dashed line is batch size 256 with 23 warmup steps (1% of its steps). Right: each run's loss above the best run of its own line, against learning rate $\times$ weight decay $\times$ steps."
+    alt="Left: final validation loss against weight decay for batch sizes 16, 64 and 256, with each line's lowest point ringed, at weight decay 0.1, 0.3 and 0.9. Right: those best weight decays against batch size on log axes, each with a bar a factor of 3 either side, and a dashed line of weight decay proportional to batch size through batch size 64."
+    caption="All runs use learning rate $3 \times 10^{-3}$. Left: final validation loss against weight decay at batch sizes 16, 64 and 256, shaded light to dark. Batch size 256 uses 93 warmup steps, as batch size 64 does, and batch size 16 uses 375. Each line's lowest point is ringed and labeled with its weight decay, and the star marks the default run. Right: the best weight decay at each batch size, both axes log scale. Weight decay was swept on a grid with steps of a factor of 3, so each bar spans one grid step either side of the best value. The dashed line has slope 1 through batch size 64, weight decay = 0.3 $\times$ batch size / 64, which keeps learning rate $\times$ weight decay $\times$ optimizer steps fixed at this learning rate and token budget."
 %}
 
 ### Two hyperparameter tuning conclusions
 
 A common theme is that as we change our batch size with a fixed token budget, our step count also changes,
 which affects the number of warmup steps, and total amount of weight decay experienced. 
+
+{% include figure.liquid
+    path="/assets/img/posts/hp_tuning/p1_lr_wd_steps.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=8
+    alt="Each run's loss above the best run of its own line against peak learning rate times weight decay times optimizer steps, for learning rates 0.001, 0.003 and 0.009 at batch size 64 in shades of blue, and batch sizes 16 and 256 at learning rate 0.003 in shades of orange."
+    caption="Each run's loss above the best run of its own line, against peak learning rate $\times$ weight decay $\times$ optimizer steps (log scale). The blue lines sweep weight decay at learning rates 0.001, 0.003 and 0.009 with batch size 64, from the learning rate and weight decay figure. The orange lines sweep weight decay at batch sizes 16 and 256 with learning rate $3 \times 10^{-3}$, from the batch size and weight decay figure. The batch size 64 sweep is the learning rate $3 \times 10^{-3}$ sweep, so it is drawn once. The numbers under the zero line are the x positions of the lines' lowest points. Where lines share points, their dots are nested."
+%}
 
 ## Co-varying all hyperparameters
 
@@ -249,7 +258,7 @@ We try a few different flavors:
     path="/assets/img/posts/hp_tuning/p1_schedules.webp"
     class="z-depth-1"
     zoomable=true
-    num=8
+    num=9
     alt="Two stacked panels for five learning rate schedules with the same peak learning rate, 0.003. Top: validation loss over training tokens, each line labeled with its schedule and final loss. Bottom: the learning rate each schedule used over the same tokens, with an inset of the first 300 steps showing the warmup."
     caption="Five schedules with the same peak learning rate, $3 \times 10^{-3}$. Top: validation loss during training, with each run's final loss beside its name. Bottom: the learning rate each run used. The inset zooms in on the first 300 steps, where the 93-step warmup takes place."
 %}
@@ -280,7 +289,7 @@ by decreasing the LR for constant by halving its peak:
     path="/assets/img/posts/hp_tuning/p1_schedules_avg_lr.webp"
     class="z-depth-1"
     zoomable=true
-    num=9
+    num=10
     alt="Two stacked panels for four learning rate schedules with the same average learning rate, 0.0015. Top: validation loss over training tokens, each line labeled with its schedule and final loss. Bottom: the learning rate each schedule used over the same tokens, with an inset of the first 300 steps showing the warmup."
     caption="Four schedules with the same average learning rate, $1.5 \times 10^{-3}$. Linear and cosine decay reach it from a peak of $3 \times 10^{-3}$, and the other two schedules reach it with a lower peak. Top: validation loss during training, with each run's final loss beside its name. Bottom: the learning rate each run used. The inset zooms in on the first 300 steps, where the 93-step warmup takes place."
 %}
@@ -293,7 +302,7 @@ What is the right amount to deay? We run this for the following decay fraction f
     path="/assets/img/posts/hp_tuning/p1_decay_fraction.webp"
     class="z-depth-1"
     zoomable=true
-    num=10
+    num=11
     alt="Left panel: final validation loss against the fraction of the run spent decaying the learning rate (0, 0.1, 0.2, 0.5 and 1), each point labeled with its loss, the default run at 1 marked with a star and a gray line at its loss. Right panel: validation loss over training tokens for the same five runs, each line labeled with its fraction and shaded from light (0) to dark (1), with a shade key beside the panel."
     caption="Left: final validation loss against the fraction of the run spent decaying the learning rate, with each point's loss written beside it. The star is the default run, which decays over the whole run, and the gray line marks its loss. Right: validation loss during training for the same runs. Each line is labeled with its decay fraction, and its shade matches its point on the left. The key beside the panel shows the shade direction: lighter lines decay over less of the run."
 %}
@@ -311,7 +320,7 @@ To answer this, I sweep WD against different choices of LR scheduler:
     path="/assets/img/posts/hp_tuning/p1_sched_rounds.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=11
+    num=12
     alt="Final validation loss against weight decay at learning rate 0.003, with one line for a constant learning rate after warmup and one for linear decay. A star marks the default run."
     caption="Final validation loss against weight decay (0.0333, 0.1, 0.3 and 0.9, log scale) at learning rate $3 \times 10^{-3}$, for a learning rate held constant after warmup and for linear decay. The star and the gray line mark the default run (linear decay, weight decay 0.1)."
 %}
@@ -322,7 +331,7 @@ To answer this, I sweep WD against different choices of LR scheduler:
     path="/assets/img/posts/hp_tuning/p1_beta2_warmup.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=12
+    num=13
     alt="Final validation loss against warmup steps (10, 31, 93 and 281), one line each for Adam beta2 0.9, 0.95 and 0.99."
     caption="Final validation loss against warmup steps, one line per Adam $\beta_2$ (0.9, 0.95 and 0.99), shaded light to dark. All runs use learning rate $3 \times 10^{-3}$, batch size 64, weight decay 0.1 and linear decay. The star is the default, $\beta_2 = 0.95$ with 93 warmup steps."
 %}
