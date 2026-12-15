@@ -106,8 +106,8 @@ batch size. I did not test that explanation.
     class="z-depth-1 w-75"
     zoomable=true
     num=4
-    alt="Final validation loss against warmup steps for batch sizes 64, 128 and 256."
-    caption="Final validation loss against warmup steps at three batch sizes. Batch size 256 improves when it gets as many warmup steps as batch size 64."
+    alt="Final validation loss against warmup steps for batch sizes 32, 64, 128 and 256."
+    caption="Final validation loss against warmup steps at four batch sizes. Batch size 256 improves when it gets as many warmup steps as batch size 64."
 %}
 
 ### Warmup and learning rate
