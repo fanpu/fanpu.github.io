@@ -387,7 +387,7 @@ a.course-notes-link {
 }
 
 // Data tables. Opt in with class="data-table" on a <table>, or `{: .data-table}`
-// after a Markdown table. Put a `.table-caption` paragraph above it.
+// after a Markdown table. Put a `.table-caption` paragraph below it.
 // Sized to content, three horizontal rules, right-aligned tabular numbers.
 table.data-table,
 d-article table.data-table {
@@ -398,7 +398,7 @@ d-article table.data-table {
   display: block;
   width: max-content !important;
   max-width: min(100% + 12rem, 100vw - 2rem);
-  margin: 0.4rem 0 1.6rem 50%;
+  margin: 1.4rem 0 0.4rem 50%;
   transform: translateX(-50%);
   overflow-x: auto;
   scrollbar-width: none;
@@ -505,7 +505,7 @@ d-article p.table-caption {
   font-size: 0.85rem;
   line-height: 1.5;
   color: var(--global-text-color-light);
-  margin: 1.4rem 0 0;
+  margin: 0 0 1.6rem;
   text-align: center;
 
   b,
