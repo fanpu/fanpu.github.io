@@ -3,9 +3,9 @@ title: "Notes on Hyperparameter Tuning"
 published: false
 layout: distill
 tags: [machine-learning]
-cover: great_allegheny_passage_ridges.webp
-cover_preview: great_allegheny_passage_ridges.webp
-caption: Somewhere along the trail of the Great Allegheny Passage, USA
+cover: stegastein_aurlandsfjord.webp
+cover_preview: stegastein_aurlandsfjord.webp
+caption: Stegastein, Vestland, Norway
 class: post-template
 author: fanpu
 giscus_comments: true
