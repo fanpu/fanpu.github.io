@@ -34,6 +34,8 @@ for line in log.splitlines():
 
 unused = []
 for f in sorted(PHOTOS.glob("*.webp")):
+    if f.stem.endswith("_preview"):  # list thumbnail of another photo
+        continue
     if not re.search(r"(?<![\w-])" + re.escape(f.stem) + r"\.(webp|avif|jpe?g|png|heic)", text, re.I):
         unused.append((added.get(f.name, "uncommitted"), f.name))
 
