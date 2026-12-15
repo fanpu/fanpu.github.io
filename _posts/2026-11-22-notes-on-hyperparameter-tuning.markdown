@@ -187,3 +187,32 @@ step count does not change.
 Changing the batch size at a fixed token budget changes the step count. That
 silently changes the number of warmup steps and the total weight decay. Most of
 the apparent penalty for batch size 256 came from those two side effects.
+
+## Learning rate schedules
+
+{% include figure.liquid
+    path="/assets/img/posts/hp_tuning/p1_schedules.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=8
+    alt="Top panel: validation loss over training tokens, one line per learning rate schedule. Bottom panel: the learning rate each schedule used over the same tokens."
+    caption="Top: validation loss during training under each learning rate schedule. Bottom: the learning rate each schedule used. Solid lines use a peak learning rate of $3 \times 10^{-3}$. Dashed lines lower the peak so that the average learning rate matches linear decay's."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/hp_tuning/p1_decay_fraction.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=9
+    alt="Left panel: final validation loss against the fraction of the run spent decaying the learning rate. Right panel: validation loss over training tokens for the same runs."
+    caption="Left: final validation loss against the fraction of the run spent decaying the learning rate. Right: validation loss during training for the same runs."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/hp_tuning/p1_sched_rounds.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=10
+    alt="Three panels of final validation loss by schedule, against warmup steps, weight decay and peak learning rate."
+    caption="Final validation loss by schedule. Left: against warmup steps, at learning rate $9 \times 10^{-3}$ and weight decay 1.0. Middle: against weight decay, at learning rate $3 \times 10^{-3}$. Right: against peak learning rate, at weight decay 0.1."
+%}
