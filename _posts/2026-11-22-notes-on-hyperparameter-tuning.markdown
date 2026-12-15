@@ -41,21 +41,21 @@ Each point in the plots below is a single run with one seed.
 Each sweep changes one hyperparameter and leaves the rest at their defaults.
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_sweeps.webp"
+    path="/assets/img/posts/hp_tuning/p1_sweeps_train_val.webp"
     class="z-depth-1"
     zoomable=true
     num=1
-    alt="Four panels of final validation loss against learning rate, weight decay, warmup fraction and batch size, on a shared vertical axis."
-    caption="Final validation loss for each sweep, on a shared vertical axis. Learning rate moves the loss the most."
+    alt="Four panels of final training and validation loss against learning rate, weight decay, warmup fraction and batch size, on a shared vertical axis."
+    caption="Final training and validation loss for each sweep, on a shared vertical axis. Learning rate moves the loss the most."
 %}
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_sweep_curves.webp"
+    path="/assets/img/posts/hp_tuning/p1_sweep_curves_train_val.webp"
     class="z-depth-1"
     zoomable=true
     num=2
-    alt="Four panels of validation loss over training tokens, one line per run, for the learning rate, weight decay, warmup and batch size sweeps."
-    caption="Validation loss during training for the same runs."
+    alt="Four panels of training and validation loss over training tokens, two lines per run, for the learning rate, weight decay, warmup and batch size sweeps."
+    caption="Training and validation loss during training for the same runs."
 %}
 
 1. **Learning rate is the most important hyperparameter to tune.** Its sweep
