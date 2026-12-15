@@ -230,8 +230,8 @@ step count does not change.
     class="z-depth-1"
     zoomable=true
     num=7
-    alt="Final validation loss for batch sizes 64 and 256, against weight decay on the left and against peak learning rate times weight decay times optimizer steps on the right."
-    caption="Left: final validation loss against weight decay at two batch sizes. Right: the same runs against learning rate $\times$ weight decay $\times$ steps. Batch size 256 is still improving at weight decay 0.9."
+    alt="Final validation loss for batch sizes 64 and 256 against weight decay on the left, and on the right each run's loss above the best run at the same batch size against peak learning rate times weight decay times optimizer steps."
+    caption="Left: final validation loss against weight decay at two batch sizes. Right: each run's loss above the best run at the same batch size, against learning rate $\times$ weight decay $\times$ steps. Batch size 256 is still improving at weight decay 0.9."
 %}
 
 ### The pattern across all five
