@@ -69,17 +69,6 @@ ninja.data = [{
           window.location.href = "/blog/2026/adamw-weights-are-an-ema-of-optimizer-updates/";
         
       },
-    },{id: "post-notes-on-hyperparameter-tuning",
-      
-        title: "Notes on Hyperparameter Tuning",
-      
-      description: "",
-      section: "Posts",
-      handler: () => {
-        
-          window.location.href = "/blog/2026/notes-on-hyperparameter-tuning/";
-        
-      },
     },{id: "post-understanding-how-batch-size-relates-to-gradient-noise-scale",
       
         title: "Understanding How Batch Size Relates to Gradient Noise Scale",
