@@ -17,7 +17,6 @@ Regenerate with `python3 _scripts/unused_cover_photos.py`.
 - byodoin_phoenix_hall.webp
 - camp_muir_cloud_sea.webp
 - christiansborg_palace.webp
-- copenhagen_canal_boats.webp
 - discovery_park_trail.webp
 - empire_state_plaza.webp
 - fuji_summit_sunrise.webp
@@ -40,12 +39,14 @@ Regenerate with `python3 _scripts/unused_cover_photos.py`.
 - katla_ice_cave_sunset.webp
 - keystone_continental_divide.webp
 - keystone_rockies.webp
+- kinkakuji.webp
 - kiyomizudera_dawn.webp
 - kotlujokull_ash_banded_ice.webp
 - matterhorn_glacier_paradise_ridge.webp
 - mount_marcy_summit.webp
 - muir_snowfield.webp
 - ny_state_capitol.webp
+- olancha_milky_way.webp
 - rainier_skyline_trail.webp
 - reynisfjara_sea_stacks.webp
 - rusutsu_slopes.webp
@@ -58,7 +59,6 @@ Regenerate with `python3 _scripts/unused_cover_photos.py`.
 - slotsholmen_spires.webp
 - snow_lake_pines.webp
 - snow_lake_trail.webp
-- sognefjord_low_cloud.webp
 - sognefjord_low_cloud_alt.webp
 - solheimajokull_dusk.webp
 - solheimajokull_fire_sky.webp
