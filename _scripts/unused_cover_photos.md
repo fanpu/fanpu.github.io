@@ -1,7 +1,16 @@
 # Unused cover photos
 
-113 photos in `assets/img/posts/` that nothing on the site references yet.
+119 photos in `assets/img/posts/` that nothing on the site references yet.
 Regenerate with `python3 _scripts/unused_cover_photos.py`.
+
+## Added 2026-12-15
+
+- mt_aspiring_1_valley_flats.webp
+- mt_aspiring_2_trail_into_cloud.webp
+- mt_aspiring_3_tarn_valley.webp
+- mt_aspiring_4_lakeside_trail.webp
+- mt_aspiring_5_hut.webp
+- mt_aspiring_6_boulder_valley.webp
 
 ## Added 2026-11-19
 
