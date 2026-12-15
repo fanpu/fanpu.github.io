@@ -1,6 +1,6 @@
 # Unused cover photos
 
-114 photos in `assets/img/posts/` that nothing on the site references yet.
+113 photos in `assets/img/posts/` that nothing on the site references yet.
 Regenerate with `python3 _scripts/unused_cover_photos.py`.
 
 ## Added 2026-11-19
@@ -9,7 +9,6 @@ Regenerate with `python3 _scripts/unused_cover_photos.py`.
 - amsterdam_canal_rain.webp
 - amsterdam_houseboats.webp
 - amsterdam_royal_palace.webp
-- aurland_green_slopes.webp
 - bartlett_white_mountains.webp
 - bear_mountain_bridge_autumn.webp
 - bergamo_old_town.webp
@@ -25,6 +24,7 @@ Regenerate with `python3 _scripts/unused_cover_photos.py`.
 - fuji_yoshida_cloud_sea.webp
 - great_allegheny_passage_pond.webp
 - great_allegheny_passage_red_brush.webp
+- great_allegheny_passage_ridges.webp
 - gyeongbokgung_geunjeongjeon.webp
 - hallstatt_mirror_lake.webp
 - heian_shrine_pond.webp
@@ -62,7 +62,6 @@ Regenerate with `python3 _scripts/unused_cover_photos.py`.
 - sognefjord_low_cloud_alt.webp
 - solheimajokull_dusk.webp
 - solheimajokull_fire_sky.webp
-- stegastein_aurlandsfjord.webp
 - teotihuacan_pyramid_of_the_moon.webp
 - teotihuacan_pyramid_steps.webp
 - thingvellir_low_sun.webp
