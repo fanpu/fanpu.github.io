@@ -3,7 +3,7 @@ title: "DynPartition: Automatic Optimal Pipeline Parallelism of Dynamic Neural N
 layout: post
 tags: [ml-systems]
 cover: hallstatt.webp
-cover_preview: hallstatt.webp
+cover_preview: hallstatt_preview.webp
 caption: Hallstatt, Gmunden, Austria
 class: post-template
 author: fanpu

@@ -3,7 +3,7 @@ title: "Breaking CMU's Bomblab with Angr for Fun and Profit - Part 7"
 layout: post
 tags: [rev, ctf, code]
 cover: campton.webp
-cover_preview: campton.webp
+cover_preview: campton_preview.webp
 caption: Campton, New Hampshire, USA. We went skiing in the area.
 class: post-template
 author: fanpu

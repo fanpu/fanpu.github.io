@@ -3,7 +3,7 @@ title: "CMU 15-441/641 Computer Networks Course Review"
 layout: post
 tags: [courses, systems]
 cover: mojave_national_preserve.webp
-cover_preview: mojave_national_preserve.webp
+cover_preview: mojave_national_preserve_preview.webp
 caption: Mojave National Preserve, California, USA
 class: post-template
 author: fanpu

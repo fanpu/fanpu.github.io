@@ -3,7 +3,7 @@ title: "Research Sprint Day 2 - Rooflines"
 layout: distill
 tags: [machine-learning, linear-attention]
 cover: whitney_lake.webp
-cover_preview: whitney_lake.webp
+cover_preview: whitney_lake_preview.webp
 caption: Mt. Tumanguya (Whitney), Sierra Nevada, California, U.S
 class: post-template
 author: fanpu

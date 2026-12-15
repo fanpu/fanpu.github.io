@@ -3,7 +3,7 @@ title: "Efficient Low Rank Approximation via Affine Embeddings"
 layout: post
 tags: [theory, machine-learning, math]
 cover: poo_poo_point.webp
-cover_preview: poo_poo_point.webp
+cover_preview: poo_poo_point_preview.webp
 caption: Poo Poo Point, Cougar Mountains, Washington, USA
 class: post-template
 author: fanpu

@@ -3,7 +3,7 @@ title: "Playing Atari using Deep Reinforcement Learning"
 layout: post
 tags: [machine-learning]
 cover: devils_postpile.webp
-cover_preview: devils_postpile.webp
+cover_preview: devils_postpile_preview.webp
 caption: Devils Postpile National Monument, Mammoth Lakes, California, USA
 class: post-template
 author: fanpu

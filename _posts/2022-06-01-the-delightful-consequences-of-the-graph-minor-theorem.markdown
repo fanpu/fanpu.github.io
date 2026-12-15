@@ -3,7 +3,7 @@ title: "The Delightful Consequences of the Graph Minor Theorem"
 layout: post
 tags: [math, theory]
 cover: kenai_fjords_glacier.webp
-cover_preview: kenai_fjords_glacier.webp
+cover_preview: kenai_fjords_glacier_preview.webp
 caption: Exit Glacier, Kenai Fjords National Park, Alaska, USA
 class: post-template
 author: fanpu

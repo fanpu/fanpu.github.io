@@ -3,7 +3,7 @@ title: "Research Sprint Day 1 - Verifying the flash-linear-attention Gated Delta
 layout: distill
 tags: [machine-learning, linear-attention]
 cover: whitney_ascent.webp
-cover_preview: whitney_ascent.webp
+cover_preview: whitney_ascent_preview.webp
 caption: Mt. Tumanguya (Whitney), Sierra Nevada, California, U.S
 class: post-template
 author: fanpu

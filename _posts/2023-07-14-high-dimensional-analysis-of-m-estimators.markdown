@@ -3,7 +3,7 @@ title: "A Unified Framework for High-Dimensional Analysis of M-Estimators with D
 layout: post
 tags: [statistics, machine-learning]
 cover: dionysus_delphi.webp
-cover_preview: dionysus_delphi.webp
+cover_preview: dionysus_delphi_preview.webp
 caption: Theatre of Dionysus at Delphi, Greece
 class: post-template
 author: fanpu

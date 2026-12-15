@@ -3,7 +3,7 @@ title: "HopSkipJumpAttack: An Efficient Adversarial Attack against Machine Learn
 layout: post
 tags: [machine-learning]
 cover: sulphur_springs.webp
-cover_preview: sulphur_springs.webp
+cover_preview: sulphur_springs_preview.webp
 caption: Hot Creek Geologic Site, Mammoth Lakes, California, USA
 class: post-template
 author: fanpu

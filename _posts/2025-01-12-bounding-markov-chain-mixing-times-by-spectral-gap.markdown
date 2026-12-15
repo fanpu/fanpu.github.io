@@ -3,7 +3,7 @@ title: "Bounding Mixing Times of Markov Chains via the Spectral Gap"
 layout: post
 tags: [math, machine-learning]
 cover: fallingwater.webp
-cover_preview: fallingwater.webp
+cover_preview: fallingwater_preview.webp
 caption: Fallingwater, designed by Frank Lloyd Wright. Laurel Highlands, Pennsylvania, USA
 class: post-template
 author: fanpu

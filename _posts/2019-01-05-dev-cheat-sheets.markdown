@@ -2,7 +2,7 @@
 layout: post
 tags: [code]
 cover: college_of_engineering.webp
-cover_preview: college_of_engineering.webp
+cover_preview: college_of_engineering_preview.webp
 caption: CMU College of Engineering and Wean Hall
 class: post-template
 author: fanpu

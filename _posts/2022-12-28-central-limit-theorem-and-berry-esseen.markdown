@@ -3,7 +3,7 @@ title: "A Concise Proof of the Central Limit Theorem, and Its Actually Useful Ve
 layout: post
 tags: [math, machine-learning]
 cover: maine.webp
-cover_preview: maine.webp
+cover_preview: maine_preview.webp
 caption: Acadia National Park, Maine, USA
 class: post-template
 author: fanpu

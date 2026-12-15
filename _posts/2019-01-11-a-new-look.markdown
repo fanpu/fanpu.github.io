@@ -2,7 +2,7 @@
 layout: post
 tags: [Jekyll, blog]
 cover: wean_hall.webp
-cover_preview: wean_hall.webp
+cover_preview: wean_hall_preview.webp
 caption: Doherty Hall and Wean Hall, Carnegie Mellon University
 class: post-template
 author: fanpu

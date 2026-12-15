@@ -3,7 +3,7 @@ title: "Neural Networks from Maximizing Rate Reduction"
 layout: post
 tags: [machine-learning, statistics]
 cover: aoraki.webp
-cover_preview: aoraki.webp
+cover_preview: aoraki_preview.webp
 caption: Mt. Aoraki (Mt. Cook), South Island, New Zealand
 class: post-template
 author: fanpu

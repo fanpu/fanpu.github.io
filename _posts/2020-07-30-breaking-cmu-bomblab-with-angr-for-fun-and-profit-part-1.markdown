@@ -3,7 +3,7 @@ title: "Breaking CMU's Bomblab with Angr for Fun and Profit - Part 1"
 layout: post
 tags: [rev, ctf, code]
 cover: arapaho.webp
-cover_preview: arapaho.webp
+cover_preview: arapaho_preview.webp
 caption: Arapaho Glacier, Roosevelt National Forest, Colorado, USA
 class: post-template
 author: fanpu

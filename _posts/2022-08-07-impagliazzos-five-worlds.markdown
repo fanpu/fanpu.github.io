@@ -3,7 +3,7 @@ title: "Impagliazzo's Five Worlds, or The Computational (Im)Possibilities of The
 layout: post
 tags: [complexity-theory, computer-science]
 cover: denali.webp
-cover_preview: denali.webp
+cover_preview: denali_preview.webp
 caption: Denali National Park, Alaska
 description: >
     Most people have probably heard of the P = NP? problem in some shape or

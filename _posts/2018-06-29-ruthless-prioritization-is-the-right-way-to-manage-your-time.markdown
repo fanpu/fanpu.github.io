@@ -2,7 +2,7 @@
 layout: post
 tags: [general, startup]
 cover: saleswhale/saleswhale_team_photo_fun_resize.webp
-cover_preview: saleswhale/saleswhale_team_photo_fun_resize.webp
+cover_preview: saleswhale/saleswhale_team_photo_fun_resize_preview.webp
 class: post-template
 author: fanpu
 giscus_comments: true

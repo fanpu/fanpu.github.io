@@ -2,7 +2,7 @@
 layout: post
 tags: [software engineering, startup]
 cover: saleswhale/saleswhale_offsite_resize.webp
-cover_preview: saleswhale/saleswhale_offsite_resize.webp
+cover_preview: saleswhale/saleswhale_offsite_resize_preview.webp
 caption: Saleswhale offsite!
 class: post-template
 author: fanpu

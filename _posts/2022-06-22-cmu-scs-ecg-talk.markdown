@@ -3,7 +3,7 @@ title: "My Sharing at the Hwa Chong Undergrad Alumni Forum"
 layout: post
 tags: [general, opinion]
 cover: arapaho-lake.webp
-cover_preview: arapaho-lake.webp
+cover_preview: arapaho-lake_preview.webp
 caption: Arapaho Lakes, Arapaho and Roosevelt National Forests, Colorado, USA
 class: post-template
 author: fanpu

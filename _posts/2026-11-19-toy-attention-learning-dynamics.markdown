@@ -3,7 +3,7 @@ title: "Attention in the y = abx Toy Model"
 layout: distill
 tags: [machine-learning, learning-dynamics, attention]
 cover: stegastein_aurlandsfjord.webp
-cover_preview: stegastein_aurlandsfjord.webp
+cover_preview: stegastein_aurlandsfjord_preview.webp
 caption: Stegastein, Vestland, Norway
 class: post-template
 author: fanpu

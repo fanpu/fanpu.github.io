@@ -3,7 +3,7 @@ title: "The CMU Steam Tunnels and Wean 9"
 layout: post
 tags: [general, cmu]
 cover: cmu_steam_tunnels/tunnel.webp
-cover_preview: cmu_steam_tunnels/tunnel.webp
+cover_preview: cmu_steam_tunnels/tunnel_preview.webp
 caption: A section of the underground steam tunnels
 class: post-template
 author: fanpu

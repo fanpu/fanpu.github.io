@@ -3,7 +3,7 @@ title: "Improving Domain Adaptation of Transformer Models For Generating Reddit 
 layout: post
 tags: [machine-learning, project]
 cover: rainier_view.webp
-cover_preview: rainier_view.webp
+cover_preview: rainier_view_preview.webp
 caption: Skyline Loop Trail, Mount Rainier National Park, Washington, USA
 class: post-template
 author: fanpu

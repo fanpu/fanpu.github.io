@@ -3,7 +3,7 @@ title: "Policy Gradient Methods: Natural Policy Gradients, PPO, TRPO"
 layout: post
 tags: [machine-learning, code]
 cover: red_rock.webp
-cover_preview: red_rock.webp
+cover_preview: red_rock_preview.webp
 caption: Valley of Fire State Park, Overton, Nevada, USA
 class: post-template
 author: fanpu

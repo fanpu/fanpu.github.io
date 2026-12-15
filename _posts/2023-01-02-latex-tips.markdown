@@ -3,7 +3,7 @@ title: "The Art of LaTeX: Common Mistakes, and Advice for Typesetting Beautiful,
 layout: post
 tags: [code, general]
 cover: ubin_pond.webp
-cover_preview: ubin_pond.webp
+cover_preview: ubin_pond_preview.webp
 caption: Pulau Ubin, Singapore
 class: post-template
 author: fanpu

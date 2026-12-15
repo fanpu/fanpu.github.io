@@ -3,7 +3,7 @@ title: "Breaking CMU's Bomblab with Angr for Fun and Profit - Part 5"
 layout: post
 tags: [rev, ctf, code]
 cover: niagara_falls.webp
-cover_preview: niagara_falls.webp
+cover_preview: niagara_falls_preview.webp
 caption: Niagara Falls, New York, USA
 class: post-template
 author: fanpu

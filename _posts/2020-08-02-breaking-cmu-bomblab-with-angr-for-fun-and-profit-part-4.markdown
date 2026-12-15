@@ -3,7 +3,7 @@ title: "Breaking CMU's Bomblab with Angr for Fun and Profit - Part 4"
 layout: post
 tags: [rev, ctf]
 cover: erie.webp
-cover_preview: erie.webp
+cover_preview: erie_preview.webp
 caption: Lake Erie, Erie, Pennsylvania, USA
 class: post-template
 author: fanpu

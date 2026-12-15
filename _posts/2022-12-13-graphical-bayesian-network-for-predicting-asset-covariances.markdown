@@ -3,7 +3,7 @@ title: "Graphical Bayesian Networks with Topic Modeling Priors for Predicting As
 layout: post
 tags: [machine-learning, project]
 cover: rainier.webp
-cover_preview: rainier.webp
+cover_preview: rainier_preview.webp
 caption: Mount Rainier, Mount Rainier National Park, Washington, USA
 class: post-template
 author: fanpu

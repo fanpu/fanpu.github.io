@@ -3,7 +3,7 @@ title: "AdamW Weights Are an EMA of Optimizer Updates"
 layout: distill
 tags: [machine-learning]
 cover: copenhagen_canal_boats.webp
-cover_preview: copenhagen_canal_boats.webp
+cover_preview: copenhagen_canal_boats_preview.webp
 caption: Copenhagen, Denmark
 class: post-template
 author: fanpu

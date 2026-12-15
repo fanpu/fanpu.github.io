@@ -3,7 +3,7 @@ title: "Why you can't create a value with the Bottom type (and why it's still us
 layout: post
 tags: [code, pl-theory]
 cover: coyote_valley.webp
-cover_preview: coyote_valley.webp
+cover_preview: coyote_valley_preview.webp
 caption: Coyote Valley Trail, Rocky Mountain National Park, Colorado, USA
 class: post-template
 author: fanpu

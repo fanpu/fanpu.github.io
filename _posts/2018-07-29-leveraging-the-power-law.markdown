@@ -2,7 +2,7 @@
 layout: post
 tags: [software engineering, general, startup]
 cover: drama.webp
-cover_preview: drama.webp
+cover_preview: drama_preview.webp
 caption: Carnegie Mellon School of Drama
 class: post-template
 author: fanpu

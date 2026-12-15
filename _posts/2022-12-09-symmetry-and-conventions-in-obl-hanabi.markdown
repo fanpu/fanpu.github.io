@@ -3,7 +3,7 @@ title: "Analysis of Symmetry and Conventions in Off-Belief Learning (OBL) in Han
 layout: post
 tags: [machine-learning, project]
 cover: boston.webp
-cover_preview: boston.webp
+cover_preview: boston_preview.webp
 caption: Boston, Massachusetts, USA
 class: post-template
 author: fanpu

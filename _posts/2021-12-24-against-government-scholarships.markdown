@@ -3,7 +3,7 @@ title: "Against Government Scholarships"
 layout: post
 tags: [general]
 cover: yosemite_waterfall.webp
-cover_preview: yosemite_waterfall.webp
+cover_preview: yosemite_waterfall_preview.webp
 caption: Vernal Falls, Yosemite National Park, California, USA
 class: post-template
 author: fanpu

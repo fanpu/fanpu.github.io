@@ -3,7 +3,7 @@ title: "Pseudo-determinism for Graph Streaming Problems"
 layout: post
 tags: [theory, project]
 cover: rainier_top.webp
-cover_preview: rainier_top.webp
+cover_preview: rainier_top_preview.webp
 caption: View from Skyline Loop Trail, Mount Rainier National Park, Washington, USA
 class: post-template
 author: fanpu

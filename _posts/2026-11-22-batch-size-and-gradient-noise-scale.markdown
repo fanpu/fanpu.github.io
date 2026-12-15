@@ -4,7 +4,7 @@ published: true
 layout: distill
 tags: [machine-learning]
 cover: aurland_green_slopes.webp
-cover_preview: aurland_green_slopes.webp
+cover_preview: aurland_green_slopes_preview.webp
 caption: Aurland, Vestland, Norway
 class: post-template
 author: fanpu

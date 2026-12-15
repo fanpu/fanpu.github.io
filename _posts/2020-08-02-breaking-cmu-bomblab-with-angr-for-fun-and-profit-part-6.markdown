@@ -3,7 +3,7 @@ title: "Breaking CMU's Bomblab with Angr for Fun and Profit - Part 6"
 layout: post
 tags: [rev, ctf, code]
 cover: lake_placid.webp
-cover_preview: lake_placid.webp
+cover_preview: lake_placid_preview.webp
 caption: Lake Placid, New York, USA
 class: post-template
 author: fanpu

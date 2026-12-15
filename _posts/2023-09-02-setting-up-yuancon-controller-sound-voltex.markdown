@@ -3,7 +3,7 @@ title: "Playing Sound Voltex at Home: Setting Up Unnamed SDVX Clone with the Yua
 layout: post
 tags: [general, rhythm-games]
 cover: sdvx/sdvx_banner.webp
-cover_preview: sdvx/sdvx_banner.webp
+cover_preview: sdvx/sdvx_banner_preview.webp
 caption: The mascots of Sound Voltex series, Rasis and Grace
 class: post-template
 author: fanpu

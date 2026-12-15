@@ -3,7 +3,7 @@ title: "Quantum physics inaccuracies in Seishun Buta Yaro (Rascal Does Not Dream
 layout: post
 tags: [general]
 cover: bunny_senpai.webp
-cover_preview: bunny_senpai.webp
+cover_preview: bunny_senpai_preview.webp
 caption: A still from Seishun Buta Yaro
 class: post-template
 author: fanpu

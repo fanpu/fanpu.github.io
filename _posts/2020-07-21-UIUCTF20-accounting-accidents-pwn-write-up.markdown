@@ -3,7 +3,7 @@ title:  "UIUCTF20 Accounting Accidents Pwn Writeup"
 layout: post
 tags: [pwn, ctf, code]
 cover: tallac_journey.webp
-cover_preview: tallac_journey.webp
+cover_preview: tallac_journey_preview.webp
 caption: View on the way to the summit of Mount Tallac, Lake Tahoe, California, USA
 class: post-template
 author: fanpu

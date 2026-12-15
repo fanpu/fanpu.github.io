@@ -3,7 +3,7 @@ title: "Writing a DPLL SAT Solver"
 layout: post
 tags: [code]
 cover: tallac.webp
-cover_preview: tallac.webp
+cover_preview: tallac_preview.webp
 caption: View from summit of Mt Tallac, Lake Tahoe, California, USA
 class: post-template
 author: fanpu

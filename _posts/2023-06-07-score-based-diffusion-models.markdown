@@ -3,7 +3,7 @@ title: "Score-Based Diffusion Models"
 layout: post
 tags: [machine-learning]
 cover: santorini_oia_2.webp
-cover_preview: santorini_oia_2.webp
+cover_preview: santorini_oia_2_preview.webp
 caption: Oia, Santorini, Greece
 class: post-template
 author: fanpu

@@ -4,7 +4,7 @@ published: false
 layout: distill
 tags: [machine-learning, linear-attention]
 cover: kearsarge_pass.webp
-cover_preview: kearsarge_pass.webp
+cover_preview: kearsarge_pass_preview.webp
 caption: Kearsarge Pass, Sierra Nevada, California, U.S
 class: post-template
 author: fanpu

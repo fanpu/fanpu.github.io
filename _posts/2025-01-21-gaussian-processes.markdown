@@ -3,7 +3,7 @@ title: "An Intuitive Introduction to Gaussian Processes"
 layout: post
 tags: [machine-learning, math, statistics]
 cover: rainier-cowlitz-glacier.webp
-cover_preview: rainier-cowlitz-glacier.webp
+cover_preview: rainier-cowlitz-glacier_preview.webp
 caption: Cowlitz Glacier on Mt Rainier. Washington, USA
 class: post-template
 author: fanpu

@@ -3,7 +3,7 @@ title: "Notes on the Ultra-Scale Playbook"
 layout: post
 tags: [machine-learning, gpu]
 cover: rainier-cowlitz-glacier.webp
-cover_preview: rainier-cowlitz-glacier.webp
+cover_preview: rainier-cowlitz-glacier_preview.webp
 caption: Cowlitz Glacier on Mt Rainier. Washington, USA
 class: post-template
 author: fanpu

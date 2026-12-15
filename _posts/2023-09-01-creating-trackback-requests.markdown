@@ -3,7 +3,7 @@ title: "Creating Trackback Requests for Static Sites"
 layout: post
 tags: [code, general]
 cover: fuji_ascent_1.webp
-cover_preview: fuji_ascent_1.webp
+cover_preview: fuji_ascent_1_preview.webp
 caption: Yoshida Trail ascent on Mt Fuji, Shizuoka Prefecture, Japan
 class: post-template
 author: fanpu

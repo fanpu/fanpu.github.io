@@ -3,7 +3,7 @@ title: "Notes on 'The Llama 3 Herd of Models'"
 layout: post
 tags: [machine-learning]
 cover: furano.webp
-cover_preview: furano.webp
+cover_preview: furano_preview.webp
 caption: Lavender Fields in Biei, Kamikawa Subprefecture, Hokkaido, Japan
 class: post-template
 author: fanpu

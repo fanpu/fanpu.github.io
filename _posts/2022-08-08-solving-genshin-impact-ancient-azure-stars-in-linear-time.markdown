@@ -3,7 +3,7 @@ title: "Solving Genshin Impact's Ancient Azure Stars quest in Linear Time"
 layout: post
 tags: [general, code]
 cover: mona.webp
-cover_preview: mona.webp
+cover_preview: mona_preview.webp
 caption: Mona in the event domain, Genshin Impact
 class: post-template
 author: fanpu

@@ -3,7 +3,7 @@ title: "Breaking CMU's Bomblab with Angr for Fun and Profit - Part 3"
 layout: post
 tags: [rev, ctf, code]
 cover: lily_mountain.webp
-cover_preview: lily_mountain.webp
+cover_preview: lily_mountain_preview.webp
 caption: View from Lily Mountain Trail, Rocky Mountain National Park, Colorado, USA
 class: post-template
 author: fanpu
