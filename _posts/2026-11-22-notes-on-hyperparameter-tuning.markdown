@@ -133,8 +133,8 @@ a slope of $0.003 / 23 = 1.3 \times 10^{-4}$, which is in the costly range.
     class="z-depth-1"
     zoomable=true
     num=5
-    alt="Final validation loss at four learning rates, against warmup steps on the left and against peak learning rate divided by warmup steps on the right."
-    caption="Left: final validation loss against warmup steps at four learning rates. Right: the same runs against the ramp slope. Loss rises once the slope passes about $3 \times 10^{-5}$ per step."
+    alt="Runs at four learning rates. The left panel plots final validation loss against warmup steps. The right panel plots each run's loss minus the loss of the longest-warmup run at the same learning rate, against peak learning rate divided by warmup steps."
+    caption="Left: final validation loss against warmup steps at four learning rates. Right: each run's loss minus the loss of the longest-warmup run at the same learning rate, against the ramp slope, peak learning rate divided by warmup steps."
 %}
 
 ### Learning rate and weight decay
