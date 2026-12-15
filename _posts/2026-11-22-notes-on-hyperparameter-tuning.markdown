@@ -3,9 +3,9 @@ title: "Notes on Hyperparameter Tuning"
 published: false
 layout: distill
 tags: [machine-learning]
-cover: stegastein_aurlandsfjord.webp
-cover_preview: stegastein_aurlandsfjord.webp
-caption: Stegastein, Vestland, Norway
+cover: sognefjord_low_cloud.webp
+cover_preview: sognefjord_low_cloud.webp
+caption: Sognefjord, Vestland, Norway
 class: post-template
 author: fanpu
 giscus_comments: true

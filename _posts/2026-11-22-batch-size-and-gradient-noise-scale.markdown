@@ -3,9 +3,9 @@ title: "Understanding How Batch Size Relates to Gradient Noise Scale"
 published: true
 layout: distill
 tags: [machine-learning]
-cover: olancha_milky_way.webp
-cover_preview: olancha_milky_way.webp
-caption: Olancha, California, USA
+cover: aurland_green_slopes.webp
+cover_preview: aurland_green_slopes.webp
+caption: Aurland, Vestland, Norway
 class: post-template
 author: fanpu
 giscus_comments: true

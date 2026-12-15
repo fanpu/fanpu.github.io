@@ -2,9 +2,9 @@
 title: "Attention in the y = abx Toy Model"
 layout: distill
 tags: [machine-learning, learning-dynamics, attention]
-cover: kinkakuji.webp
-cover_preview: kinkakuji.webp
-caption: Kinkaku-ji, Kyoto, Japan
+cover: stegastein_aurlandsfjord.webp
+cover_preview: stegastein_aurlandsfjord.webp
+caption: Stegastein, Vestland, Norway
 class: post-template
 author: fanpu
 giscus_comments: true

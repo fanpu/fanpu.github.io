@@ -2,9 +2,9 @@
 title: "AdamW Weights Are an EMA of Optimizer Updates"
 layout: distill
 tags: [machine-learning]
-cover: aurland_green_slopes.webp
-cover_preview: aurland_green_slopes.webp
-caption: Aurland, Vestland, Norway
+cover: copenhagen_canal_boats.webp
+cover_preview: copenhagen_canal_boats.webp
+caption: Copenhagen, Denmark
 class: post-template
 author: fanpu
 giscus_comments: true
