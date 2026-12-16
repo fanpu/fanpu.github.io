@@ -58,9 +58,9 @@ ninja.data = [{
               handler: () => {
                 window.location.href = "";
               },
-            },{id: "post-notes-on-hyperparameter-tuning",
+            },{id: "post-hyperparameter-tuning-on-small-transformer-models",
       
-        title: "Notes on Hyperparameter Tuning",
+        title: "Hyperparameter Tuning on Small Transformer Models",
       
       description: "",
       section: "Posts",
