@@ -32,20 +32,6 @@ $$
 \Delta \theta = -\eta \frac{\hat{m}}{\sqrt{\hat{v}} + \varepsilon}.
 $$
 
-## Only $$\varepsilon$$ sees the gradient scale
-
-Suppose we scale all gradients by some $$c > 0$$. Then $$\hat{m}$$ becomes
-$$c \hat{m}$$ and $$\hat{v}$$ becomes $$c^2 \hat{v}$$, so the step becomes
-
-$$
--\eta \frac{c \hat{m}}{c \sqrt{\hat{v}} + \varepsilon}
-= -\eta \frac{\hat{m}}{\sqrt{\hat{v}} + \frac{\varepsilon}{c}}.
-$$
-
-This is the same step we would get with the original gradients and
-$$\varepsilon / c$$ in place of $$\varepsilon$$. So the size of the gradients
-only matters through $$\varepsilon$$.
-
 ## The two regimes in Adam
 
 We can rewrite the step as
