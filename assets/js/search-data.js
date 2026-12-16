@@ -58,7 +58,18 @@ ninja.data = [{
               handler: () => {
                 window.location.href = "";
               },
-            },{id: "post-hyperparameter-tuning-on-small-transformer-models",
+            },{id: "post-a-tale-of-two-regimes-adam-39-s-ε",
+      
+        title: "A Tale of Two Regimes: Adam&#39;s ε",
+      
+      description: "The choice of Adam&#39;s ε is often an afterthought where most people stick with the 1e-8 defaults, but depending on the scale of gradients and size of ε, this changes Adam to look like either sign SGD, or SGD with momentum with learning rate η/ε.",
+      section: "Posts",
+      handler: () => {
+        
+          window.location.href = "/blog/2026/a-tale-of-two-regimes-adams-epsilon/";
+        
+      },
+    },{id: "post-hyperparameter-tuning-on-small-transformer-models",
       
         title: "Hyperparameter Tuning on Small Transformer Models",
       
