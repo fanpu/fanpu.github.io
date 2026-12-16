@@ -8,30 +8,31 @@ caption: Sognefjord, Vestland, Norway
 class: post-template
 author: fanpu
 giscus_comments: true
-description: ""
+description: "Empirical results and theory on how to think about hyperparameter tuning."
 authors:
   - name: Fan Pu Zeng
     url: "https://fanpu.io"
 toc: true
 ---
 
-These are notes from my investigation into hyperparameter tuning, largely
-inspired by
-[Stanford CS 312: Deep Learning Alchemy](https://deep-learning-alchemy.github.io/).
+## Hyperparameter Tuning with Educated Priors
 
-The broad goals of this investigation is to understand the importance of each hyperparameter, and how they
-interact with each other. This includes: 
+At the scale of today's expensive training runs, one can no longer rely on
+classical hyperparamter tuning techniques like grid search or bayesian
+optimization to choose optimal hyperparamters. This post explores the importance
+of various hyperparameters and how they interact with each other.
 
-- Learning rate
-- Weight decay
-- Warmup fraction
-- Batch size
-- LR schedule
-- Adam betas
-- Grad clipping
-- Final LR
+In this post, we will explore how:
+- Learning rate is by far the most important knob to tune
+- Weight decay is not very sensitive
+- Too little warmup steps hurts a lot. The amount of warmup steps required depends on the peak LR, as steep LR ramp-up hurts
+- Large batches degrade fixed-token runs (due to fewer optimizer steps)
+- Learning rate decay helps significantly. The specific shape of decay (lienar, cosine) does not matter as much as having any decay at all
+- Hold peak LR x weight decay x optimizer steps constant after tuning, as this influences the total amount of decay
 
 ## Setup
+
+The context and architecture is largely driven from [Stanford CS 312: Deep Learning Alchemy](https://deep-learning-alchemy.github.io/).
 
 Each run trains a decoder-only transformer, varying the hyperparameters, and
 the runs are compute-matched. Table 1 lists the default recipe.
