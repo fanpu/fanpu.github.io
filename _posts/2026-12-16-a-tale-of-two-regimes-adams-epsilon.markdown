@@ -46,16 +46,16 @@ This is the same step we would get with the original gradients and
 $$\varepsilon / c$$ in place of $$\varepsilon$$. So the size of the gradients
 only matters through $$\varepsilon$$.
 
-## The two regimes
+## The two regimes in Adam
 
-Factor the step as
+We can rewrite the step as
 
 $$
 -\eta \frac{\hat{m}}{\sqrt{\hat{v}} + \varepsilon}
 = -\eta \frac{\hat{m}}{\sqrt{\hat{v}}} \cdot \frac{1}{1 + \frac{\varepsilon}{\sqrt{\hat{v}}}}.
 $$
 
-If the gradients of a coordinate keep the same sign, the first factor
+If the gradients of a coordinate maintain the same sign throughout steps, the first term 
 $$\hat{m} / \sqrt{\hat{v}}$$ becomes $$\pm 1$$. The scale of the update is then
 
 $$
@@ -95,10 +95,10 @@ behaves like momentum SGD.
 <div class="eps-fig l-page" id="eps-fig" markdown="0">
   <style>
     .eps-fig { margin: 1.5rem 0; font-size: 0.9rem; color: var(--global-text-color);
-      --eps-adam: var(--global-text-color); --eps-sign: #d1495b; --eps-sgd: #2f6fd6;
-      --eps-sign-bg: rgba(209, 73, 91, 0.07); --eps-sgd-bg: rgba(47, 111, 214, 0.07); }
-    html[data-theme="dark"] .eps-fig { --eps-sign: #ff7a8a; --eps-sgd: #7aa7ff;
-      --eps-sign-bg: rgba(255, 122, 138, 0.10); --eps-sgd-bg: rgba(122, 167, 255, 0.10); }
+      --eps-adam: var(--global-text-color); --eps-sign: #2f6fd6; --eps-sgd: #d1495b;
+      --eps-sign-bg: rgba(47, 111, 214, 0.07); --eps-sgd-bg: rgba(209, 73, 91, 0.07); }
+    html[data-theme="dark"] .eps-fig { --eps-sign: #7aa7ff; --eps-sgd: #ff7a8a;
+      --eps-sign-bg: rgba(122, 167, 255, 0.10); --eps-sgd-bg: rgba(255, 122, 138, 0.10); }
     .eps-fig .eps-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 0.4rem; }
     .eps-fig input[type="range"] { width: 260px; max-width: 60vw; accent-color: var(--global-theme-color); }
     .eps-fig .val { font-variant-numeric: tabular-nums; }
@@ -255,21 +255,21 @@ behaves like momentum SGD.
     el(trajSvg, "line", { class: "axis", x1: tx(X0), x2: tx(X0), y1: ty(Y0), y2: ty(Y1) });
   }
 
-  // r panel: log10 r in [-6, 4] against step on a log axis.
+  // r panel: log10 r in [-6, 4], small r (sign descent) at the top, against step on a log axis.
   var RW = 480, RH = 340, rm = { l: 44, r: 64, t: 10, b: 36 }, L0 = -6, L1 = 4;
   function rx(t) { return rm.l + Math.log10(Math.max(1, t)) / Math.log10(TN) * (RW - rm.l - rm.r); }
-  function ry(l) { return RH - rm.b - (cl(l, L0, L1) - L0) / (L1 - L0) * (RH - rm.t - rm.b); }
+  function ry(l) { return rm.t + (cl(l, L0, L1) - L0) / (L1 - L0) * (RH - rm.t - rm.b); }
   function drawR(S) {
     clear(rSvg);
     var xl = rm.l, xr = RW - rm.r, i, t;
-    el(rSvg, "rect", { class: "bg-sgd", x: xl, y: ry(L1), width: xr - xl, height: ry(0) - ry(L1) });
-    el(rSvg, "rect", { class: "bg-sign", x: xl, y: ry(0), width: xr - xl, height: ry(L0) - ry(0) });
+    el(rSvg, "rect", { class: "bg-sgd", x: xl, y: ry(0), width: xr - xl, height: ry(L1) - ry(0) });
+    el(rSvg, "rect", { class: "bg-sign", x: xl, y: ry(L0), width: xr - xl, height: ry(0) - ry(L0) });
     for (var e = L0; e <= L1; e += 2) {
       el(rSvg, "line", { class: "grid", x1: xl, x2: xr, y1: ry(e), y2: ry(e) });
       el(rSvg, "text", { x: xl - 8, y: ry(e) + 4, "text-anchor": "end" }, e === 0 ? "1" : "10" + sup(e));
     }
     for (t = 1; t <= TN; t *= 10) {
-      el(rSvg, "line", { class: "grid", x1: rx(t), x2: rx(t), y1: ry(L1), y2: ry(L0) });
+      el(rSvg, "line", { class: "grid", x1: rx(t), x2: rx(t), y1: ry(L0), y2: ry(L1) });
       el(rSvg, "text", { x: rx(t), y: RH - rm.b + 16, "text-anchor": "middle" }, stepLabel(t));
     }
     el(rSvg, "line", { class: "one", x1: xl, x2: xr, y1: ry(0), y2: ry(0) });
@@ -287,11 +287,13 @@ behaves like momentum SGD.
       }
       // Keep the two end labels at least 14 units apart; the flat one goes on top when tied.
       if (Math.abs(ly[0] - ly[1]) < 14) { var mid = (ly[0] + ly[1]) / 2, up = ly[1] <= ly[0] ? 1 : 0; ly[up] = mid - 7; ly[1 - up] = mid + 7; }
+      var over = Math.max(ly[0], ly[1]) - (RH - rm.b - 4);
+      if (over > 0) { ly[0] -= over; ly[1] -= over; }
       for (i = 0; i < 2; i++) el(rSvg, "text", { class: "lab-line halo", x: rx(rs[n - 1][0]) + 6, y: ly[i] }, i ? "θ₂ flat" : "θ₁ steep");
     }
-    el(rSvg, "text", { class: "lab-sgd halo", x: xl + 8, y: ry(L1) + 16 }, "momentum SGD regime");
-    el(rSvg, "text", { class: "lab-sign halo", x: xl + 8, y: ry(L0) - 8 }, "sign-descent regime");
-    el(rSvg, "line", { class: "axis", x1: xl, x2: xr, y1: ry(L0), y2: ry(L0) });
+    el(rSvg, "text", { class: "lab-sgd halo", x: xl + 8, y: ry(L1) - 8 }, "momentum SGD regime");
+    el(rSvg, "text", { class: "lab-sign halo", x: xl + 8, y: ry(L0) + 16 }, "sign-descent regime");
+    el(rSvg, "line", { class: "axis", x1: xl, x2: xr, y1: ry(L1), y2: ry(L1) });
     el(rSvg, "line", { class: "axis", x1: xl, x2: xl, y1: ry(L0), y2: ry(L1) });
   }
 
