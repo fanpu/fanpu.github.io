@@ -1,6 +1,5 @@
 ---
 title: "A Tale of Two Regimes: Adam's ε"
-published: false
 layout: distill
 tags: [machine-learning]
 cover: mt_aspiring_1_valley_flats.webp
