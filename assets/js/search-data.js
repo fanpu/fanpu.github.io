@@ -73,7 +73,7 @@ ninja.data = [{
       
         title: "Hyperparameter Tuning on Small Transformer Models",
       
-      description: "",
+      description: "Empirical results and theory on how to think about hyperparameter tuning.",
       section: "Posts",
       handler: () => {
         
