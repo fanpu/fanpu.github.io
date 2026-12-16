@@ -21,6 +21,12 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "One kernel to run them all. How megakernels keep a GPU busy"
+  url: /artifacts/megakernels/
+  thumb: /assets/img/artifacts/megakernels.webp
+  date: 2026-12-15
+  blurb: "When a small language model decodes one token at a time, the GPU spends much of that time stalled at the boundaries between the hundred or so programs that make up a forward pass. A megakernel runs the whole pass as one program that never exits. This page builds up the GPU background you need, shows where the stalls come from with a toy GPU you can run in your browser, and walks through how the fused version works. It ends with recent measurements showing where the idea stops paying off."
+
 - title: "When does row normalization help Muon?"
   url: /artifacts/row-normalization-spectral-gd/
   thumb: /assets/img/artifacts/row-normalization-spectral-gd.webp
