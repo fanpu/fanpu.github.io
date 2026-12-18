@@ -1,0 +1,63 @@
+<!-- Keep the opening in view on phones. Leave the links visible without JS. -->
+<style>
+  d-article d-contents {
+    padding-inline: 1rem;
+    width: 100%;
+    box-sizing: border-box;
+    display: block;
+  }
+  @media (min-width: 1025px) {
+    d-article d-contents { max-width: 300px; }
+  }
+  d-article d-contents nav button {
+    display: none;
+  }
+  @media (max-width: 1024px) {
+    d-article d-contents {
+      border-radius: 6px;
+      padding-block: .25rem;
+    }
+    d-article d-contents nav a {
+      color: #345672 !important;
+    }
+    d-article d-contents nav button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .6rem 0;
+      width: 100%;
+      border: none;
+      background: transparent;
+      font: inherit;
+      font-weight: 600;
+      color: inherit;
+    }
+    d-article d-contents nav button::after {
+      content: "+";
+      font-size: 1.15rem;
+    }
+    d-article d-contents nav button[aria-expanded=true]::after {
+      content: "−";
+    }
+    d-article d-contents nav:has(button) h3,
+    d-article d-contents nav button[aria-expanded=false] ~ ul {
+      display: none;
+    }
+  }
+</style>
+<script>
+  (() => {
+    const list = document.querySelector('d-contents nav ul.section-nav');
+    if (!list) return;
+    if (!list.id) list.id = 'spark-sections';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.textContent = 'Contents';
+    toggle.setAttribute('aria-controls', list.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    });
+    list.before(toggle);
+  })();
+</script>

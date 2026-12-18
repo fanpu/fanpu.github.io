@@ -4,6 +4,7 @@ date: 2026-12-18 12:07:00 +0800
 published: false
 layout: distill
 code_theme: slate
+toc: true
 tags: [machine-learning]
 class: post-template
 author: fanpu
@@ -13,6 +14,8 @@ authors:
   - name: Fan Pu Zeng
     url: "https://fanpu.io"
 ---
+
+{% include spark-contents.liquid %}
 
 *From 84 to 47 minutes on the DGX Spark · Part 1 of 7*
 
@@ -87,8 +90,11 @@ It helps to picture one head at one token. The query is the vector
 this token will use to score earlier tokens. Each earlier token offers
 a key. Their dot product determines how well they match. Rotating both
 vectors by angles tied to their positions lets that dot product depend
-on how far apart the tokens are. If I rotate both vectors by the same
-extra angle, the dot product stays the same.
+on how far apart the tokens are. For the rotation alone, turning a query and key pair by the
+same extra angle preserves their dot product. That's the intuition
+behind rotary position embeddings, often called RoPE. Our model
+then applies learned scales to individual coordinates. Those scales
+can change the dot product, so the order of these operations matters.
 
 So how do I tell whether the compiler has already fused these lines?
 
@@ -164,16 +170,16 @@ We've also left out the time backward spends reading the saved rotation
 and the time a replacement would spend reading the original input.
 Even half of 33 ms would be worth more than two minutes over the run.
 
-There's a second question I kept mixing up with the first. How much
-memory can I **free**? Reading and writing one 128 MiB buffer generates
+How much memory can I **free** by removing those transfers? Reading and writing one 128 MiB buffer generates
 256 MiB of traffic, but the buffer only occupies 128 MiB. A gradient
 buffer might live for a single kernel call. A saved activation might
 live from the start of forward to the end of backward. Their lifetimes
 matter when we measure peak memory.
 
-## Can I just write the two operations as one PyTorch function?
+## Can PyTorch fuse this for us?
 
-I tried that first. I even supplied the derivative by hand to specify
+I put both operations in the same Python function and supplied the
+derivative by hand to specify
 which values backward would need. The compiler still chose to save a
 full FP32 intermediate. It generated two forward kernels and three
 backward kernels per layer, including a copy to change the layout of a
@@ -187,10 +193,11 @@ tensor was gone, but we were still paying to move data between
 kernels. And when I checked the gradients, something much more serious
 was wrong.
 
-I'll come back to that bug after deriving the backward pass. What I
-wanted from Triton was control over two distinct decisions. Which
-values should survive until the next *kernel*, and which should survive
-until *backward*?
+I'll come back to that bug after deriving the backward pass.
+
+Triton lets me write GPU kernels in Python. I wanted to control two
+decisions. Which values should survive until the next *kernel*, and
+which should survive until *backward*?
 
 ## How to keep a row local
 
@@ -205,7 +212,6 @@ Notice that rotation preserves the sum of squares. In exact arithmetic
 we could compute the RMS before rotating. In floating point the order
 can change the answer, so I kept the original order.
 
-I wrote the kernel in Triton, which lets us program the GPU in Python.
 A Triton *program* is one instance of a kernel working on a block of
 data. I can choose the block so that a single program sees a complete
 row. If I split the 64 coordinates across independent programs, each
@@ -343,8 +349,8 @@ reductions add the partial results together. That final sum took about
 0.2 ms per step in one profile. Trying to eliminate every last kernel
 would have saved very little here.
 
-This is also where the earlier PyTorch version went wrong. I narrowed
-the failure to a small example that computed both row and column sums,
+The checkpointed PyTorch version got the weight gradient wrong here.
+I narrowed the failure to a small example that computed both row and column sums,
 then concatenated the two halves of the column sums. With 262,144
 rows and 64 columns, all 64 column sums were wrong under compilation.
 With 65,536 rows the example passed.
@@ -356,8 +362,9 @@ for the concatenated result without ever writing the sums into it.
 Disabling that optimization on PyTorch 2.14.1 brought the relative
 error in the small reproducer down to about one part in ten million.
 
-The original model didn't concatenate those reductions, and I couldn't
-reproduce the failure there. But two compiled runs could have agreed
+The unmodified trainer used the same compiler optimization in other
+places. It didn't concatenate those reductions, and I couldn't reproduce
+the failure when I compared its compiled and eager gradients. But two compiled runs could have agreed
 while sharing the same mistake. I added a comparison against eager
 PyTorch, which runs the operations without that compiler pass.
 
@@ -380,11 +387,11 @@ Then I ran the trainer with the fused operation switched off and on,
 keeping the same loss kernel. I discarded 20 steps to let compilation
 and warmup finish, then timed 200 steps in each run.
 
-| Measurement | Original operations | Fused |
+| Measurement | Original | Fused |
 |---|---:|---:|
-| Training step | 493.79 ms | 457.32 ms |
-| Peak allocation | 14.41 GiB | 13.44 GiB |
-| Compiled validation | 2.63 s | 2.62 s |
+| Training step | 493.79 ms | 457.32 ms |
+| Peak allocation | 14.41 GiB | 13.44 GiB |
+| Compiled validation | 2.63 s | 2.62 s |
 
 The **36.5 ms per step** would add up to about 5m 42s over 9,375
 updates. The validation result is useful too. During validation there's
@@ -444,21 +451,21 @@ the arithmetic for every element in the row.
 
 I went back to the original kernel and changed just one thing. Casting
 `eps` explicitly with `eps.to(tl.float32)` cut forward time from
-13.44 to 10.97 ms in this new comparison. With that fix in place, the
-shared table was worth keeping. The final version also fixed the
-launch settings at 32 tokens per program for forward and eight for
-backward, each with eight groups of 32 threads.
+13.44 to 10.97 ms in this new comparison. The final version combined that cast with a shared
+table and fixed launch settings. It used 32 tokens per program for
+forward and eight for backward, each with eight groups of 32 threads.
 
 The revised compiled forward agreed bit for bit with its eager version.
 The complete revision saved another 5.13 and 5.23 ms per training
-step in two comparisons. I only timed the scalar fix on its own in
-the kernel profile, so I can't assign it a separate whole-step saving.
+step in two comparisons. The middle point in Figure 2 isolates
+the cast in the kernel profile. The last point changes the table and
+launch settings together, so it can't tell us how much each contributed.
 
-The next time I see a slow operation in a profile, I'll start by
-looking at what the compiler wrote down for the next operation to
-read. In this case following one buffer led to a change in the
-backward formula, and checking that formula against eager execution
-caught a problem in the forward pass.
+The question I now ask when I open the generated code is who else
+needs this buffer. The second forward kernel needed the rotated row
+right away, so I could move its work into the first kernel. Backward
+needed the same row much later. To get rid of the buffer altogether,
+I had to work out how cheaply I could rebuild it.
 
 In [Part 2](/blog/2026/spark-2-optimizing-the-mlp/), we'll try the same
 trick on two 224 MiB tensors. This time, getting them back in backward
