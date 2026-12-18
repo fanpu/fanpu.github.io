@@ -1,215 +1,293 @@
 ---
 layout: page
-title: "Where did the 128 MiB go?"
-description: "Part 1 · A visual plan for investigating kernel fusion on the DGX Spark"
+title: "Why does layer 2 launch four kernels?"
+description: "DGX Spark · Part 1 · Proposed walkthrough"
 permalink: /spark-investigation/
 published: false
 nav: false
 sitemap: false
 _styles: |
-  .post { max-width: 800px; margin: 1.5rem auto 4rem; }
-  .post-header { padding-bottom: 1.2rem; border-bottom: 1px solid #cbd5df; margin-bottom: 1.5rem; }
-  .post-title { font-weight: 650; letter-spacing: -.03em; }
-  .post article { font: 18px/1.58 Georgia,serif; }
-  .post article h2, .post article h3 { font-family: system-ui,sans-serif; font-weight: 650; letter-spacing: -.02em; }
-  .post article h2 { margin: 2.2rem 0 .95rem; font-size: 1.5rem; }
-  .post article h3 { margin: 1.6rem 0 .65rem; font-size: 1.12rem; }
-  .post article p, .post article ul { max-width: 690px; margin-left: auto; margin-right:auto; }
-  .post article h2,.post article h3 { max-width:690px; margin-left:auto; margin-right:auto; }
-  .post article a { color:#135f92; text-decoration:underline; text-underline-offset:3px; }
-  .post article code { color:#172f44; background:#edf3f8; padding:.08rem .24rem; overflow-wrap:anywhere; }
-  .post article figure { margin:1.55rem auto; font:14px/1.45 system-ui,sans-serif; }
-  .post article figure img { display:block; max-width:100%; height:auto; margin:0 auto; }
-  .post article figcaption { margin:.65rem auto 0; max-width:690px; color:#485b70; text-align:left; }
-  .spark-plate { padding:16px; border:1px solid #d3dae2; background:white; color:#192732; border-radius:6px; }
-  .spark-plate a { display:block; cursor:zoom-in; }
-  .spark-plate img { width:100%; }
-  .spark-plate .source { margin-bottom:.6rem; font-weight:600; letter-spacing:.01em; font-size:13px; }
-  .spark-plate .labels { position:relative; height:2rem; margin-top:.32rem; font-size:13px; font-weight:650; }
-  .spark-plate .labels span { position:absolute; text-align:center; border-top:3px solid currentColor; padding-top:.25rem; }
-  .spark-plate .labels span:before,.spark-plate .labels span:after { content:''; display:block; position:absolute; top:-.48rem; height:.42rem; width:2px; background:currentColor; }
-  .spark-plate .labels span:before { left:0; }
-  .spark-plate .labels span:after { right:0; }
-  .spark-plate .file { margin-top:.9rem; border-top:1px solid #e7ebef; padding-top:.8rem; }
-  .spark-plate .op { background:#f6f8fb; padding:10px 12px; margin-top:.7rem; }
-  .spark-plate .op img { max-width:518px; margin:.45rem 0 0; }
-  .spark-plate .op b { color:#124e80; }
-  .post article .meta { margin:1.7rem auto; padding:.6rem 1rem; border-left:3px solid #65869c; color:#445569; font:14px/1.6 system-ui,sans-serif; }
-  .post article li { margin:.55rem 0; }
-  @media(max-width:560px){ .spark-plate { padding:10px; } .post article {font-size:17px;} .spark-plate .labels {font-size:11px;} .spark-plate .source { font-size:12px; } .post article h2 {font-size:1.3rem;} }
+  .post {max-width:780px;margin:1.5rem auto 4rem}
+  .post-header {border-bottom:1px solid #cdd6df;padding-bottom:1.1rem;margin-bottom:1.5rem}
+  .post-title {font-weight:650;letter-spacing:-.035em;line-height:1.15}
+  .post article {font:18px/1.6 Georgia,serif}
+  .post article p, .post article h2, .post article h3, .post article ul {max-width:680px;margin-left:auto;margin-right:auto}
+  .post article h2 {margin-top:2.1rem;margin-bottom:1rem;font:650 1.54rem/1.24 system-ui,sans-serif;letter-spacing:-.022em}
+  .post article h3 {margin-top:1.5rem;font:600 1.08rem/1.3 system-ui,sans-serif}
+  .post article a {color:#125a8a;text-decoration:underline;text-underline-offset:3px}
+  .post article code {color:#203c55;background:#f1f5f8;padding:.05em .19em;overflow-wrap:anywhere;font-size:.87em}
+  .post article .language-python {max-width:680px;margin:1rem auto}
+  .post article .language-python .highlight {background:#f3f7fa;border-radius:6px}
+  .post article .language-python pre {padding:.85rem;line-height:1.7}
+  .post article .language-python code {padding:0;background:transparent;font-size:clamp(11px,3.2vw,15px)}
+  .post article .language-python .n {color:#173e5e}
+  .post article .language-python .nf {color:#006859;font-weight:600}
+  .post article .language-python .p, .post article .language-python .o {color:#5b5476}
+  .post article figure {font:15px/1.42 system-ui,sans-serif;margin:1.45rem auto;color:#15293f}
+  .post article figcaption {color:#495d72;font:14px/1.5 system-ui,sans-serif;max-width:680px;text-align:left;margin:.75rem auto}
+  .post article .shot {background:white;padding:16px 18px;border-top:1px solid #c8d3dd;border-bottom:1px solid #c8d3dd}
+  .post article img {width:100%;height:auto;display:block}
+  .post article figure a:has(img) {display:block;cursor:zoom-in}
+  .post article .trace-title {font-weight:650;display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums;margin-bottom:.5rem}
+  .trace-title span {font-size:14px;color:#245777}
+  .shot .window {position:relative;overflow:hidden}
+  .shot .window img {max-width:none;width:103.7%;margin-left:-4.2%}
+  .shot .second img {margin-left:-2.6%}
+  .shot .window:after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,white,transparent 5%,transparent 58%,white 66%)}
+  .shot .second:after {background:linear-gradient(to right,white,transparent 5%,transparent 96%,white)}
+  .ruler {height:2.25rem;position:relative;margin-top:4px;font-size:13px;font-weight:650;line-height:1.3}
+  .ruler span {position:absolute;padding-top:5px;top:0;text-align:center;border-top:3px solid #1670a0;color:#145e8d}
+  .ruler .attn {color:#566271;border-color:#7b8896}
+  .post article .layers {margin-top:10px}
+  .post article .source {font-size:13px;font-weight:600;color:#50647a;margin:0 0 .75rem}
+  .post article table {width:100%;margin:0;border-collapse:collapse;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#192f46;background:white}
+  .post article td,.post article th {padding:.58rem .55rem;text-align:left;border-bottom:1px solid #dbe3e9;height:auto}
+  .post article th {font-size:13px;color:#465d73;font-weight:650;border-top:1px solid #c6d1db}
+  .post article .results td:nth-child(n+2) {white-space:nowrap}
+  .post article td code {background:none;font-size:.94em;padding:0;white-space:nowrap}
+  .post article .returns td:not(:first-child) {font:14px ui-monospace,monospace}
+  .post article .returns {max-width:550px;margin:auto}
+  .post article .returns+figcaption {max-width:550px}
+  .post article .calls tr:last-child {background:#f1f5f8}
+  .post article .calls .ln {font-size:.75em;color:#53697e;display:block}
+  .post article .calls td:first-child {font-weight:650}
+  .post article .calls td:nth-child(n+3) {font:14px/1.65 ui-monospace,monospace}
+  .post article .calls span:not(.ln) {display:inline-block}
+  .post article .q, .post article .fac, .post article .out {padding:0 .24em;border-radius:3px;font-weight:600}
+  .post article .q {color:#064773;background:#d6edff}
+  .post article .fac {color:#823605;background:#ffebcd}
+  .post article .out {color:#1b4151;box-shadow:inset 0 -2px #577888}
+  .post article .numbers {display:flex;gap:1rem;margin-top:.8rem;justify-content:space-between;flex-wrap:wrap}
+  .post article .numbers div {font-size:14px}
+  .post article .memo {border-top:1px solid #cdd6df;padding-top:.3rem;margin:2rem auto 0;font:15px/1.57 system-ui,sans-serif;color:#41556a}
+  .post article .memo h2 {font-size:1.2rem;margin-top:1rem}
+  .post article .memo li {margin:.5rem 0}
+  @media(max-width:600px) {
+    .post article {font-size:17px}
+    .post article h2 {font-size:1.32rem}
+    .post article .shot {padding:12px 0}
+    .post article .numbers {display:block;margin-top:.65rem}
+    .post article .numbers div {margin-top:.35rem}
+    .post article td,.post article th {padding:.42rem .21rem}
+    .post article table, .post article .calls td:nth-child(n+3) {font-size:clamp(11px,3.42vw,14px)}
+    .post article th, .ruler {font-size:12px}
+    .post article .calls td:nth-child(n+3) span:not(.ln) {display:table}
+    .post article .returns td:not(:first-child) {font-size:clamp(11px,3.2vw,14px)}
+    .post article .language-python pre {padding:.55rem}
+    .post article .calls .ln {font-size:10px}
+    .post article .calls td:nth-child(2) {max-width:6.2em}
+    .post article .calls td:last-child {min-width:4.55em}
+    .post article .trace-title span {font-size:13px}
+    .post article .trace-title {font-size:14px}
+    .post article .layers {margin-top:0}
+  }
 ---
 
-**The idea for the rewrite** is to give readers the same clues we had.
-Start with the profile, follow one query through the compiler, and
-let readers predict what will disappear from the next trace. Keep the
-7.4% result in the opening, but save the explanation of why we needed
-a new backward kernel until we find the second use of the query.
+Our transformer runs the same three lines of PyTorch in each of its
+eight layers. They rotate the queries and keys to encode token position,
+then normalize each vector before attention.
 
-This is a storyboard for [Part 1](/blog/2026/spark-1-finding-opportunities-for-kernel-fusion/).
-The screenshots below are actual captures. The text around them
-describes what each one would teach.
+```python
+q, k = apply_rotary_pos_emb(q, k, cos, sin)
+q = self.q_norm(q)
+k = self.k_norm(k)
+```
 
-## 1. Pick a suspicious interval
+We added up the GPU time spent on these three lines and their
+gradients across all eight layers. Over three profiled steps, they
+averaged **64.4 ms per step**, slightly more than attention itself
+at 63.2 ms. Why would rotating and rescaling vectors take as long
+as computing attention?
 
-Open with the existing step profile. Ask which bar is surprising.
-Matrix multiplication is expensive, as expected. The puzzle is that
-preparing queries and keys took **64.4 ms** per step, about as much
-GPU time as attention itself at **63.2 ms**. Both numbers include
-backward. Let the reader see the three lines of PyTorch responsible.
+A clue came from comparing two layers of the same model.
 
-Then narrow the question. What executes between the last projection
-and attention in a single layer? In Nsight Systems, expand the GPU
-timeline, find `flash_fwd_kernel` in the second layer and read left.
+## What changes between layers?
 
-<figure>
-  <div class="spark-plate">
-    <div class="source">Nsight Systems · Layer 2 · Time (ms)</div>
-    <a href="/assets/img/posts/spark/investigation/timeline.webp" title="Open full-size capture"><img src="/assets/img/posts/spark/investigation/timeline.webp" width="1037" height="94" alt="Nsight Systems between 32.5 and 38 milliseconds. Two repeated pairs of Triton launches precede the FlashAttention forward kernel."></a>
-    <div class="labels" aria-hidden="true"><span style="left:9.7%;width:33.55%;color:#096c9c">Pair A</span><span style="left:43.6%;width:32.3%;color:#a8480d">Pair B</span><span style="left:76.2%;width:21.6%;color:#374957">Attention</span></div>
-  </div>
-  <figcaption>Tap the image to enlarge. Follow the four launches between 32.88 and 36.69 ms. All four ran on CUDA stream 7. The viewer stacks neighboring events on two levels. The <a href="/assets/img/posts/spark/investigation/timeline.csv">six original events</a> include the preceding matrix product and the following attention call.</figcaption>
-</figure>
-
-**What would reconcile four launches with three lines of Python?**
-Ask the reader to make a prediction before decoding the long names.
-One plausible guess is that the first two blocks finish the query
-and the next two finish the key. The compiler output lets us test it.
-
-## 2. Follow the arguments
-
-Switch to the `tlparse` report. Under IR dumps, open the forward
-`inductor_output_code` entry. Look for the second attention call,
-then scan upward for its query input, `buf52`. This gives the reader
-a way to find the relevant code without knowing `buf46` in advance.
+Find the start of attention in each of the two Nsight Systems
+captures below. Follow the blue blocks immediately to its left.
+Each block represents one launch of a GPU function, or *kernel*.
+How many launches does it take to prepare the queries and keys?
 
 <figure>
-  <div class="spark-plate">
-    <div class="source">tlparse · IR dumps · Graph [0/0]</div>
-    <a href="/assets/img/posts/spark/investigation/index-tl.webp" title="Open full-size capture"><picture><source media="(max-width: 599px)" srcset="/assets/img/posts/spark/investigation/index-tl-narrow.webp"><img src="/assets/img/posts/spark/investigation/index-tl.webp" alt="The forward inductor_output_code entry in the tlparse report is highlighted between the post-gradient graph and Triton kernel information."></picture></a>
+  <div class="shot">
+    <div class="source">Nsight Systems · Same step, same scale</div>
+    <div class="trace-title">Layer 1<span>1.93 ms before attention</span></div>
+    <div class="window"><a href="/assets/img/posts/spark/investigation/first-area.webp" title="Enlarge layer 1"><img src="/assets/img/posts/spark/investigation/first-area.webp" alt="Layer 1. A single Triton kernel runs from 14.68 to 16.61 ms before FlashAttention."></a></div>
+    <div class="ruler" aria-hidden="true"><span style="left:6.5%;width:34.6%">1</span><span class="attn" style="left:41.4%;width:23.6%">Attention</span></div>
+    <div class="trace-title layers">Layer 2<span>3.81 ms before attention</span></div>
+    <div class="window second"><a href="/assets/img/posts/spark/investigation/second-area.webp" title="Enlarge layer 2"><img src="/assets/img/posts/spark/investigation/second-area.webp" alt="Layer 2. Four Triton kernels run in sequence between 32.88 and 36.69 ms before FlashAttention."></a></div>
+    <div class="ruler" aria-hidden="true"><span style="left:6.5%;width:16.9%">1</span><span style="left:23.8%;width:17.3%">2</span><span style="left:41.5%;width:15.6%">3</span><span style="left:57.5%;width:17.4%">4</span><span class="attn" style="left:75.2%;width:22.5%">Attention</span></div>
   </div>
-  <figcaption>Choose the forward file. Its first line identifies <code>0_forward</code>. File hashes and numbered kernel suffixes vary between compilations.</figcaption>
+  <figcaption>We aligned the start of query and key preparation. The clocks above each strip show the original timestamps. All these launches ran on stream 7. The numbers below mark their order. <a href="/assets/img/posts/spark/investigation/timeline.csv">Inspect the events</a>.</figcaption>
 </figure>
 
-Read the calls below from the bottom up. Line 1931 writes `buf52`.
-Two of its arguments, `buf46` and `buf49`, also appear in the earlier
-call on line 1922. Which one contains a full row?
+Layer 1 prepares both queries and keys in one launch. Layer 2 uses four.
+We checked [all ten recorded steps](/assets/img/posts/spark/investigation/profile.csv).
+The pattern held every time, with four launches in each of layers 2
+through 8. Both layers process the same number of tokens, heads and
+coordinates.
+
+Layer 1 shows that a single launch is possible for these shapes. **What do the extra kernels in
+layer 2 pass to one another?**
+
+## Work backward from attention
+
+The timeline gives us the order. To find the data dependencies,
+we need the code PyTorch generated. In `tlparse`, open the forward
+`inductor_output_code` file and search for the second call to
+`_scaled_dot_product_flash_attention`.
+
+Start at the **bottom** of the table. Attention takes the query
+first and the key second. Find the launch that produces `buf52`,
+then trace its inputs back one more step.
 
 <figure>
-  <div class="spark-plate">
-    <div class="source">1918–1919 · Allocate the two buffers</div>
-    <a href="/assets/img/posts/spark/investigation/allocate.webp" title="Open full-size capture"><picture><source media="(max-width: 599px)" srcset="/assets/img/posts/spark/investigation/allocate-narrow.webp"><img src="/assets/img/posts/spark/investigation/allocate.webp" alt="buf46 is FP32 with shape 64 by 8 by 1024 by 64. buf49 ends in 1 instead of 64."></picture></a>
-    <div class="source file">1922 · Third argument of the rotation kernel</div>
-    <a href="/assets/img/posts/spark/investigation/write-call.webp" title="Open full-size capture"><picture><source media="(max-width: 599px)" srcset="/assets/img/posts/spark/investigation/write-call-narrow.webp"><img src="/assets/img/posts/spark/investigation/write-call.webp" alt="In the first call, buf46 follows buf41 and primals_3."></picture></a>
-    <div class="op">Match argument 3 to <b>out_ptr0</b> in the signature on line 1070.
-      <a href="/assets/img/posts/spark/investigation/write.webp" title="Open full-size capture"><img src="/assets/img/posts/spark/investigation/write.webp" alt="Line 1123 stores the rotated value tmp27 through out_ptr0."></a>
-    </div>
-    <div class="source file">1931 · Second argument of the scaling kernel</div>
-    <a href="/assets/img/posts/spark/investigation/read-call.webp" title="Open full-size capture"><picture><source media="(max-width: 599px)" srcset="/assets/img/posts/spark/investigation/read-call-narrow.webp"><img src="/assets/img/posts/spark/investigation/read-call.webp" alt="In the second call for the query, buf46 follows the learned weights."></picture></a>
-    <div class="op">Match argument 2 to <b>in_ptr1</b> in the signature on line 1194.
-      <a href="/assets/img/posts/spark/investigation/read.webp" title="Open full-size capture"><img src="/assets/img/posts/spark/investigation/read.webp" alt="Line 1205 loads the value through in_ptr1 into tmp1."></a>
-    </div>
-  </div>
-  <figcaption>Selected lines from the generated forward file in tlparse. Gold follows the data, blue marks the pointer. A repeated buffer name alone gives no direction. The store and load establish it. The <a href="/assets/img/posts/spark/investigation/compiler.txt">numbered source excerpts</a> include both signatures, the intervening key call and the input to attention.</figcaption>
+  <table class="calls" aria-label="Forward calls for layer 2, abbreviated from the compiler output">
+    <thead><tr><th>Call</th><th>Operation</th><th>Reads</th><th>Writes</th></tr></thead>
+    <tbody>
+      <tr><td>1<span class="ln">1922</span></td><td>Rotate and reduce</td><td><span>buf41</span></td><td><span class="q">buf46</span> <span class="fac">buf49</span></td></tr>
+      <tr><td>2<span class="ln">1927</span></td><td>Rotate and reduce</td><td><span>buf43</span></td><td><span>buf47</span> <span>buf51</span></td></tr>
+      <tr><td>3<span class="ln">1931</span></td><td>Scale and cast</td><td><span class="q">buf46</span> <span class="fac">buf49</span></td><td><span class="out">buf52</span></td></tr>
+      <tr><td>4<span class="ln">1935</span></td><td>Scale and cast</td><td><span>buf47</span> <span>buf51</span></td><td><span>buf53</span></td></tr>
+      <tr><td>5<span class="ln">1937</span></td><td>Attention</td><td><span class="out">buf52</span> <span>buf53</span></td><td><span>buf54</span></td></tr>
+    </tbody>
+  </table>
+  <figcaption>Selected query and key arguments in execution order. The smaller numbers are line numbers in the <a href="/assets/img/posts/spark/investigation/compiler.txt">generated source</a>. We omitted the weights, position inputs and value projection. A reduction combines the 64 squared coordinates of a row into one sum.</figcaption>
 </figure>
 
-Now resolve the prediction. Pair A rotates and reduces the query,
-then the key. Pair B scales and casts the query, then the key.
-The query path connects **the first and third launches**. The
-earlier draft's phrase “the second kernel” obscures this distinction.
-For the post, add a small Q, K, Q, K key under the timeline once
-the reader has worked it out.
+**The query travels through launches 1 and 3.** The key travels
+through 2 and 4. To verify which launch writes `buf46`,
+match the arguments to the kernel definitions. In launch 1,
+`buf46` is the third argument, `out_ptr0`. Line 1123 stores into it.
+In launch 3, the same buffer is the second argument, `in_ptr1`.
+Line 1205 loads from it.
 
-## 3. Price the handoff
-
-Pause on the two shapes. The final dimension of `buf46` is 64.
-For `buf49` it is one. That is the difference between saving the
-whole rotated row and saving its normalization factor.
-
-- **One query tensor** occupies 64 × 8 × 1,024 × 64 × 4 bytes, or 128 MiB.
-- **One layer** writes and reads the query and key, giving 512 MiB.
-- **Seven layers** give 3.5 GiB of forward reads and writes. Use the first layer as a counterexample. Its forward pass already combined the work.
-
-At a measured array bandwidth of 228 GB/s, the forward exchange
-alone would take about 16.5 ms. Label it as an estimate. We can
-count the values crossing a kernel boundary, but the trace cannot
-tell us how many reads hit the cache.
-
-## 4. Test the obvious fix
-
-Show the proposed fused forward pass with the existing diagram.
-It can finish scaling a row while the values are still in registers.
-Before presenting the kernel, ask **can we delete the allocation
-on line 1918?** Search for every occurrence of `buf46`. One is
-near the end of the file, long after attention has finished.
+Two buffers make that trip. Which one is worth eliminating?
 
 <figure>
-  <div class="spark-plate">
-    <div class="source">The same six return positions, starting at index 62</div>
-    <div class="op">Generated forward · line 2692<br><code><mark>buf46</mark>, buf47, buf49, buf51, buf52, buf53</code></div>
-    <div class="op">Forward graph · line 1644<br><code><mark>add_10</mark>, add_11, rsqrt_5, rsqrt_6, convert_element_type_43, convert_element_type_44</code></div>
-    <div class="op">Backward graph · line 1940<br><code>torch.ops.aten.mul.Tensor(<mark>add_10</mark>, rsqrt_5)</code></div>
+  <div class="shot">
+    <div class="source">tlparse · TorchInductor lines 1918–1919</div>
+    <a href="/assets/img/posts/spark/investigation/shapes.webp" title="Enlarge both allocations"><picture><source media="(max-width:599px)" srcset="/assets/img/posts/spark/investigation/shapes-mobile.webp"><img src="/assets/img/posts/spark/investigation/shapes.webp" alt="Both buffers contain 32-bit floats. The final dimension is 64 in buf46 and 1 in buf49."></picture></a>
+    <div class="numbers"><div><span class="q">buf46</span> 64 values per row · <b>128 MiB</b></div><div><span class="fac">buf49</span> 1 value per row · <b>2 MiB</b></div></div>
   </div>
-  <figcaption>Transcribed from the <a href="/assets/img/posts/spark/investigation/compiler.txt">saved graphs</a>. The two forward returns each have 262 entries. Matching the same position connects the compiler's buffer name to the graph's name. The backward graph uses that value again on lines 1948 and 1958.</figcaption>
+  <figcaption>The first tuple gives the shape. The second gives the strides, which describe how the values are laid out. The highlights mark the shape and data type used to calculate each size.</figcaption>
 </figure>
 
-This is the turning point. Fusion can remove the immediate reread.
-Backward still needs the rotated values. Now give readers the choice
-between preserving a 128 MiB tensor and repeating two multiplies and
-an addition per coordinate from the original BF16 inputs. Introduce
-the two Triton kernels here, when the reader can explain why each
-one exists. Keep the full derivative in the appendix.
+Both tensors have 64 sequences × 8 heads × 1,024 tokens, or
+524,288 rows. Each FP32 value occupies four bytes. The blue tensor
+holds every coordinate of the rotated query. The orange tensor holds
+the one number we need to scale each row, the reciprocal of its
+root mean square.
 
-## 5. Make a prediction and check it
+Launch 1 has already used all 64 coordinates to calculate that number.
+If we keep the row in registers long enough to multiply by the
+reciprocal and the learned weights, we can finish the normalization
+right there. This is *kernel fusion*.
 
-Ask what should change if the implementation worked. In the second
-layer we should see one forward launch, no full rotated buffer passed
-to backward, and unchanged attention math. Each prediction needs a
-different check.
+## Can we delete the write?
 
-- **Launches.** Compare the [recorded PyTorch events](/assets/img/posts/spark/investigation/layer2.csv) for the first profiled step of jobs 96 and 145. The four original calls sum to 3.370 ms. One `_rotary_qk_norm_fwd_kernel` took 1.669 ms in the other recording. Use these examples to check the launch pattern. The two profiles also differ in their loss implementation.
-- **Saved tensors.** Check the new forward return and the arguments to the backward kernel. The [saved tensor lists](/assets/img/posts/spark/investigation/compiler.txt) contain 14 FP32 tensors of shape `(64, 8, 1024, 64)` before fusion and zero afterward. The backward kernel uses the original queries and keys, the sine and cosine tables, the learned weights and the saved reciprocals.
-- **Accuracy.** Keep the comparison against the double-precision reference. Explain why a correct launch count cannot establish correct gradients.
-- **Speed.** Use the [matched benchmark records](/assets/img/posts/spark/investigation/benchmarks.txt) from job 145. With the same loss and 200 timed steps per configuration, mean step time fell from 493.79 to 457.32 ms. That is the evidence for **7.4%**. Keep the later precision fix and tuning in a separate follow-up.
+Fusion eliminates launch 3's read of the rotated query. Before
+deleting the write in launch 1, search the rest of the file for
+`buf46`. It turns up again on **line 2692**, in the list of values
+returned from the forward pass.
 
-## What earns a place in the post
+The backward pass uses different names. To find the rotated query
+there, line up the values returned by the generated code with the
+same positions in PyTorch’s graph of the forward pass.
 
-Use two primary tools in the main explanation. Nsight Systems shows
-when the work ran. The tlparse report connects an allocation to the
-instructions that use it. Put the saved records beside the relevant
-claims so readers can inspect them without leaving the blog. Keep
-Perfetto as an optional way to explore the PyTorch traces. A second
-timeline earns space only if it answers a new question.
+<figure>
+  <table class="returns" aria-label="Selected positions in the two forward return tuples">
+    <thead><tr><th>Return index</th><th>62</th><th>63</th><th>64</th></tr></thead>
+    <tbody>
+      <tr><td>Code, line 2692</td><td><span class="q">buf46</span></td><td>buf47</td><td><span class="fac">buf49</span></td></tr>
+      <tr><td>Graph, line 1644</td><td><span class="q">add_10</span></td><td>add_11</td><td><span class="fac">rsqrt_5</span></td></tr>
+    </tbody>
+  </table>
+  <figcaption>These are three consecutive entries in the two return lists, each with 262 entries. See the <a href="/assets/img/posts/spark/investigation/compiler.txt">source excerpts</a>. Counting starts at zero.</figcaption>
+</figure>
 
-For each screenshot, keep one landmark, one question and the labels
-needed to answer it. Show the time axis and the neighboring attention
-call in the timeline. Keep the complete argument lists and the dtype
-in the compiler view. Use static annotations and a readable caption,
-with the full-resolution crop available on click. Avoid revealing
-the answer in a label before the reader has seen the evidence.
+Now search for `add_10` in the backward graph. It appears three
+times. On line 1940, `aten.mul.Tensor(add_10, rsqrt_5)` multiplies
+the rotated query by its reciprocal root mean square. The backward
+pass needs the very row we planned to discard.
 
-Apply the same approach to Part 2. Find the gate kernel after the
-projections, trace its two inputs back to their allocations, and ask
-what backward needs if we stop writing both. This time the cost of
-reconstruction is a 512-term dot product. The reader already knows
-how to discover the tradeoff.
+This leaves a choice. Save 64 rotated coordinates per row until
+backward, or save the original 16-bit inputs and repeat the rotation.
+We chose the latter. Each coordinate costs two multiplications and
+one addition to reconstruct. We kept the reciprocal because saving
+one number avoids repeating the entire reduction.
 
-## Capture notes
+The same opportunity arises in reverse. Once the backward kernel
+computes the gradient of the rotated row, it can apply the inverse
+rotation immediately. That saves another round trip for a gradient
+the same size as the row.
 
-The Nsight Systems screenshot comes from the original ten-step
-baseline report, job 109. We reopened it to capture this view.
-The driver did not support Unified Memory tracing, and Nsight Compute
-could not access performance counters. Neither source measured
-physical memory traffic for these kernels.
+## What should disappear?
 
-The original baseline, job 96, saved the generated files. To get
-the browser view we recompiled its source at `a58b180` with
-`TORCH_TRACE` enabled in job 1168. We opened the resulting log in
-`tlparse`. The generated forward files matched except for 15 comments
-containing cache paths. The report skipped four runtime metrics
-entries. The generated code was present. All timing claims come
-from the earlier records.
+If our explanation is right, the next trace should show fewer
+launches, and the saved tensors should tell us exactly which
+allocations disappeared. We can check both before timing the trainer.
 
-We cropped the screenshots, wrapped long source lines and added
-highlights. The labels, brackets and return-position comparison
-are editorial annotations. The linked extracts omit host and
-process metadata. All raw reports stay local.
+<figure>
+  <table class="results" aria-label="Predictions checked against the original and first fused versions">
+    <thead><tr><th>Check</th><th>Original</th><th>Fused</th></tr></thead>
+    <tbody>
+      <tr><td>Layer 2 preparation kernels</td><td>4</td><td>1</td></tr>
+      <tr><td>Saved FP32 rotations</td><td>14</td><td>0</td></tr>
+      <tr><td>Peak allocated memory</td><td>14.41 GiB</td><td>13.44 GiB</td></tr>
+      <tr><td>Mean training step</td><td>493.79 ms</td><td><b>457.32 ms</b></td></tr>
+    </tbody>
+  </table>
+  <figcaption>Use the <a href="/assets/img/posts/spark/investigation/layer2.csv">PyTorch traces</a> and <a href="/assets/img/posts/spark/investigation/compiler.txt">saved tensor lists</a> to check the mechanism. The profiles use different loss implementations. The <a href="/assets/img/posts/spark/investigation/benchmarks.txt">timings and memory measurements</a> come from a separate comparison with the same loss implementation, 20 warmup steps and 200 timed steps per run.</figcaption>
+</figure>
+
+Seven layers each saved a rotated query and a rotated key,
+for 14 full FP32 tensors across the model. The first layer already handled
+them differently. Counting a write and a read of each gives
+**3.5 GiB of forward traffic per step**. This is a calculation from
+the program. Caching affects how many bytes reach physical memory,
+and the memory allocator can reuse storage between operations.
+
+The measured result was **7.4% less time per training step** for
+the combined forward and backward changes. Comparing the two layers
+pointed us toward the optimization. Comparing the same trainer with
+and without the change established the speedup.
+
+<div class="memo" markdown="1">
+
+## How this fits Part 1
+
+This is a working plan for [the article](/blog/2026/spark-1-finding-opportunities-for-kernel-fusion/).
+Keep the result in the introduction. Use the layer comparison to
+introduce the investigation. Once readers find both uses of the
+rotated row, show the Triton implementation and the numerical checks
+from the draft. Keep the later precision fix separate.
+
+Keep a screenshot only when readers can use it to answer a question.
+Here they can count launches and compare allocation sizes. A menu
+path fits in a sentence. When the relevant arguments span several
+screens, line up the calls in a table and keep the original lines
+available for inspection.
+
+For the next posts, look for a comparison that would change a
+reader's prediction. In Part 2, hold the input fixed and compare
+two backward kernels. Which one finishes first, the one that reads
+the saved projections or the one that computes them again? The
+answer depends on the tile shape, so show the timings together.
+
+### Where the evidence comes from
+
+We reopened the original Nsight Systems report from job 109. The
+ten steps establish the pattern. The two crops illustrate the first
+one. The driver did not support Unified Memory tracing, and Nsight
+Compute could not access the performance counters.
+
+Job 96 saved the baseline compiler output. We recompiled the same
+source with `TORCH_TRACE` in job 1168 to view it in `tlparse`.
+The generated forward files matched apart from 15 comments with
+cache paths. Four runtime metrics entries went unparsed. We used
+the generated code from that report and the original timing records.
+Kernel name suffixes can vary between runs, so we matched the order
+of operations around attention.
+
+</div>

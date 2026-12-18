@@ -1,4 +1,11 @@
 Selected TorchInductor output with original line numbers. Gaps are indicated by section headings.
+Job 96, forward_output_code.py. Layer 1, generator output before attention
+1818          extern_kernels.mm(reinterpret_tensor(buf4, (65536, 512), (512, 1), 0), buf8, out=buf9)
+1825          buf16 = empty_strided_cuda((64, 8, 1024, 64), (524288, 64, 512, 1), torch.bfloat16)
+1826          buf17 = empty_strided_cuda((64, 8, 1024, 64), (524288, 64, 512, 1), torch.bfloat16)
+1829          triton_per_fused__to_copy__unsafe_view_add_arange_bmm_cat_cos_expand_mean_mul_neg_pow_rsqrt_sin_slice_transpose_unsqueeze_view_2.run(buf13, buf15, buf5, buf7, primals_3, primals_8, primals_9, buf10, buf11, buf16, buf17, 524288, 64, stream=raw_stream0)
+1831          buf18 = torch.ops.aten._scaled_dot_product_flash_attention.default(buf16, buf17, reinterpret_tensor(buf9, (64, 8, 1024, 64), (524288, 64, 512, 1), 0), 0.0, True, scale=0.125)
+
 Job 96, forward_output_code.py, layer 2. Scan the arguments passed to .run().
 1918          buf46 = empty_strided_cuda((64, 8, 1024, 64), (524288, 64, 512, 1), torch.float32)
 1919          buf49 = empty_strided_cuda((64, 8, 1024, 1), (8192, 1024, 1, 1), torch.float32)
