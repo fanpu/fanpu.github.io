@@ -330,8 +330,8 @@ To answer this, I sweep WD against different choices of LR scheduler:
     class="z-depth-1 w-75"
     zoomable=true
     num=12
-    alt="Final validation loss against weight decay at learning rate 0.003, with one line for a constant learning rate after warmup and one for linear decay. A star marks the default run."
-    caption="Final validation loss against weight decay (0.0333, 0.1, 0.3 and 0.9, log scale) at learning rate $3 \times 10^{-3}$, for a learning rate held constant after warmup and for linear decay. The star and the gray line mark the default run (linear decay, weight decay 0.1)."
+    alt="Final validation loss against weight decay at learning rate 0.003, with one line each for a constant learning rate after warmup, linear decay and cosine decay. Linear and cosine overlap at this scale, and an inset zooms in on the two. A star marks the default run."
+    caption="Final validation loss against weight decay (0.0333, 0.1, 0.3 and 0.9, log scale) at learning rate $3 \times 10^{-3}$, for a learning rate held constant after warmup, for linear decay and for cosine decay. The inset zooms in on linear and cosine, which overlap in the main panel. The star and the gray line mark the default run (linear decay, weight decay 0.1)."
 %}
 
 We see that we cannot simply transfer the best WD from one scheduler to another.
@@ -351,7 +351,7 @@ I put this intuition to test by trying $\beta_2 = 0.9,0.95,0.99$:
     zoomable=true
     num=13
     alt="Final validation loss against warmup steps (10, 31, 93 and 281), one line each for Adam beta2 0.9, 0.95 and 0.99."
-    caption="Final validation loss against warmup steps, one line per Adam $\beta_2$ (0.9, 0.95 and 0.99), shaded light to dark. All runs use learning rate $3 \times 10^{-3}$, batch size 64, weight decay 0.1 and linear decay. The star is the default, $\beta_2 = 0.95$ with 93 warmup steps."
+    caption="Final validation loss against warmup steps, one line per Adam $\beta_2$ (0.9, 0.95 and 0.99), shaded light to dark. Only $\beta_2 = 0.95$ has a 93-step run. All runs use learning rate $3 \times 10^{-3}$, batch size 64, weight decay 0.1 and linear decay. The star is the default, $\beta_2 = 0.95$ with 93 warmup steps."
 %}
 
 The plot above doesn't show any consistent pattern that we can use to support that hypothesis. 
