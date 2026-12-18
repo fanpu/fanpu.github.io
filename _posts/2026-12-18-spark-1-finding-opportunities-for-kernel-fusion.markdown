@@ -17,30 +17,26 @@ authors:
 
 {% include spark-contents.liquid %}
 
-A GPU profile of our transformer on the DGX Spark showed that it
-spent 63.2 milliseconds per training step computing attention.
-Rotating and normalizing the queries and keys took 64.4 milliseconds.
+{% include spark-investigation/style.liquid %}
 
-Consider the last token in a sequence of length 1,024. In each attention
-head, we compare its query with 1,024 keys. Preparing the query takes
-only 32 rotations and a normalization. Why did these two parts of the
-model take almost exactly the same amount of GPU time?
+On our DGX Spark, preparing the queries and keys for attention took
+as much GPU time as attention itself. We cut **7.4% off the time
+per training step**, from 493.8 to 457.3 ms, with a pair of GPU
+kernels. One normalized each query and key as soon as it had
+rotated it. The other repeated the rotation during backpropagation
+so we could discard the rotated vectors in the meantime.
 
-In seven of our eight layers, the GPU wrote 128 MiB of rotated
-queries to memory per layer, only to read them back for normalization.
-It did the same for the keys. We fused the two operations into a single
-GPU kernel that normalized each vector as soon as it had rotated it.
+The clue was in the first two layers of our transformer. Both ran
+the same PyTorch code on tensors of the same shape. To prepare the queries
+and keys, the GPU ran one kernel in the first layer and four in
+the second. What did
+those extra kernels pass to one another?
 
-We still needed the rotated vectors during backpropagation. Instead
-of saving them, we wrote a second kernel that repeated the rotation
-and used the result immediately to compute the gradients.
+## Why look at these three lines?
 
-Together, these changes **cut training time per step by 7.4%**, from
-493.8 to 457.3 ms. The attention calculation itself stayed the same.
-
-## Finding the bottleneck
-
-The 64.4 ms came from three lines of PyTorch and their backward pass.
+Our model is a 35-million-parameter transformer with eight layers.
+Here is how each layer prepares its queries and keys, with the
+PyTorch variable names shortened.
 
 ```python
 q, k = apply_rotary_pos_emb(q, k, cos, sin)
@@ -48,96 +44,159 @@ q = self.q_norm(q)
 k = self.k_norm(k)
 ```
 
-The first line encodes token position by rotating pairs of coordinates
-in each query and key. This is a rotary position embedding (RoPE).
-The next two lines apply root mean square normalization (RMSNorm).
-Each divides a vector by its root mean square, with a small adjustment
-for numerical stability, then multiplies each coordinate by a learned
-weight.
+Each query has 64 coordinates. The first line rotates 32 pairs of
+coordinates by angles that depend on the token's position. This is
+the rotary position embedding, or RoPE. The second line divides
+each coordinate by the root mean square of the row, with a small
+constant for numerical stability, then multiplies it by a learned
+weight. This is RMSNorm. The third line does the same for the keys.
 
-To measure the cost of these lines, we traced the *kernels*, the
-functions that run on the GPU. PyTorch can compile several operations
-into a single kernel. We inspected the generated code to identify the
-kernels that performed these operations and summed their durations,
-including the work of computing their gradients.
+Consider the last token in a sequence of length 1,024. Within each
+head, attention compares its query with 1,024 keys. Preparing the
+query takes just 32 rotations and a normalization. Yet across the
+whole training step, those three lines and their gradients took
+**64.4 ms** of GPU time. Attention took **63.2 ms**.
 
 {% include figure.liquid
     path="/assets/img/posts/spark/step-profile.webp"
     class="w-100"
     zoomable=true
     num=1
-    alt="The GPU spent 64.4 ms on rotary embeddings and query and key normalization, compared with 63.2 ms on attention and 195.9 ms on matrix multiplications."
-    caption="GPU time per training step for our 35-million-parameter transformer, averaged over three steps. The blue bar covers all eight layers, forward and backward."
+    alt="Matrix multiplications took 195.9 ms, rotary embeddings and query and key normalization 64.4 ms, and attention 63.2 ms."
+    caption="GPU time per training step, averaged over three profiled steps. Each bar includes forward and backward work across all eight layers."
 %}
 
-Matrix multiplications took the most time. We started with the blue
-bar because we could ask a specific question about the code above.
-The first line produces a new `q`. The very next line consumes it.
-Did the compiler actually allocate a tensor between the two?
+The largest bar belongs to matrix multiplications. The blue bar
+offered a more specific lead. The first line produces a rotated
+query, and the next line immediately consumes it. Did the GPU have
+to write the entire tensor to memory between those two lines?
 
-## The hidden intermediate
+## One launch in layer 1, four in layer 2
 
-To find out, we followed one query through the code generated by
-TorchInductor, the PyTorch compiler backend. Here are the two calls
-we found in the second layer, with the kernel names shortened and
-unrelated arguments omitted.
+A *kernel* is a function that runs on the GPU. PyTorch's compiler
+can combine several operations into one kernel, a transformation
+called *fusion*. To see where it actually did so, we can start
+with the timeline in NVIDIA Nsight Systems.
 
-```text
-rotate_and_reduce(..., buf46, buf49)
-scale_and_cast(weight, buf46, buf49, buf52)
-```
+Find the start of attention in each strip below and read to the
+left. Each numbered block is a kernel launch. Its width shows how
+long the kernel ran.
 
-Each query is a row of 64 coordinates. The compiler had already
-fused *part* of RMSNorm with the rotation. The first kernel rotated
-the row and used all 64 values to compute the normalization factor,
-the reciprocal of the root mean square. It wrote both the rotated row (`buf46`) and that
-number (`buf49`) to GPU memory.
+{% include spark-investigation/timeline.liquid %}
 
-The second kernel read them back. It multiplied the row by the
-reciprocal and the learned weights, then wrote the result (`buf52`)
-for attention.
+Preparing the queries and keys took 1.93 ms in layer 1 and 3.81 ms
+in layer 2 in this step. Across [all ten steps in the trace](/assets/img/posts/spark/investigation/profile.csv),
+layer 1 always used one launch. Every other layer used four.
 
-**How large is `buf46`?** Each step processes 64 sequences of 1,024
-tokens. Every token has eight query heads, giving us 524,288 rows.
-The compiler stored the rotated coordinates as 32-bit floats (FP32),
-twice the size of the original 16-bit values (bfloat16, or BF16).
+Layer 1 showed that one launch was possible for these shapes.
+We haven't established why the compiler chose a different split
+in the other layers. We can, however, work out exactly what those
+four launches did.
 
-```text
-524,288 × 64 × 4 bytes = 128 MiB
-```
+## Following a query through the compiler
 
-Two more kernels did the same work for the keys. In this layer
-alone, the GPU wrote 256 MiB of rotated values and read back 256 MiB.
-We found the same pattern in seven of the eight layers.
-The compiler had already combined the forward operations in the
-first layer.
+The timeline gives us the order in which kernels ran. It leaves
+an ambiguity. Do the first two kernels finish the query and the
+next two finish the key? Or do the first two perform the same
+operation on different inputs?
 
-Across those seven layers, the forward pass exchanged 3.5 GiB of
-data just to pass rotated values between kernels. At the 228 GB/s
-we measured on large arrays, moving that much data would take about
-16.5 ms. Could we eliminate the exchange?
+We can tell by looking at the code generated by TorchInductor,
+PyTorch's compiler backend. In a `tlparse` report, open the
+forward `inductor_output_code` file and search for the second
+call to `_scaled_dot_product_flash_attention.default(`. Its first two
+arguments are the query and the key.
 
-## Fusing the forward pass
+Start with the bottom row below. The query is `buf52`. Which
+kernel wrote it, and where did that kernel get its inputs?
 
-Look again at the moment when the first kernel finishes computing
-the reciprocal. It has just used every coordinate of the rotated
-row. If it can keep those values in registers, the fast storage
-local to GPU threads, it can finish the normalization immediately.
-This is the opportunity for *kernel fusion*.
+{% include spark-investigation/calls.liquid %}
+
+**The query passes through kernels 1 and 3.** Kernel 3 writes
+`buf52` using `buf46` and `buf49`. Both came from kernel 1.
+Kernels 2 and 4 do the same work for the key.
+
+To see which of the two buffers carries most of the data, look
+just above call 1 at the two allocations. The [appendix](#reading-the-traces)
+shows how to verify the reads and writes in the kernel definitions.
+
+{% include spark-investigation/shapes.liquid %}
+
+Both shapes start with 64 sequences, 8 heads and 1,024 tokens.
+That gives us 524,288 rows. The last dimension differs by a factor
+of 64.
+
+* **`buf46` holds the rotated query.** Its 64 coordinates per row
+  are 32-bit floats (FP32). At four bytes each, the buffer occupies
+  524,288 × 64 × 4 bytes, or **128 MiB**.
+* **`buf49` holds the reciprocal root mean square.** One FP32
+  number per row takes **2 MiB**.
+
+The smaller buffer tells us something important about the larger
+one. To compute that one number, kernel 1 already had to square
+and sum all 64 coordinates of the rotated row. Combining many
+values into one this way is called a *reduction*. The compiler
+had fused the rotation with the reduction, then stopped just
+before multiplying each coordinate by the result.
+
+## Can we discard the rotated row?
+
+If we finish normalizing each row inside kernel 1, the GPU can
+use the 64 coordinates while they are still available locally,
+typically in registers.
+That eliminates kernel 3's **read** of `buf46`. Can we also
+eliminate the **write**?
+
+Search the rest of the forward function for `buf46`. It turns up
+again on line 2692, in the list of values returned to PyTorch.
+Training needs some forward results much later, when it computes
+gradients. To find out whether the rotated row is one of them,
+we need its name in the backward pass.
+
+PyTorch records the same return values in its graph of the forward
+operations. Line up the two return lists by position.
+
+{% include spark-investigation/returns.liquid %}
+
+In the graph, the rotated query is `add_10`. Three operations
+in the [backward graph](/assets/img/posts/spark/investigation/compiler.txt)
+use it. On line 1940, `aten.mul.Tensor(add_10, rsqrt_5)`
+multiplies the rotated row by its saved reciprocal to reconstruct
+the normalized row.
+
+Why does the gradient need the row? Take two coordinates, `[3, 4]`,
+and set the weights to one and the stability constant to zero.
+The first normalized coordinate is 0.849. Change only the second
+input from 4 to 6 and the first output falls to 0.632. Every
+coordinate can affect every other output through the shared
+denominator.
+
+We had a choice. We could save the 128 MiB rotated query until
+backward. Or we could keep the original 16-bit query (BF16) in
+64 MiB and repeat the rotation. With the sines and cosines on
+hand, reconstructing each coordinate takes two multiplications
+and one addition.
+
+**We repeated the rotation and saved the reciprocal.** Keeping
+that one number per row saves us a second reduction over all 64
+coordinates. This choice lets us eliminate the write as well.
 
 {% include spark-handoff.liquid %}
 
-We wrote the fused kernel in Triton, a language for programming
-GPUs in Python. A Triton kernel runs many
-instances of the same code in parallel. Each instance, called a
-*program*, gets a different portion of the input. We gave each
-program complete rows so that it could compute the normalization
-factor without waiting for another program.
+## Writing the fused kernels
 
-Here is the computation for one row. In our model, coordinate 0
-rotates with coordinate 32, coordinate 1 with 33, and so on.
-The first half of the rotation subtracts the partner's contribution.
-The second half adds it.
+We wrote both kernels in Triton, a language for programming GPUs
+in Python. A Triton kernel runs many instances of the same code
+in parallel. Each instance, called a *program*, works on a portion
+of the input. The important choice here is to give each program
+complete rows. Then it can compute the reciprocal and use it
+without waiting for another program.
+
+### Forward
+
+Here is the arithmetic for one query row, with the loading of the
+weights and rotation tables omitted. `X` points to the start of
+the row. Coordinate 0 rotates with coordinate 32, coordinate 1 with
+33, and so on. Adding 32 modulo 64 swaps the two halves.
 
 ```python
 offsets = tl.arange(0, 64)
@@ -148,10 +207,11 @@ x = tl.load(X + offsets).to(tl.float32)
 other = tl.load(X + partner).to(tl.float32)
 ```
 
-`X` points to the start of the row. The two loads give us the row
-in its original order and with its halves swapped. Given the sines
-and cosines for this token position and the learned weights, we can
-now compute the output.
+For coordinate 0, the rotation subtracts the contribution of
+coordinate 32. For coordinate 32, it adds the contribution of
+coordinate 0. The two use the same sine and cosine. Once we have
+the rotated row `r`, we can compute the reciprocal and normalize
+the row in the same program.
 
 ```python
 r = x * cos + sign * other * sin
@@ -163,52 +223,24 @@ tl.store(out + offsets, y.to(tl.bfloat16))
 tl.store(saved_inv_rms, inv_rms)
 ```
 
-The sum combines 64 squared values into one number. This operation
-is called a *reduction*. The next line adds a small constant `eps`
-and takes the reciprocal square root. Once we have `inv_rms`, we
-can scale all 64 coordinates of `r` in place.
+Compare the two stores with the original allocations. We still
+write the BF16 result for attention and the FP32 reciprocal for
+backward. There is no store for `r`. The full kernel handles
+both queries and keys so they can share the rotation tables.
 
-The full kernel processes both queries and keys, so the same program
-can reuse the sines and cosines for a given token. In each of the
-seven layers with the extra buffer, **one forward kernel now does
-the work of four**.
+### Backward
 
-Now look at the two stores. We write the output and the reciprocal.
-There is no store for `r`. Fusion explains how we avoided reading
-the rotated row back for normalization. What allowed us to skip
-writing it in the first place?
+The original backward pass had a similar intermediate. RMSNorm
+produced the gradient of the rotated row and a separate kernel
+applied the inverse rotation to it. We can keep that gradient
+local too. In the [original backward code](/assets/img/posts/spark/investigation/compiler.txt),
+line 4026 writes the gradient to `buf324` and line 4060 reads
+it back.
 
-## The backward dependency
-
-The rotated query has a second consumer. Much later in the training
-step, RMSNorm needs it to compute the gradient. In the original
-trainer, we could see `buf46` among the values the compiled forward
-function returned to PyTorch for this purpose.
-
-To see why, take the row `[3, 4]`. Set the learned weights to one
-and `eps` to zero. The first normalized coordinate is 0.849.
-Change only the second input from 4 to 6 and the first output falls
-to 0.632. The root mean square has increased.
-
-Every input can affect every output through this shared denominator.
-The gradient calculation therefore needs information about the
-whole row. Where should it come from?
-
-We could keep the rotated row in FP32 or save the original query
-in BF16 and rotate it again. Reconstructing each coordinate
-costs two multiplications and one addition.
-We chose to repeat that arithmetic. We kept the reciprocal from
-forward because it costs just one FP32 value per row and saves us
-another reduction.
-
-**We could fuse the backward pass too.** The original backward pass
-produced the gradient of the rotated query, then passed that entire tensor to a kernel that undid
-the rotation. We could apply the inverse rotation as soon as the
-gradient of each row was ready.
-
-Here is the backward calculation for one row in PyTorch notation.
-We reconstruct `r` as in forward. The incoming gradient `dy` tells
-us how the loss changes with the output of RMSNorm.
+Here is the calculation in PyTorch notation. We reconstruct `r`
+from the original input as above. `dy` is the incoming gradient
+of the loss with respect to `y`, and `n` is the normalized row
+before multiplying by the learned weights.
 
 ```python
 n = r * inv_rms
@@ -217,84 +249,129 @@ dr = inv_rms * (v - n * (v * n).mean())
 dx = dr * cos - rotate_half(dr) * sin
 ```
 
-The mean in the third line collects the contribution of every
-coordinate to the shared scale. The appendix derives this expression.
-The last line applies the transpose of the rotation matrix. Since
-each pair shares the same sine and cosine, we can use the same
-signed swap (`rotate_half`) with the angle reversed. Computing both
-lines in one kernel keeps `dr` local, just as we kept `r` local in
-forward.
+The mean in the third line accounts for the effect of each
+coordinate on the shared denominator. The [derivation](#differentiating-rmsnorm)
+shows why a single sum suffices. The last line applies the inverse
+rotation using the same signed swap, `rotate_half`, with the angle
+reversed. The two lines run in the same kernel, so `dr` never has
+to make a round trip through memory.
 
-This gives us one main backward kernel per layer. The learned
-weights are shared across rows, so we still sum their partial
-gradients in separate, much smaller reductions.
+The learned weights are shared across rows. Each program computes
+a partial gradient for those weights, and separate reductions add
+the partial gradients together.
 
-## Measuring the improvement
+## Did the extra work disappear?
 
-How much time might the two changes save together? The gradient
-`dr` has the same size as the rotated row `r`. Counting
-one write and one read of each across the same seven layers gives
-7 GiB of traffic per step. At 228 GB/s, that works out to roughly
-33 ms.
+Before timing the trainer, we can make two predictions. In layer 2
+we should see one kernel preparing the queries and keys. And across
+the model, the list of tensors saved for backward should shrink by
+14 full FP32 tensors, one query and one key in each of seven layers.
 
-This is a retrospective estimate. Some reads may hit the cache,
-and recomputation introduces reads of its own. To find out how
-much time we saved, we ran the trainer with and without our kernels
-on the same DGX Spark. We kept the loss implementation fixed,
-discarded 20 warmup steps and timed the next 200 steps in each run.
+The first prediction is visible in a pair of PyTorch profiles.
+This time both strips show **layer 2**.
 
-| Measurement | Original | First fused version |
-|---|---:|---:|
-| Time per training step | 493.79 ms | 457.32 ms |
-| Peak memory allocated | 14.41 GiB | 13.44 GiB |
+{% include spark-investigation/comparison.liquid %}
 
-**The first fused version saved 36.5 ms per step (7.4%).** This
-is the combined effect of changing both passes. We timed complete
-steps, including work outside the GPU kernels. Figure 1 measured
-only time on the GPU.
+For the second prediction we counted [saved FP32 tensors](/assets/img/posts/spark/investigation/compiler.txt)
+of shape `(64, 8, 1024, 64)`. The original graph saved 14.
+The fused version saved none. It still kept the BF16 inputs and
+the small FP32 reciprocals.
 
+We can now put a size on the exchange we removed. Each of those
+14 tensors accounted for a 128 MiB write and a 128 MiB read in
+forward. That adds up to **3.5 GiB per step**. Counting one write
+and one read for the corresponding gradients gives another 3.5 GiB
+in backward. These are estimates from the code. Caches, repeated
+loads and the cost of reading the original inputs again all affect
+how much data actually travels to and from device memory.
+
+### Timing the same trainer
+
+We ran the compiled trainer twice on the same DGX Spark, changing
+only whether it used our fused kernels. Both runs used the same
+loss implementation. We discarded 20 warmup steps and timed 200
+training steps in each run.
+
+<figure class="spark-evidence" id="spark-training">
+  <table class="results" aria-label="Matched training benchmark">
+    <thead><tr><th>Measurement</th><th>Original</th><th>Fused</th></tr></thead>
+    <tbody>
+      <tr><td>Mean step time</td><td>493.79 ms</td><td><strong>457.32 ms</strong></td></tr>
+      <tr><td>Peak allocation</td><td>14.41 GiB</td><td>13.44 GiB</td></tr>
+    </tbody>
+  </table>
+  <figcaption>The <a href="/assets/img/posts/spark/investigation/benchmarks.txt">matched benchmark</a> measures complete training steps, including work outside the GPU kernels. It excludes compilation and validation.</figcaption>
+</figure>
+
+**The first fused version saved 36.47 ms per step, or 7.4%.**
 At that rate, the saving over 9,375 updates would be about five
-minutes and 42 seconds. For context, all the optimizations in this
-series together reduced a full run, including compilation and 100
-validation passes, from 84 minutes to 47.
+minutes and 42 seconds. Along with fusing the operations, we
+replaced the original kernels' sine and cosine calculations with
+table lookups. This comparison measures those changes together.
 
-Why did peak memory fall by only 0.97 GiB when we counted 7 GiB
-of reads and writes? Consider `dr`. Writing a 128 MiB tensor and reading it back
-moves 256 MiB. It requires only 128 MiB of storage, and the trainer
-can reuse that storage as soon as the next kernel finishes. Peak
-allocation counts the memory in use at a single instant.
+Why did peak allocation fall by only 0.97 GiB? Writing a 128 MiB
+tensor and reading it back moves 256 MiB but uses just 128 MiB of
+storage. For each of the 14 rotations, retaining a 64 MiB input
+in place of a 128 MiB result saves 64 MiB, or 0.875 GiB in total.
+That accounts for the sizes of those tensors alone. Peak allocation
+also depends on which other buffers are live at the same instant.
 
-We checked numerical accuracy separately, in eager mode, with
-compilation disabled. We gave both implementations identical inputs
-and incoming gradients and compared each with a double-precision
-reference. On the training batch shape, both had a maximum absolute
-output error of 0.0156. The largest absolute error in the query
-input gradient fell from 0.0427 to 0.0329, and in the key input
-gradient from 0.0520 to 0.0349. These checks cover one operation
-at fixed inputs. [Part 7](/blog/2026/spark-7-verifying-correctness/)
+### Checking the outputs and gradients
+
+Recomputing a rotation changes where rounding can occur. To check
+the effect, we compared the original operation with the first
+fused version in eager PyTorch, with compilation disabled.
+Both received the same BF16 inputs at the training shape and
+the same incoming gradient. We compared each with a
+higher-precision reference that rotated the inputs in FP64 and
+computed the RMSNorm reduction in FP32.
+
+<figure class="spark-evidence" id="spark-errors">
+  <table class="results" aria-label="Maximum absolute errors against the higher-precision reference">
+    <thead><tr><th>Max. absolute error</th><th>Original</th><th>Fused</th></tr></thead>
+    <tbody>
+      <tr><td>Output</td><td>0.0156</td><td>0.0156</td></tr>
+      <tr><td>Query input gradient</td><td>0.0427</td><td>0.0329</td></tr>
+      <tr><td>Key input gradient</td><td>0.0520</td><td>0.0349</td></tr>
+      <tr><td>Query norm weight gradient</td><td>2.5391</td><td>2.5393</td></tr>
+      <tr><td>Key norm weight gradient</td><td>3.2327</td><td>3.2327</td></tr>
+    </tbody>
+  </table>
+  <figcaption>Results from the <a href="/assets/img/posts/spark/investigation/errors.csv">operation check</a>. Compare across each row. Each weight gradient sums contributions from 524,288 rows, so its scale differs from that of an input gradient.</figcaption>
+</figure>
+
+The two outputs had the same maximum error against the reference,
+although they differed from each other by up to 0.015625. This
+check covers one operation at fixed inputs. [Part 7](/blog/2026/spark-7-verifying-correctness/)
 examines how differences accumulate during training.
 
-## An unexpected promotion
+## What the compiler changed
 
-Did the kernel we checked in eager mode behave the same way in
-the compiled trainer? On identical inputs, the queries differed
-by as much as one BF16 rounding interval. The discrepancy gave us
-a clue about where the forward kernel was spending time.
+One discrepancy remained. When we gave the *same fused kernel*
+identical inputs in eager and compiled PyTorch, some query
+coordinates differed by one BF16 rounding interval. We traced
+the difference to the constant `eps` in the forward pass.
 
-We traced the difference to a single line in the forward pass.
+```python
+inv_rms = tl.math.rsqrt(mean_sq + eps)
+```
 
-`inv_rms = tl.math.rsqrt(mean_sq + eps)`
+The mean square was FP32 in both cases. Triton's direct launcher
+passed `eps` in FP32. The compiled wrapper passed it in double
+precision (FP64). Adding that scalar promoted the sum to FP64.
+The reciprocal square root and the scaling of all 64 coordinates
+then ran in double precision too.
 
-The mean square was FP32 in both cases. Triton passed `eps` as
-FP32 when we called it directly. The compiled wrapper passed the
-same constant in double precision (FP64). Adding it to `mean_sq`
-promoted the result to FP64. The reciprocal square root and the
-scaling of all 64 coordinates then ran in double precision as well.
+We made the precision explicit inside the kernel.
 
-We changed the addition to `mean_sq + eps.to(tl.float32)`. The two
-ways of calling the kernel now produced identical forward results.
-The cast also cut the time for the eight forward calls from 13.44
-to 10.97 ms per step.
+```python
+eps = eps.to(tl.float32)
+inv_rms = tl.math.rsqrt(mean_sq + eps)
+```
+
+The two ways of calling the kernel now produced identical forward
+outputs in our check. The eight forward calls also took less time,
+falling from 13.44 to 10.97 ms per step.
 
 {% include figure.liquid
     path="/assets/img/posts/spark/rotary-precision.webp"
@@ -305,7 +382,8 @@ to 10.97 ms per step.
     caption="Each point sums eight calls per pass, averaged over three profiled steps. Only the type of epsilon changes between the first two points. The last point combines two further changes."
 %}
 
-The final version also uses smaller rotation tables. All 64 sequences start at position zero, so every sequence
+The final version also uses smaller rotation tables. All 64
+sequences start at position zero, so every sequence
 uses the same rotation angles. We replaced 64 copies of each sine
 and cosine table with one shared copy. We also fixed how many tokens
 each program processes, 32 in forward and eight in backward, and
@@ -318,7 +396,7 @@ and **5.2 ms** in the other. We could isolate the effect
 of the cast on forward time. The final comparison does not tell us
 how much of the remaining gain came from each of the other changes.
 
-## Which tensors qualify?
+## Finding the next opportunity
 
 When looking for another place to fuse kernels, I would start with
 a large tensor in the compiler's output and find every operation
@@ -358,7 +436,32 @@ GPU at the boundaries of the timed interval and excluded validation
 time. Compiled validation used the original PyTorch operations in
 both runs because the compiler already fused them without backward.
 
+### Reading the traces
+
+The [Nsight Systems events](/assets/img/posts/spark/investigation/timeline.csv)
+come from a ten-step recording of the original model. To make
+the compiler output visible in `tlparse`, we recompiled the
+original source with `TORCH_TRACE` enabled. The generated forward
+file matched the saved file apart from 15 comments containing
+cache paths. We used the original records for timings.
+
+The [source excerpts](/assets/img/posts/spark/investigation/compiler.txt)
+use line numbers from the saved TorchInductor and PyTorch FX graph
+files. The numbers in a new report can differ. To match a call
+across runs, locate attention and work backward through its inputs.
+Kernel suffixes and buffer numbers can change on recompilation.
+
+To check which way the data flows, match each argument to its
+parameter in the [kernel definitions](/assets/img/posts/spark/investigation/compiler.txt).
+In call 1, `buf46` is the third argument, `out_ptr0`.
+Line 1123 stores into it. In call 3, `buf46` is the second
+argument, `in_ptr1`. Line 1205 loads from it.
+
 ### Estimating memory traffic
+
+At 228 GB/s, transferring 7 GiB would take about 33 ms. This
+calculation gives a sense of scale. It cannot isolate the time
+saved by fusion.
 
 The 228 GB/s estimate comes from timing operations on arrays of
 2 GiB each. Copying one array reads and writes 2 GiB each. Adding
@@ -367,13 +470,23 @@ with `torch.addcmul` reads 6 GiB and writes 2 GiB. We divided each
 byte count by the median duration of ten runs after warmup. The
 three effective rates fell between 225 and 230 GB/s.
 
-There is another difference between the kernels that the 33 ms
-estimate misses. The generated code computed sines and cosines
-during the rotation. Our kernel loaded them from tables. Our
-original forecast of 38 to 44 ms counted additional reads and
-writes but also omitted the tables. Both calculations estimate
-traffic from the code. We lacked the hardware counters to measure
+We could not access the GPU performance counters to measure
 how many bytes actually reached device memory.
+
+### Checking the compiled gradients
+
+For the final version, we also compared the compiled trainer's
+gradients with eager PyTorch on the same batch. For each parameter,
+we divided the largest absolute gradient difference by the largest
+absolute eager gradient. We then took the maximum over parameters.
+
+At initialization the largest discrepancy was 1.07% with the fused
+kernels enabled and 1.16% with them disabled. After perturbing the
+normalization weights, the corresponding figures were 1.41% and
+1.65%. Two eager runs differed by 0.77% on this measure. These
+comparisons check how much compilation changes each version's
+gradients. They don't establish that two training runs will follow
+identical trajectories.
 
 ### Differentiating RMSNorm
 

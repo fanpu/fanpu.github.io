@@ -1,0 +1,8 @@
+<figure class="spark-evidence" id="spark-shapes">
+  <div class="shot">
+    <div class="source">tlparse · TorchInductor lines 1918–1919</div>
+    <a href="/assets/img/posts/spark/investigation/shapes.webp" title="Enlarge both allocations"><picture><source media="(max-width:599px)" srcset="/assets/img/posts/spark/investigation/shapes-mobile.webp"><img src="/assets/img/posts/spark/investigation/shapes.webp" alt="Both buffers contain 32-bit floats. The final dimension is 64 in buf46 and 1 in buf49."></picture></a>
+    <div class="numbers"><div><span class="q">buf46</span> 64 values per row · <b>128 MiB</b></div><div><span class="fac">buf49</span> 1 value per row · <b>2 MiB</b></div></div>
+  </div>
+  <figcaption>The first tuple gives the shape. The second gives the strides, which describe how the values are laid out. The highlights mark the shape and data type used to calculate each size.</figcaption>
+</figure>

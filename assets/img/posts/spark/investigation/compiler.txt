@@ -101,3 +101,7 @@ Job 145, training/fast_ops.py at db3ed74, saved inputs and backward arguments
 214          q, k, cos, sin, wq, wk, rq, rk = ctx.saved_tensors
 215          dq, dk, dwq, dwk = rotary_qk_norm_bwd(gq, gk, q, k, cos, sin, wq, wk, rq, rk)
 216          return dq, dk, None, None, dwq, dwk, None, None, None
+
+Job 96, backward_output_code.py. Gradient of the rotated query in layer 2
+4026          triton_per_fused__to_copy_add_div_expand_mul_pow_sum_12.run(buf314, primals_19, add_10, rsqrt_5, buf324, workspace_27, 524288, 64, stream=raw_stream0)
+4060          triton_poi_fused__to_copy_add_arange_bmm_cat_clone_cos_expand_mul_neg_sin_slice_slice_backward_transpose_unsqueeze_13.run(buf324, primals_3, buf332, 33554432, stream=raw_stream0)

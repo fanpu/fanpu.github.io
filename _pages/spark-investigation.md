@@ -23,65 +23,17 @@ _styles: |
   .post article .language-python .n {color:#173e5e}
   .post article .language-python .nf {color:#006859;font-weight:600}
   .post article .language-python .p, .post article .language-python .o {color:#5b5476}
-  .post article figure {font:15px/1.42 system-ui,sans-serif;margin:1.45rem auto;color:#15293f}
-  .post article figcaption {color:#495d72;font:14px/1.5 system-ui,sans-serif;max-width:680px;text-align:left;margin:.75rem auto}
-  .post article .shot {background:white;padding:16px 18px;border-top:1px solid #c8d3dd;border-bottom:1px solid #c8d3dd}
-  .post article img {width:100%;height:auto;display:block}
-  .post article figure a:has(img) {display:block;cursor:zoom-in}
-  .post article .trace-title {font-weight:650;display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums;margin-bottom:.5rem}
-  .trace-title span {font-size:14px;color:#245777}
-  .shot .window {position:relative;overflow:hidden}
-  .shot .window img {max-width:none;width:103.7%;margin-left:-4.2%}
-  .shot .second img {margin-left:-2.6%}
-  .shot .window:after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,white,transparent 5%,transparent 58%,white 66%)}
-  .shot .second:after {background:linear-gradient(to right,white,transparent 5%,transparent 96%,white)}
-  .ruler {height:2.25rem;position:relative;margin-top:4px;font-size:13px;font-weight:650;line-height:1.3}
-  .ruler span {position:absolute;padding-top:5px;top:0;text-align:center;border-top:3px solid #1670a0;color:#145e8d}
-  .ruler .attn {color:#566271;border-color:#7b8896}
-  .post article .layers {margin-top:10px}
-  .post article .source {font-size:13px;font-weight:600;color:#50647a;margin:0 0 .75rem}
-  .post article table {width:100%;margin:0;border-collapse:collapse;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#192f46;background:white}
-  .post article td,.post article th {padding:.58rem .55rem;text-align:left;border-bottom:1px solid #dbe3e9;height:auto}
-  .post article th {font-size:13px;color:#465d73;font-weight:650;border-top:1px solid #c6d1db}
-  .post article .results td:nth-child(n+2) {white-space:nowrap}
-  .post article td code {background:none;font-size:.94em;padding:0;white-space:nowrap}
-  .post article .returns td:not(:first-child) {font:14px ui-monospace,monospace}
-  .post article .returns {max-width:550px;margin:auto}
-  .post article .returns+figcaption {max-width:550px}
-  .post article .calls tr:last-child {background:#f1f5f8}
-  .post article .calls .ln {font-size:.75em;color:#53697e;display:block}
-  .post article .calls td:first-child {font-weight:650}
-  .post article .calls td:nth-child(n+3) {font:14px/1.65 ui-monospace,monospace}
-  .post article .calls span:not(.ln) {display:inline-block}
-  .post article .q, .post article .fac, .post article .out {padding:0 .24em;border-radius:3px;font-weight:600}
-  .post article .q {color:#064773;background:#d6edff}
-  .post article .fac {color:#823605;background:#ffebcd}
-  .post article .out {color:#1b4151;box-shadow:inset 0 -2px #577888}
-  .post article .numbers {display:flex;gap:1rem;margin-top:.8rem;justify-content:space-between;flex-wrap:wrap}
-  .post article .numbers div {font-size:14px}
   .post article .memo {border-top:1px solid #cdd6df;padding-top:.3rem;margin:2rem auto 0;font:15px/1.57 system-ui,sans-serif;color:#41556a}
   .post article .memo h2 {font-size:1.2rem;margin-top:1rem}
   .post article .memo li {margin:.5rem 0}
   @media(max-width:600px) {
     .post article {font-size:17px}
     .post article h2 {font-size:1.32rem}
-    .post article .shot {padding:12px 0}
-    .post article .numbers {display:block;margin-top:.65rem}
-    .post article .numbers div {margin-top:.35rem}
-    .post article td,.post article th {padding:.42rem .21rem}
-    .post article table, .post article .calls td:nth-child(n+3) {font-size:clamp(11px,3.42vw,14px)}
-    .post article th, .ruler {font-size:12px}
-    .post article .calls td:nth-child(n+3) span:not(.ln) {display:table}
-    .post article .returns td:not(:first-child) {font-size:clamp(11px,3.2vw,14px)}
     .post article .language-python pre {padding:.55rem}
-    .post article .calls .ln {font-size:10px}
-    .post article .calls td:nth-child(2) {max-width:6.2em}
-    .post article .calls td:last-child {min-width:4.55em}
-    .post article .trace-title span {font-size:13px}
-    .post article .trace-title {font-size:14px}
-    .post article .layers {margin-top:0}
   }
 ---
+
+{% include spark-investigation/style.liquid %}
 
 Our transformer runs the same three lines of PyTorch in each of its
 eight layers. They rotate the queries and keys to encode token position,
@@ -108,18 +60,7 @@ captures below. Follow the blue blocks immediately to its left.
 Each block represents one launch of a GPU function, or *kernel*.
 How many launches does it take to prepare the queries and keys?
 
-<figure>
-  <div class="shot">
-    <div class="source">Nsight Systems · Same step, same scale</div>
-    <div class="trace-title">Layer 1<span>1.93 ms before attention</span></div>
-    <div class="window"><a href="/assets/img/posts/spark/investigation/first-area.webp" title="Enlarge layer 1"><img src="/assets/img/posts/spark/investigation/first-area.webp" alt="Layer 1. A single Triton kernel runs from 14.68 to 16.61 ms before FlashAttention."></a></div>
-    <div class="ruler" aria-hidden="true"><span style="left:6.5%;width:34.6%">1</span><span class="attn" style="left:41.4%;width:23.6%">Attention</span></div>
-    <div class="trace-title layers">Layer 2<span>3.81 ms before attention</span></div>
-    <div class="window second"><a href="/assets/img/posts/spark/investigation/second-area.webp" title="Enlarge layer 2"><img src="/assets/img/posts/spark/investigation/second-area.webp" alt="Layer 2. Four Triton kernels run in sequence between 32.88 and 36.69 ms before FlashAttention."></a></div>
-    <div class="ruler" aria-hidden="true"><span style="left:6.5%;width:16.9%">1</span><span style="left:23.8%;width:17.3%">2</span><span style="left:41.5%;width:15.6%">3</span><span style="left:57.5%;width:17.4%">4</span><span class="attn" style="left:75.2%;width:22.5%">Attention</span></div>
-  </div>
-  <figcaption>We aligned the start of query and key preparation. The clocks above each strip show the original timestamps. All these launches ran on stream 7. The numbers below mark their order. <a href="/assets/img/posts/spark/investigation/timeline.csv">Inspect the events</a>.</figcaption>
-</figure>
+{% include spark-investigation/timeline.liquid %}
 
 Layer 1 prepares both queries and keys in one launch. Layer 2 uses four.
 We checked [all ten recorded steps](/assets/img/posts/spark/investigation/profile.csv).
@@ -141,19 +82,7 @@ Start at the **bottom** of the table. Attention takes the query
 first and the key second. Find the launch that produces `buf52`,
 then trace its inputs back one more step.
 
-<figure>
-  <table class="calls" aria-label="Forward calls for layer 2, abbreviated from the compiler output">
-    <thead><tr><th>Call</th><th>Operation</th><th>Reads</th><th>Writes</th></tr></thead>
-    <tbody>
-      <tr><td>1<span class="ln">1922</span></td><td>Rotate and reduce</td><td><span>buf41</span></td><td><span class="q">buf46</span> <span class="fac">buf49</span></td></tr>
-      <tr><td>2<span class="ln">1927</span></td><td>Rotate and reduce</td><td><span>buf43</span></td><td><span>buf47</span> <span>buf51</span></td></tr>
-      <tr><td>3<span class="ln">1931</span></td><td>Scale and cast</td><td><span class="q">buf46</span> <span class="fac">buf49</span></td><td><span class="out">buf52</span></td></tr>
-      <tr><td>4<span class="ln">1935</span></td><td>Scale and cast</td><td><span>buf47</span> <span>buf51</span></td><td><span>buf53</span></td></tr>
-      <tr><td>5<span class="ln">1937</span></td><td>Attention</td><td><span class="out">buf52</span> <span>buf53</span></td><td><span>buf54</span></td></tr>
-    </tbody>
-  </table>
-  <figcaption>Selected query and key arguments in execution order. The smaller numbers are line numbers in the <a href="/assets/img/posts/spark/investigation/compiler.txt">generated source</a>. We omitted the weights, position inputs and value projection. A reduction combines the 64 squared coordinates of a row into one sum.</figcaption>
-</figure>
+{% include spark-investigation/calls.liquid %}
 
 **The query travels through launches 1 and 3.** The key travels
 through 2 and 4. To verify which launch writes `buf46`,
@@ -164,14 +93,7 @@ Line 1205 loads from it.
 
 Two buffers make that trip. Which one is worth eliminating?
 
-<figure>
-  <div class="shot">
-    <div class="source">tlparse · TorchInductor lines 1918–1919</div>
-    <a href="/assets/img/posts/spark/investigation/shapes.webp" title="Enlarge both allocations"><picture><source media="(max-width:599px)" srcset="/assets/img/posts/spark/investigation/shapes-mobile.webp"><img src="/assets/img/posts/spark/investigation/shapes.webp" alt="Both buffers contain 32-bit floats. The final dimension is 64 in buf46 and 1 in buf49."></picture></a>
-    <div class="numbers"><div><span class="q">buf46</span> 64 values per row · <b>128 MiB</b></div><div><span class="fac">buf49</span> 1 value per row · <b>2 MiB</b></div></div>
-  </div>
-  <figcaption>The first tuple gives the shape. The second gives the strides, which describe how the values are laid out. The highlights mark the shape and data type used to calculate each size.</figcaption>
-</figure>
+{% include spark-investigation/shapes.liquid %}
 
 Both tensors have 64 sequences × 8 heads × 1,024 tokens, or
 524,288 rows. Each FP32 value occupies four bytes. The blue tensor
@@ -195,19 +117,10 @@ The backward pass uses different names. To find the rotated query
 there, line up the values returned by the generated code with the
 same positions in PyTorch’s graph of the forward pass.
 
-<figure>
-  <table class="returns" aria-label="Selected positions in the two forward return tuples">
-    <thead><tr><th>Return index</th><th>62</th><th>63</th><th>64</th></tr></thead>
-    <tbody>
-      <tr><td>Code, line 2692</td><td><span class="q">buf46</span></td><td>buf47</td><td><span class="fac">buf49</span></td></tr>
-      <tr><td>Graph, line 1644</td><td><span class="q">add_10</span></td><td>add_11</td><td><span class="fac">rsqrt_5</span></td></tr>
-    </tbody>
-  </table>
-  <figcaption>These are three consecutive entries in the two return lists, each with 262 entries. See the <a href="/assets/img/posts/spark/investigation/compiler.txt">source excerpts</a>. Counting starts at zero.</figcaption>
-</figure>
+{% include spark-investigation/returns.liquid %}
 
-Now search for `add_10` in the backward graph. It appears three
-times. On line 1940, `aten.mul.Tensor(add_10, rsqrt_5)` multiplies
+Now search for `add_10` in the backward graph. Three operations
+use it. On line 1940, `aten.mul.Tensor(add_10, rsqrt_5)` multiplies
 the rotated query by its reciprocal root mean square. The backward
 pass needs the very row we planned to discard.
 
@@ -228,7 +141,7 @@ If our explanation is right, the next trace should show fewer
 launches, and the saved tensors should tell us exactly which
 allocations disappeared. We can check both before timing the trainer.
 
-<figure>
+<figure class="spark-evidence">
   <table class="results" aria-label="Predictions checked against the original and first fused versions">
     <thead><tr><th>Check</th><th>Original</th><th>Fused</th></tr></thead>
     <tbody>
@@ -257,7 +170,7 @@ and without the change established the speedup.
 
 ## How this fits Part 1
 
-This is a working plan for [the article](/blog/2026/spark-1-finding-opportunities-for-kernel-fusion/).
+This storyboard accompanies [the article](/blog/2026/spark-1-finding-opportunities-for-kernel-fusion/).
 Keep the result in the introduction. Use the layer comparison to
 introduce the investigation. Once readers find both uses of the
 rotated row, show the Triton implementation and the numerical checks

@@ -1,0 +1,17 @@
+<figure class="spark-evidence" id="spark-comparison">
+  <div class="shot">
+    <div class="source">Layer 2 · Preparing queries and keys</div>
+    <div class="trace-title">Original<span>4 launches</span></div>
+    {% comment %}Widths and offsets use the 4,000 μs axis below and the events in layer2.csv.{% endcomment %}
+    <div class="runbar" aria-label="Original durations in launch order, 872, 863, 830 and 805 microseconds">
+      <span style="--span:21.802%">1</span>
+      <span style="--start:21.798%;--span:21.565%">2</span>
+      <span style="--start:43.359%;--span:20.759%">3</span>
+      <span style="--start:64.114%;--span:20.114%">4</span>
+    </div>
+    <div class="trace-title">Fused<span>1 launch</span></div>
+    <div class="runbar fused" aria-label="Fused duration, 1669 microseconds"><span style="--span:41.734%">1</span></div>
+    <div class="axis"><span>0</span><span>1</span><span>2</span><span>3</span><span>4 ms</span></div>
+  </div>
+  <figcaption>Reconstructed from the first step in each <a href="/assets/img/posts/spark/investigation/layer2.csv">PyTorch trace</a>, with time measured from the first launch. The traces used different loss implementations. We use them to count launches and measure the training speedup separately.</figcaption>
+</figure>

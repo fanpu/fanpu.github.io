@@ -1,0 +1,13 @@
+<figure class="spark-evidence" id="spark-calls">
+  <table class="calls" aria-label="Forward calls for layer 2, abbreviated from the compiler output">
+    <thead><tr><th>Call</th><th>Operation</th><th>Reads</th><th>Writes</th></tr></thead>
+    <tbody>
+      <tr><td>1<span class="ln">1922</span></td><td>Rotate and reduce</td><td><span>buf41</span></td><td><span class="q">buf46</span> <span class="fac">buf49</span></td></tr>
+      <tr><td>2<span class="ln">1927</span></td><td>Rotate and reduce</td><td><span>buf43</span></td><td><span>buf47</span> <span>buf51</span></td></tr>
+      <tr><td>3<span class="ln">1931</span></td><td>Scale and cast</td><td><span class="q">buf46</span> <span class="fac">buf49</span></td><td><span class="out">buf52</span></td></tr>
+      <tr><td>4<span class="ln">1935</span></td><td>Scale and cast</td><td><span>buf47</span> <span>buf51</span></td><td><span>buf53</span></td></tr>
+      <tr><td>5<span class="ln">1937</span></td><td>Attention</td><td><span class="out">buf52</span> <span>buf53</span></td><td><span>buf54</span></td></tr>
+    </tbody>
+  </table>
+  <figcaption>Calls 1–4 match the layer 2 trace. “Scale and cast” multiplies each coordinate by the reciprocal root mean square and a learned weight, then converts it to 16 bits. The smaller numbers refer to lines in the <a href="/assets/img/posts/spark/investigation/compiler.txt">generated source</a>. Only the query and key paths are shown.</figcaption>
+</figure>

@@ -1,0 +1,12 @@
+<figure class="spark-evidence" id="spark-timeline">
+  <div class="shot">
+    <div class="source">Nsight Systems · Same step, same scale</div>
+    <div class="trace-title">Layer 1<span>1.93 ms before attention</span></div>
+    <div class="window"><a href="/assets/img/posts/spark/investigation/first-area.webp" title="Enlarge layer 1"><img src="/assets/img/posts/spark/investigation/first-area.webp" alt="Layer 1. A single Triton kernel runs from 14.68 to 16.61 ms before FlashAttention."></a></div>
+    <div class="ruler" aria-hidden="true"><span style="left:6.5%;width:34.6%">1</span><span class="attn" style="left:41.4%;width:23.6%">Attention</span></div>
+    <div class="trace-title layers">Layer 2<span>3.81 ms before attention</span></div>
+    <div class="window second"><a href="/assets/img/posts/spark/investigation/second-area.webp" title="Enlarge layer 2"><img src="/assets/img/posts/spark/investigation/second-area.webp" alt="Layer 2. Four Triton kernels run in sequence between 32.88 and 36.69 ms before FlashAttention."></a></div>
+    <div class="ruler" aria-hidden="true"><span style="left:6.5%;width:16.9%">1</span><span style="left:23.8%;width:17.3%">2</span><span style="left:41.5%;width:15.6%">3</span><span style="left:57.5%;width:17.4%">4</span><span class="attn" style="left:75.2%;width:22.5%">Attention</span></div>
+  </div>
+  <figcaption>We aligned the start of query and key preparation. The timestamps differ, but the scale is the same. The numbers mark successive launches on CUDA stream 7. <a href="/assets/img/posts/spark/investigation/timeline.csv">View the recorded events</a>.</figcaption>
+</figure>
