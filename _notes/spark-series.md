@@ -4,13 +4,13 @@ Parts 1 and 2 are first drafts for the author to rewrite. Review each remaining 
 
 | Part | Question | Evidence to keep |
 |---|---|---|
-| [1. Finding Opportunities for Kernel Fusion](../_posts/2026-12-18-spark-faster-kernels-slower-training.markdown) | Which temporary array can we remove? | Job 96 shows the query and key handoffs. Job 145 measures fusion in the full step. |
-| [2. Optimizing the MLP](../_posts/2026-12-18-spark-mlp-recomputation.markdown) | Which values should backward reconstruct? | Jobs 155, 166 and 171 isolate the changes. Job 174 tests them together. |
-| [3. Eliminating Unnecessary Memory Traffic](../_posts/2026-12-18-spark-tensor-layouts.markdown) | How can the next kernel recover the original bits? | Compare packed and dense residuals under fixed reductions. |
-| [4. Optimizing the Output Layer](../_posts/2026-12-18-spark-cross-entropy.markdown) | Do we need a full array of score gradients? | Compute cross-entropy in one pass and fold the gradient into the two multiplies. |
-| [5. Optimizing Attention](../_posts/2026-12-18-spark-fused-attention.markdown) | When does repeating work get too expensive? | Count repeated uses of keys, then compare attention forward and backward. |
-| [6. Closing the Remaining Gap](../_posts/2026-12-18-spark-scheduling.markdown) | Which small gains survive integration? | Start with specialization and grouped gradients. Use the three batch splits to explain overlap. |
-| [7. Verifying Correctness](../_posts/2026-12-18-spark-numerical-agreement.markdown) | How close are two runs of the original? | Replay clipping, then score the full runs with one evaluator. |
+| [1. Finding Opportunities for Kernel Fusion](../_posts/2026-12-18-spark-1-finding-opportunities-for-kernel-fusion.markdown) | Which temporary array can we remove? | Job 96 shows the query and key handoffs. Job 145 measures fusion in the full step. |
+| [2. Optimizing the MLP](../_posts/2026-12-18-spark-2-optimizing-the-mlp.markdown) | Which values should backward reconstruct? | Jobs 155, 166 and 171 isolate the changes. Job 174 tests them together. |
+| [3. Eliminating Unnecessary Memory Traffic](../_posts/2026-12-18-spark-3-eliminating-unnecessary-memory-traffic.markdown) | How can the next kernel recover the original bits? | Compare packed and dense residuals under fixed reductions. |
+| [4. Optimizing the Output Layer](../_posts/2026-12-18-spark-4-optimizing-the-output-layer.markdown) | Do we need a full array of score gradients? | Compute cross-entropy in one pass and fold the gradient into the two multiplies. |
+| [5. Optimizing Attention](../_posts/2026-12-18-spark-5-optimizing-attention.markdown) | When does repeating work get too expensive? | Count repeated uses of keys, then compare attention forward and backward. |
+| [6. Closing the Remaining Gap](../_posts/2026-12-18-spark-6-closing-the-remaining-gap.markdown) | Which small gains survive integration? | Start with specialization and grouped gradients. Use the three batch splits to explain overlap. |
+| [7. Verifying Correctness](../_posts/2026-12-18-spark-7-verifying-correctness.markdown) | How close are two runs of the original? | Replay clipping, then score the full runs with one evaluator. |
 
 ## Supporting material
 

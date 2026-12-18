@@ -95,8 +95,8 @@ down from 493.79 to 457.32 ms. That's **36.5 ms**, or about
 Why time the whole step? Swapping in Liger’s faster standalone RMSNorm [left PyTorch
 doing extra additions, conversions and gradient reductions](https://github.com/fanpu/spark-llm-kernels/blob/main/WRITEUP.md#why-the-liger-kernels-lost-job-108).
 
-In [Part 2](/blog/2026/spark-mlp-recomputation/), can we get rid of two 224 MiB arrays that backward still needs?
+In [Part 2](/blog/2026/spark-2-optimizing-the-mlp/), can we get rid of two 224 MiB arrays that backward still needs?
 
 ---
 
-**Part 1** · [2](/blog/2026/spark-mlp-recomputation/ "Optimizing the MLP") · [3](/blog/2026/spark-tensor-layouts/ "Eliminating Unnecessary Memory Traffic") · [4](/blog/2026/spark-cross-entropy/ "Optimizing the Output Layer") · [5](/blog/2026/spark-fused-attention/ "Optimizing Attention") · [6](/blog/2026/spark-scheduling/ "Closing the Remaining Gap") · [7](/blog/2026/spark-numerical-agreement/ "Verifying Correctness")
+**Part 1** · [2](/blog/2026/spark-2-optimizing-the-mlp/ "Optimizing the MLP") · [3](/blog/2026/spark-3-eliminating-unnecessary-memory-traffic/ "Eliminating Unnecessary Memory Traffic") · [4](/blog/2026/spark-4-optimizing-the-output-layer/ "Optimizing the Output Layer") · [5](/blog/2026/spark-5-optimizing-attention/ "Optimizing Attention") · [6](/blog/2026/spark-6-closing-the-remaining-gap/ "Closing the Remaining Gap") · [7](/blog/2026/spark-7-verifying-correctness/ "Verifying Correctness")

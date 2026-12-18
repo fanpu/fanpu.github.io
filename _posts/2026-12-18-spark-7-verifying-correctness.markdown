@@ -31,4 +31,4 @@ authors:
 
 ---
 
-[1](/blog/2026/spark-faster-kernels-slower-training/ "Finding Opportunities for Kernel Fusion") · [2](/blog/2026/spark-mlp-recomputation/ "Optimizing the MLP") · [3](/blog/2026/spark-tensor-layouts/ "Eliminating Unnecessary Memory Traffic") · [4](/blog/2026/spark-cross-entropy/ "Optimizing the Output Layer") · [5](/blog/2026/spark-fused-attention/ "Optimizing Attention") · [6](/blog/2026/spark-scheduling/ "Closing the Remaining Gap") · **Part 7**
+[1](/blog/2026/spark-1-finding-opportunities-for-kernel-fusion/ "Finding Opportunities for Kernel Fusion") · [2](/blog/2026/spark-2-optimizing-the-mlp/ "Optimizing the MLP") · [3](/blog/2026/spark-3-eliminating-unnecessary-memory-traffic/ "Eliminating Unnecessary Memory Traffic") · [4](/blog/2026/spark-4-optimizing-the-output-layer/ "Optimizing the Output Layer") · [5](/blog/2026/spark-5-optimizing-attention/ "Optimizing Attention") · [6](/blog/2026/spark-6-closing-the-remaining-gap/ "Closing the Remaining Gap") · **Part 7**
