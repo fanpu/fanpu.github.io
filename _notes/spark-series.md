@@ -1,6 +1,24 @@
-# From 84 to 47 minutes on the DGX Spark
+# Optimizing LLM Training on DGX Spark
 
-Parts 1 and 2 are first drafts for the author to rewrite. Review each remaining outline before expanding it. Keep the worked example and the measurement close together. Link out for background.
+The [proposed series map](../_pages/spark-series.md) gives each post one question, one central example and a result readers can check. Aim for 5–10 minutes including figures and code. The [shortened Part 1](../_posts/2026-12-18-spark-1-finding-opportunities-for-kernel-fusion.markdown) is the only revised post so far. Review the map before splitting or renumbering the other drafts.
+
+## Where to find the material
+
+The last complete long draft of Part 1 is in blog commit `9cbf98413`. Its implementation, precision investigation and appendix remain available there. The existing MLP post and five outlines still use their original numbers. These numbers below follow the proposed map.
+
+| Parts | Existing material | Experiments to revisit |
+|---|---|---|
+| 1–3 | Original Part 1 | Jobs 96, 109, 145 and replay 1168 for the trace. Job 143 for the one-row kernel checks. Job 160 isolates the epsilon cast in the compiled forward profile, separately from the combined trainer changes. |
+| 4–7 | Original Part 2 | Jobs 155 and 166 for gate fusion and the redundant gradient conversion. Jobs 169–171 for recomputation and tile shape. Job 174 measures all the MLP changes together. |
+| 8 | Original Part 5 | Jobs 173, 176, 179, 180 and 182–186 for the attention path. Separate the cost of storing Q and K from the combined training result. |
+| 9–10 | Original Part 4 | Job 129 for one-pass cross-entropy. Jobs 183, 187 and 188 for reconstructing score gradients inside both products. |
+| 11 | Original Part 3 | Use the fixed-order residual packing comparison and the exception counts in `results/hill/residual28.md`. |
+| 12 | Original Part 6 | Compare the three batch orders in isolation before reporting the effect of the combined change. |
+| 13–14 | Original Part 7 | Use the clipping replay for causality. Use the shared full-run evaluator on seed 42 to compare two original checkpoints with the optimized checkpoint. |
+
+## Earlier seven-post plan
+
+The following references retain the earlier numbering for the source drafts.
 
 | Part | Question | Evidence to keep |
 |---|---|---|
