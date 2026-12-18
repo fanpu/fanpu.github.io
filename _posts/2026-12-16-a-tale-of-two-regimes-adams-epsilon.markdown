@@ -41,7 +41,7 @@ $$
 = -\eta \frac{\hat{m}}{\sqrt{\hat{v}}} \cdot \frac{1}{1 + \frac{\varepsilon}{\sqrt{\hat{v}}}}.
 $$
 
-If the gradients of a coordinate maintain the same sign throughout steps, the first term 
+If the gradients of a coordinate maintain the same sign and magnitude throughout steps, the first term 
 $$\hat{m} / \sqrt{\hat{v}}$$ becomes $$\pm 1$$. The scale of the update is then
 
 $$
