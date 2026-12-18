@@ -1,0 +1,99 @@
+<figure id="spark-timing">
+  <style>
+    #spark-timing { width: 100%; max-width: 620px; margin: 1.4rem auto 2rem; }
+    #spark-timing svg { width: 100%; display: block; background: #fff; font: 11px 'IBM Plex Sans',system-ui,sans-serif; color: #16181d; }
+  {% if include.interactive %}
+    #spark-timing .timing-controls { display: flex; gap: .65rem; align-items: center; margin: .65rem 0 .5rem; font: 14px/1.5 system-ui,sans-serif; }
+    #spark-timing [hidden] { display: none; }
+    #spark-timing button { padding: .35rem .7rem; background: transparent; border: 1px solid currentColor; color: inherit; border-radius: 5px; min-width: 5.5rem; }
+    #spark-timing input { flex: 1; min-width: 0; height: 2rem; cursor: pointer; accent-color: #0072b2; }
+    #spark-timing output { display: block; min-height: 2.8em; color: inherit; font: 14px/1.4 system-ui,sans-serif; }
+  {% endif %}
+    #spark-timing figcaption { margin-top: .55rem; }
+  </style>
+  <svg viewBox="0 0 356 160" role="img" aria-labelledby="timing-title timing-desc">
+    <title id="timing-title">A Python call can return while its GPU kernel is running</title>
+    <desc id="timing-desc">The CPU enqueues work during a Python call. In this example the GPU begins execution before the call returns and completes it later. A timer around the Python call stops before the GPU finishes.</desc>
+    <g fill="currentColor">
+      <text x="178" y="17" text-anchor="middle" font-size="12.5" font-weight="bold">Where does the timer stop?</text>
+      <text x="12" y="70" font-weight="bold">CPU</text>
+      <text x="12" y="109" font-weight="bold">GPU</text>
+      <rect x="51" y="53" width="111" height="26" rx="2" fill="#e3f0f8" stroke="#0072b2"/>
+      <rect x="131" y="92" width="195" height="26" rx="2" fill="#fff0df" stroke="#d55e00"/>
+      <text x="106" y="70" text-anchor="middle">Python call</text>
+      <text x="241" y="109" text-anchor="middle">Kernel execution</text>
+      <path d="M162 42V124 M326 42V124" stroke="#5b616b" stroke-dasharray="3 3"/>
+      <text x="162" y="38" text-anchor="middle">Call returns</text>
+      <text x="341" y="38" text-anchor="end">Kernel finishes</text>
+      <path d="M51 132H337" stroke="currentColor"/>
+      <path d="M334 129L340 132L334 135Z"/>
+      <text x="193" y="148" text-anchor="middle">Time</text>
+    </g>
+  {% if include.interactive %}
+    <g id="timing-playhead" visibility="hidden">
+      <rect x="0" y="49" width="300" height="72" fill="white" opacity=".20"/>
+      <path d="M0 45V131" stroke="#16181d" stroke-width="1.5"/>
+      <circle cy="132" r="2.5" fill="#16181d"/>
+    </g>
+  {% endif %}
+  </svg>
+  {% if include.interactive %}
+  <div class="timing-controls" hidden>
+    <button type="button">Play</button>
+    <input type="range" aria-label="Position in the illustrative timeline" min="51" max="326" value="162">
+    <button type="button">Reset</button>
+  </div>
+  <output hidden></output>
+  {% endif %}
+  <figcaption class="caption">A CPU timer around the Python call can omit part of the GPU execution. The bars illustrate a possible execution order. Their lengths are schematic.</figcaption>
+  {% if include.interactive %}
+  <script>
+    (() => {
+      const fig = document.getElementById('spark-timing');
+      const head = fig.querySelector('#timing-playhead');
+      const slider = fig.querySelector('input');
+      const output = fig.querySelector('output');
+      const [play, reset] = fig.querySelectorAll('button');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let frame, last;
+      function show(value) {
+        slider.value = Math.round(value);
+        const x = Number(slider.value);
+        head.setAttribute('transform', 'translate(' + x + ' 0)');
+        output.textContent = x < 131 ? 'The CPU is executing the Python call. The GPU kernel has yet to start.' :
+          x < 162 ? 'The GPU has started the kernel while the Python call is still in progress.' :
+          x < 326 ? 'The Python timer has stopped. The GPU is still executing the kernel.' :
+          'The GPU has finished. A synchronization waiting on this kernel can now return.';
+        slider.setAttribute('aria-valuetext', output.textContent);
+      }
+      function stop() {
+        cancelAnimationFrame(frame);
+        frame = null;
+        play.textContent = reduced.matches ? 'Next' : 'Play';
+      }
+      function tick(now) {
+        if (!fig.isConnected) return;
+        const x = Math.min(326, last.x + (now - last.time) / 22);
+        show(x);
+        if (x < 326) frame = requestAnimationFrame(tick);
+        else stop();
+      }
+      play.addEventListener('click', () => {
+        if (frame) return stop();
+        const x = Number(slider.value);
+        if (reduced.matches) return show([131, 162, 326].find(step => step > x) || 51);
+        last = {time: performance.now(), x: x === 326 ? 51 : x};
+        play.textContent = 'Pause';
+        frame = requestAnimationFrame(tick);
+      });
+      reset.addEventListener('click', () => { stop(); show(51); });
+      slider.addEventListener('input', () => { stop(); show(slider.value); });
+      reduced.addEventListener('change', stop);
+      fig.querySelector('.timing-controls').hidden = output.hidden = false;
+      head.setAttribute('visibility','visible');
+      stop();
+      show(51);
+    })();
+  </script>
+  {% endif %}
+</figure>

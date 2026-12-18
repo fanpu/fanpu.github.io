@@ -1,18 +1,11 @@
 <figure id="spark-products" style="width:100%;max-width:590px;justify-self:center">
-  <style>
-    #spark-products .product-steps { display:flex; gap:.4rem; justify-content:center; margin:.5rem auto; }
-    #spark-products button { background:white; color:#243246; border:1px solid #9aa0a9; font-size:.95rem; padding:.4rem .75rem; border-radius:.3rem; }
-    #spark-products button[aria-pressed=true] { background:#e3f0f8; border-color:#0072b2; font-weight:600; }
-    #spark-products output { display:block; color:inherit; min-height:3em; text-align:center; font-size:1rem; }
-  </style>
   <svg viewBox="0 0 344 186" style="display:block;width:100%;background:white;font:12px 'IBM Plex Sans',sans-serif" role="img" aria-label="One row of four inputs feeds two dot products. The first two terms contribute 5 to the gate and minus 2 to the up projection. The next two contribute minus 3 and 7, for final sums of 2 and 5.">
     <g fill="#16181d" text-anchor="middle">
       <text x="172" y="17" font-size="13" font-weight="bold">One input feeds two running sums</text>
-      <text x="103" y="39">First half</text><text x="191" y="39">Second half</text><text x="292" y="39">Sum so far</text>
+      <text x="103" y="39">First half</text><text x="191" y="39">Second half</text><text x="292" y="39">Sum</text>
       <rect x="61" y="46" width="172" height="30" fill="#e3f0f8"/>
       <rect x="61" y="91" width="172" height="30" fill="#f1f3f6"/>
       <rect x="61" y="136" width="172" height="30" fill="#f1f3f6"/>
-      <rect id="active-pair" x="149" y="45" width="84" height="122" fill="none" stroke="#0072b2" stroke-width="1.6" rx="2"/>
       <g text-anchor="start">
         <text x="9" y="65">Input</text><text x="9" y="110">Gate</text><text x="9" y="155">Up</text>
       </g>
@@ -21,30 +14,9 @@
         <text x="82" y="111">1</text><text x="124" y="111">2</text><text x="170" y="111">−1</text><text x="212" y="111">0</text>
         <text x="82" y="156">0</text><text x="124" y="156">−1</text><text x="170" y="156">1</text><text x="212" y="156">1</text>
       </g>
-      <text id="g-sum" x="292" y="110" font-weight="bold">5 − 3 = 2</text>
-      <text id="u-sum" x="292" y="155" font-weight="bold">−2 + 7 = 5</text>
+      <text x="292" y="110" font-weight="bold">5 − 3 = 2</text>
+      <text x="292" y="155" font-weight="bold">−2 + 7 = 5</text>
     </g>
   </svg>
-  <div class="product-steps" hidden>
-    <button type="button" aria-pressed="false">First two terms</button>
-    <button type="button" aria-pressed="true">All four terms</button>
-  </div>
-  <output aria-live="polite">Both sums are complete. Applying SiLU to 2 and multiplying by 5 gives 8.81.</output>
-  <figcaption class="caption">A toy dot product with two terms per iteration. The outline marks the input and weights read in the current iteration. The result is shown before BF16 rounding.</figcaption>
-  <script>
-    (() => {
-      const box = document.getElementById('spark-products');
-      const buttons = box.querySelectorAll('button');
-      const message = box.querySelector('output');
-      const complete = message.textContent;
-      buttons.forEach((button, step) => button.addEventListener('click', () => {
-        buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === step)));
-        box.querySelector('#active-pair').setAttribute('x', step ? 149 : 61);
-        box.querySelector('#g-sum').textContent = step ? '5 − 3 = 2' : '1 + 4 = 5';
-        box.querySelector('#u-sum').textContent = step ? '−2 + 7 = 5' : '0 − 2 = −2';
-        message.textContent = step ? complete : 'The gate sum is 5 and the up sum is −2. We still need the other two terms before applying SiLU.';
-      }));
-      box.querySelector('.product-steps').hidden = false;
-    })();
-  </script>
+  <figcaption class="caption">Both dot products use the same input row. Applying SiLU to the completed gate sum of 2 and multiplying by the up projection of 5 gives 8.81 before BF16 rounding.</figcaption>
 </figure>

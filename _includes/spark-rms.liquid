@@ -18,6 +18,7 @@
     </g>
     <path id="rms-curve" d="M42 35.18 L77 40.4 L112 52.28 L147 65 L182 75.91 L217 84.61 L252 91.46 L287 96.89 L322 101.25" stroke="#0072b2" stroke-width="2" fill="none"/>
     <path id="rms-guide" d="M182 137V75.91H42" stroke="#7d838d" stroke-dasharray="3 3" fill="none"/>
+    <path id="rms-tangent" d="M140 64.18L224 87.64" stroke="#d55e00" stroke-width="2.2"/>
     <circle id="rms-point" cx="182" cy="75.91" r="4" fill="#0072b2" stroke="white"/>
   </svg>
   <div class="rms-controls" style="gap:.8rem;align-items:center;font-size:.94rem" hidden>
@@ -26,7 +27,7 @@
     <button type="button" style="color:inherit;background:transparent;border:1px solid;border-radius:.25rem;padding:.2rem .55rem">Reset</button>
   </div>
   <output for="rms-b" style="display:block;text-align:center;color:inherit;font-size:.96rem">First output 0.849 · Slope −0.136</output>
-  <figcaption class="caption">The first input stays at 3. The slope tells us how fast the first output changes as we vary the second input. This is a calculated example with two coordinates.</figcaption>
+  <figcaption class="caption">The blue curve gives the first normalized output for the row [3, b]. The orange tangent shows its slope as b varies. At b = 0 the slope vanishes, even though increasing b to 4 changes the output substantially.</figcaption>
   <script>
     (() => {
       const root = document.getElementById('spark-rms');
@@ -44,6 +45,9 @@
         root.querySelector('#rms-guide').setAttribute('d', 'M'+x(b)+' 137V'+y(b)+'H42');
         root.querySelector('b').textContent = b.toFixed(1);
         const slope = -first(b)*b/(9+b*b);
+        const tangent = t => x(t) + ' ' + (y(b) - 72*slope*(t-b));
+        root.querySelector('#rms-tangent').setAttribute('d',
+          'M' + tangent(Math.max(0,b-1.2)) + 'L' + tangent(Math.min(8,b+1.2)));
         root.querySelector('output').textContent = 'First output ' + first(b).toFixed(3) +
           ' · Slope ' + slope.toFixed(3).replace('-', '−');
       }
