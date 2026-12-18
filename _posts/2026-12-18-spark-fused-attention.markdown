@@ -1,6 +1,6 @@
 ---
-title: "Spark 4/7 · What Should Attention Remember?"
-date: 2026-12-18 12:04:00 +0800
+title: "Spark 5/7 · Optimizing Attention"
+date: 2026-12-18 12:03:00 +0800
 published: false
 layout: distill
 tags: [machine-learning]
@@ -13,28 +13,22 @@ authors:
     url: "https://fanpu.io"
 ---
 
-*From 84 to 47 minutes on the DGX Spark · Outline 4 of 7*
+*From 84 to 47 minutes on the DGX Spark · Outline 5 of 7*
 
-## Which tokens share a key?
+## Four tokens, one popular key
 
-- Draw the ten permitted connections in a four-token sequence. Count how often the first and last keys are used.
-- Group the tokens into tiles of two queries by two keys. If each tile transforms the keys it reads, how many times does it repeat the same calculation?
+- Draw the ten allowed connections in four-token causal attention. The first key serves four queries. The last serves one. Count the repeated work in tiles of two queries by two keys.
 
-## What happens around FlashAttention?
+## What should survive until backward?
 
-- Trace the [merged query, key and value projection](https://github.com/fanpu/spark-llm-kernels/blob/main/results/adopt_merged_qkv.md) through the rotation that encodes position, the normalization of queries and keys, and the attention calculation.
-- Mark which arrays cross from one kernel to the next. Move rotation and normalization inside attention and decide which values should survive until backward.
+- Follow [queries and keys](https://github.com/fanpu/spark-llm-kernels/blob/main/results/adopt_merged_qkv.md) through rotation and normalization. In the first design, several tiles repeated both transformations on the same inputs during backward.
+- [Save the transformed values](https://github.com/fanpu/spark-llm-kernels/blob/main/results/attention_bwd.md#a-first-design-that-recomputed-q-and-k-in-the-backward-job-180) instead. Writing them cost about 0.39 ms per layer in the forward pass. How many times did backward reuse them?
 
-## The first design threw too much away
+## Measure the whole attention path
 
-- Compare [recomputing and saving the transformed queries and keys](https://github.com/fanpu/spark-llm-kernels/blob/main/results/attention_bwd.md#a-first-design-that-recomputed-q-and-k-in-the-backward-job-180). Saving them cost about 0.39 ms per layer in the forward pass. How much repeated work did that remove in the two backward kernels?
-- Separate the time to initialize gradient buffers from the arithmetic when reading the early measurements.
-
-## Where did the 31.4 ms go?
-
-- Split the [compiled profile](https://github.com/fanpu/spark-llm-kernels/blob/main/results/adopt_fused_attention.md) into forward and backward. Which phase accounts for most of the difference?
-- Switch the whole fused attention path off and on. The two comparisons saved 31.85 and 30.99 ms per training step on this model. How much of that result can we attribute to saving queries and keys alone?
+- Split the [profile](https://github.com/fanpu/spark-llm-kernels/blob/main/results/adopt_fused_attention.md) into forward and backward. Most of the gain came from backward.
+- The complete change saved **31.4 ms per training step** across two comparisons. That includes the new attention kernels as well as the decision to save values.
 
 ---
 
-[1](/blog/2026/spark-faster-kernels-slower-training/) · [2](/blog/2026/spark-cross-entropy/) · [3](/blog/2026/spark-mlp-recomputation/) · **Part 4** · [5](/blog/2026/spark-tensor-layouts/) · [6](/blog/2026/spark-scheduling/) · [7](/blog/2026/spark-numerical-agreement/)
+[1](/blog/2026/spark-faster-kernels-slower-training/ "Finding Opportunities for Kernel Fusion") · [2](/blog/2026/spark-mlp-recomputation/ "Optimizing the MLP") · [3](/blog/2026/spark-tensor-layouts/ "Eliminating Unnecessary Memory Traffic") · [4](/blog/2026/spark-cross-entropy/ "Optimizing the Output Layer") · **Part 5** · [6](/blog/2026/spark-scheduling/ "Closing the Remaining Gap") · [7](/blog/2026/spark-numerical-agreement/ "Verifying Correctness")

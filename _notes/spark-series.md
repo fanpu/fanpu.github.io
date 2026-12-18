@@ -1,0 +1,21 @@
+# From 84 to 47 minutes on the DGX Spark
+
+Parts 1 and 2 are first drafts for the author to rewrite. Review each remaining outline before expanding it. Keep the worked example and the measurement close together. Link out for background.
+
+| Part | Question | Evidence to keep |
+|---|---|---|
+| [1. Finding Opportunities for Kernel Fusion](../_posts/2026-12-18-spark-faster-kernels-slower-training.markdown) | Which temporary array can we remove? | Job 96 shows the query and key handoffs. Job 145 measures fusion in the full step. |
+| [2. Optimizing the MLP](../_posts/2026-12-18-spark-mlp-recomputation.markdown) | Which values should backward reconstruct? | Jobs 155, 166 and 171 isolate the changes. Job 174 tests them together. |
+| [3. Eliminating Unnecessary Memory Traffic](../_posts/2026-12-18-spark-tensor-layouts.markdown) | How can the next kernel recover the original bits? | Compare packed and dense residuals under fixed reductions. |
+| [4. Optimizing the Output Layer](../_posts/2026-12-18-spark-cross-entropy.markdown) | Do we need a full array of score gradients? | Compute cross-entropy in one pass and fold the gradient into the two multiplies. |
+| [5. Optimizing Attention](../_posts/2026-12-18-spark-fused-attention.markdown) | When does repeating work get too expensive? | Count repeated uses of keys, then compare attention forward and backward. |
+| [6. Closing the Remaining Gap](../_posts/2026-12-18-spark-scheduling.markdown) | Which small gains survive integration? | Start with specialization and grouped gradients. Use the three batch splits to explain overlap. |
+| [7. Verifying Correctness](../_posts/2026-12-18-spark-numerical-agreement.markdown) | How close are two runs of the original? | Replay clipping, then score the full runs with one evaluator. |
+
+## Supporting material
+
+- Part 1 · [GPU performance](https://horace.io/brrr_intro.html) · [reading a PyTorch trace](https://huggingface.co/blog/torch-profiler)
+- Part 3 · [changing the layout of matrix weights](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#packed-down-weights-and-split-norm-backward)
+- Part 4 · [506.47 and 492.11 ms per step](https://github.com/fanpu/spark-llm-kernels/blob/main/results/adopt_onepass_ce.md#timing-in-the-model-job-129) · [one kernel computes both gradients](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#compute-the-two-output-head-gradients-together)
+- Part 6 · [four pairs of training runs](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#repeat-alternating-attention-in-the-other-order) · [Reusing one input buffer](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#select-the-full-run-input-path)
+- Part 7 · [deliberately broken versions of RMSNorm](https://github.com/fanpu/spark-llm-kernels/blob/main/RESULTS.md#correctness-checks-jobs-94-95-111-and-112) · [200-step trials across four seeds](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#compare-the-joint-head-with-the-original-across-four-seeds) · [100 validation gaps](https://github.com/fanpu/spark-llm-kernels/tree/main/results/paired)

@@ -1,41 +1,34 @@
 ---
-title: "Spark 5/7 · Moving Fewer Bytes Without Losing a Bit"
-date: 2026-12-18 12:03:00 +0800
+title: "Spark 3/7 · Eliminating Unnecessary Memory Traffic"
+date: 2026-12-18 12:05:00 +0800
 published: false
 layout: distill
 tags: [machine-learning]
 class: post-template
 author: fanpu
 giscus_comments: true
-description: "In one batch, over 99.9% of the residual values could travel in 28 bits instead of 32. The trick used more memory to move less data."
+description: "How can we move fewer bytes between kernels and still recover every bit of a 32-bit value?"
 authors:
   - name: Fan Pu Zeng
     url: "https://fanpu.io"
 ---
 
-*From 84 to 47 minutes on the DGX Spark · Outline 5 of 7*
+*From 84 to 47 minutes on the DGX Spark · Outline 3 of 7*
 
-## Count the trips a tensor makes
+## Why keep all 32 bits?
 
-- Follow the running sum passed between transformer layers, called the *residual*. A single array of 65,536 rows and 512 columns occupies 128 MiB at full precision.
-- Mark one write and two reads. The six internal layers each save two such arrays, one after attention and one after the MLP. What would we save across those twelve arrays if we could skip four bits per value on every trip?
+- Pick one value in the running sum that passes between layers. Lowering its precision can change the next layer. Could we move fewer bits and still recover the exact value?
 
-## Where can four bits hide?
+## A four-bit shortcut
 
-- Split a 32-bit floating-point value into its sign, exponent and fraction. Which part tends to be similar across a row?
-- Work through [the packing scheme](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/residual28.md). With a base exponent of 115, the raw exponent 127 becomes the four-bit code 12. Reserve code 15 for values that need their original exponent.
-- Count the exceptions in a real batch. Only 0.0296% of values needed the extra lookup. Why reserve 192 MiB of extra space for such a rare event?
+- Nearby values often have similar exponents. In [one example](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/residual28.md), store the difference between exponent 127 and a shared base of 115. The code is 12. Reserve code 15 for exceptions.
+- On one validation batch, 0.0296% of values needed a separate lookup. Why did the extra storage increase reserved capacity by 192 MiB?
 
-## How much time should that save?
+## Did the saved traffic pay for unpacking?
 
-- Account for the extra reads caused by exceptions. At 228 GB/s, within our [measured bandwidth range](https://github.com/fanpu/spark-llm-kernels/blob/main/RESULTS.md#roofline-pasar-job-66), skipping about 565 MiB per update would save 2.60 ms before the cost of packing and unpacking.
-- Compare the estimate with [two training trials](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#repeat-packing-alone-with-the-embedding-scale-reduction-fixed-at-four-warps) that held the order of summation fixed. Packing saved 2.00 ms per update on average.
-
-## How do we know the missing bits came back?
-
-- Test unusual values such as negative zero. Then compare all 200 training losses and the final weight hashes within each pair.
-- Contrast packing with [changing the layout of matrix weights](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#packed-down-weights-and-split-norm-backward). What does the next kernel need to read?
+- Estimate 2.60 ms per update from the addresses touched and [memory bandwidth](https://github.com/fanpu/spark-llm-kernels/blob/main/RESULTS.md#roofline-pasar-job-66), before packing costs.
+- In [two paired trials](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#repeat-packing-alone-with-the-embedding-scale-reduction-fixed-at-four-warps), packing saved **2.00 ms per update** on average. With the order of addition fixed, all 200 losses and the final weight hashes matched within each pair.
 
 ---
 
-[1](/blog/2026/spark-faster-kernels-slower-training/) · [2](/blog/2026/spark-cross-entropy/) · [3](/blog/2026/spark-mlp-recomputation/) · [4](/blog/2026/spark-fused-attention/) · **Part 5** · [6](/blog/2026/spark-scheduling/) · [7](/blog/2026/spark-numerical-agreement/)
+[1](/blog/2026/spark-faster-kernels-slower-training/ "Finding Opportunities for Kernel Fusion") · [2](/blog/2026/spark-mlp-recomputation/ "Optimizing the MLP") · **Part 3** · [4](/blog/2026/spark-cross-entropy/ "Optimizing the Output Layer") · [5](/blog/2026/spark-fused-attention/ "Optimizing Attention") · [6](/blog/2026/spark-scheduling/ "Closing the Remaining Gap") · [7](/blog/2026/spark-numerical-agreement/ "Verifying Correctness")
