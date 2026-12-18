@@ -1,5 +1,5 @@
 ---
-title: "Spark 7/7 · Verifying Correctness"
+title: "Optimizing Kernels for LLM Training on DGX Spark, Part 7/7: Verifying Correctness"
 date: 2026-12-18 12:01:00 +0800
 published: false
 layout: distill

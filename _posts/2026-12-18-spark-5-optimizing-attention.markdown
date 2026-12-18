@@ -1,5 +1,5 @@
 ---
-title: "Spark 5/7 · Optimizing Attention"
+title: "Optimizing Kernels for LLM Training on DGX Spark, Part 5/7: Optimizing Attention"
 date: 2026-12-18 12:03:00 +0800
 published: false
 layout: distill
