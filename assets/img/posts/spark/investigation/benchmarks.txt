@@ -1,0 +1,45 @@
+Spark, Part 1   |   Selected fields from saved benchmark records
+
+Training time per step and peak allocation
+Both runs used the one-pass loss. The run named baseline used the first fused kernel.
+Job 145   adopt_rotary_qknorm.jsonl   kind=train
+run_name                           warmup_steps_discarded  steps_timed  seconds_per_step  peak_gpu_memory_allocated_gib
+adopt-rotqk-without-rotary-qknorm  20                      200          0.49379           14.409
+adopt-rotqk-baseline               20                      200          0.45732           13.44
+
+Calculated savings
+493.79 - 457.32 = 36.47 ms/step (7.4%)
+14.409 - 13.44 = 0.969 GiB
+
+Training time after the epsilon cast, shared tables and fixed launch settings
+Each pair starts with the first fused kernel.
+Job 160   rotary_v2.jsonl   kind=step_time
+run_name            warmup_steps_discarded  steps_timed  seconds_per_step
+rotv2-final-base-1  20                      200          0.45748
+rotv2-final-1       20                      200          0.45235
+rotv2-final-base-2  20                      200          0.45825
+rotv2-final-2       20                      200          0.45302
+
+Calculated savings
+Pair 1   457.48 - 452.35 = 5.13 ms/step
+Pair 2   458.25 - 453.02 = 5.23 ms/step
+
+Figure 1   GPU kernel time before fusion and before the one-pass loss
+Job 96   compiled_kernels/kernels.json   profiled_steps = 3
+Mean ms_per_step for selected rows of tables.fwd and tables.bwd (zero-based)
+
+Rotary + Q/K norm   fwd [4, 12, 13]        1.8201  11.988  11.4164
+Rotary + Q/K norm   bwd [24, 26, 29, 30]   22.1968  12.2668  1.8902  2.773
+Attention           fwd [5]                10.9514
+Attention           bwd [21, 22, 23]       13.3892  28.2079  10.6482
+
+Calculated totals across both passes
+Rotary + Q/K norm   64.3513 ms/step, rounded to 64.4 ms/step
+Attention           63.1967 ms/step, rounded to 63.2 ms/step
+
+Figure 2   GPU kernel time for eight calls per pass
+Job 160   rotary_v2.jsonl   kind=compiled_step_dump
+dump         rotary_fwd_ms_per_step  rotary_bwd_ms_per_step
+base         13.4362                 15.9962
+base-epsfix  10.9663                 16.2339
+final        9.6304                  14.2271

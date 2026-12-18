@@ -1,0 +1,6 @@
+job,step_in_trace,layer_1_based,cuda_stream,start_from_first_kernel_us,duration_us,kernel
+96,1,2,7,0.0,872.07,triton_per_fused__to_copy__unsafe_view_add_arange_bmm_cat_cos_expand_mean_mul_neg_pow_rsqrt_sin_slice_transpose_unsqueeze_view_8
+96,1,2,7,871.909,862.599,triton_per_fused__to_copy__unsafe_view_add_arange_bmm_cat_cos_expand_mean_mul_neg_pow_rsqrt_sin_slice_transpose_unsqueeze_view_8
+96,1,2,7,1734.349,830.374,triton_poi_fused__to_copy_mul_9
+96,1,2,7,2564.562,804.55,triton_poi_fused__to_copy_mul_9
+145,1,2,7,0.0,1669.358,_rotary_qk_norm_fwd_kernel
