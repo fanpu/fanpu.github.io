@@ -1,5 +1,5 @@
 ---
-title: "Training Non-determinism"
+title: "Much Ado About One Token"
 published: false
 layout: distill
 tags: [machine-learning]
