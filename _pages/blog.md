@@ -122,21 +122,20 @@ pagination:
     {% assign tags = post.tags | join: "" %}
     {% assign categories = post.categories | join: "" %}
 
-    {% if post.cover_preview %}
-      {% assign image_url = post.cover_preview | prepend: '/assets/img/posts/' | relative_url %}
-    {% else %}
-      {% assign image_url = post.cover | prepend: '/assets/img/posts/' | relative_url %}
-    {% endif %}
+    {% assign cover = post.cover_preview | default: post.cover %}
 
     <li>
       <div class="row">
-        <div class="col-sm-6">
-          <a href="{{ post.url | prepend: site.url }}">
-            {% include figure.liquid path=image_url width="100%"
-            height="240px" class="preview z-depth-1 rounded" %}
-          </a>
-        </div>
-        <div class="col-sm-6">
+        {% if cover != blank %}
+          {% assign image_url = cover | prepend: '/assets/img/posts/' | relative_url %}
+          <div class="col-sm-6">
+            <a href="{{ post.url | prepend: site.url }}">
+              {% include figure.liquid path=image_url width="100%"
+              height="240px" class="preview z-depth-1 rounded" %}
+            </a>
+          </div>
+        {% endif %}
+        <div class="{% if cover != blank %}col-sm-6{% else %}col-12{% endif %}">
       <h3>
         {% if post.redirect == blank %}
           <a class="post-title" href="{{ post.url | relative_url }}">{{ post.title }}</a>
