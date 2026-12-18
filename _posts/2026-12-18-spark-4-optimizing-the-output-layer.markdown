@@ -22,12 +22,12 @@ authors:
 ## A 512 MiB temporary
 
 - Scale up to 64 sequences, 1,024 positions and 4,096 scores per position. At two bytes each, writing the scores once costs 512 MiB.
-- Walk through [one-pass cross-entropy](https://github.com/fanpu/spark-llm-kernels/blob/main/results/onepass_ce.md#what-was-built). Keep the last position of each sequence to avoid a copy, give it zero gradient and average only over valid targets.
+- Walk through one-pass cross-entropy. Keep the last position of each sequence to avoid a copy, give it zero gradient and average only over valid targets. In isolation this change cut a step from 506.47 to 492.11 ms.
 
 ## Two slower multiplies, one faster step
 
-- Our [output layer](https://github.com/fanpu/spark-llm-kernels/blob/main/results/head_loss.md) discards the scores during evaluation. During training it saves them, then reconstructs their gradients inside two matrix multiplications.
-- Both multiplies took longer. Removing a separate pass still [saved 2.77 and 3.53 ms per step](https://github.com/fanpu/spark-llm-kernels/blob/main/results/head_bwd.md#timing-job-187). Where else might repeating work pay off?
+- Our output layer discards the scores during evaluation. During training it saves them, then reconstructs their gradients inside two matrix multiplications.
+- Both multiplies took longer. Removing a separate pass still saved 2.77 and 3.53 ms per step. Where else might repeating work pay off?
 
 ---
 

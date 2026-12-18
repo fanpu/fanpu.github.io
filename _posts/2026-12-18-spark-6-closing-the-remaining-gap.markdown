@@ -17,8 +17,8 @@ authors:
 
 ## What was left after the big fusions?
 
-- Compare the [54m 30s and 47m 00s runs](https://github.com/fanpu/spark-llm-kernels/blob/main/results/paired/hill42.md#time-and-quality). Separate the full seven-and-a-half-minute gap from the gain of any one experiment.
-- Trace [a specialized MLP and attention implementation](https://github.com/fanpu/spark-llm-kernels/blob/main/results/overnight/real.md) and [grouped weight gradients](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#group-the-three-mlp-weight-gradients). How do we find smaller opportunities in the remaining step time?
+- Compare the 54m 30s and 47m 00s runs. Separate the full seven-and-a-half-minute gap from the gain of any one experiment.
+- Trace a specialized MLP and attention implementation and grouped weight gradients. How do we find smaller opportunities in the remaining step time?
 
 ## When can the next chunk start?
 
@@ -27,12 +27,12 @@ authors:
 
 ## Run the schedule in reverse
 
-- Compare equal groups with 19, 17, 15, 13 and then 13, 15, 17, 19. [On the first batch](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/gate_taper.md), shrinking groups saved 0.141 ms per layer. Growing groups cost 0.176 ms.
-- Check the second batch. Did closer finish times also mean less elapsed time?
+- Compare equal groups with 19, 17, 15, 13 and then 13, 15, 17, 19. On the first batch, shrinking groups saved 0.141 ms per layer. Growing groups cost 0.176 ms.
+- On the second batch, shrinking groups saved 0.129 ms per layer and growing groups cost 0.177 ms. Did closer finish times also mean less elapsed time?
 
 ## From one layer to the training step
 
-- In [four training comparisons](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#repeat-grouped-attention-with-tapered-overlap-before-the-full-run), changing the split **and** grouping attention heads saved 2.21 ms per update on average. Which experiment isolates the split?
+- In four training comparisons, changing the split **and** grouping attention heads saved 2.21 ms per update on average. Which experiment isolates the split?
 - All three schedules produced identical outputs in the layer test. What would it take to show that for a whole run?
 
 ---

@@ -21,12 +21,12 @@ authors:
 
 ## One gradient changed 58 weight tensors
 
-- [Replay one update](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#why-the-packed-rotary-step-changed-58-parameter-tensors) from two optimized runs. Only the embedding gradient differed before clipping. The global gradient norm shifted from 17.570116 to 17.570114.
+- Replay one update from two optimized runs. Only the embedding gradient differed before clipping. The global gradient norm shifted from 17.570116 to 17.570114.
 - Clipping scales every layer by the same multiplier. Force both runs to share it. Differences in 57 of the 58 tensors disappear.
 
 ## What did 47 minutes buy?
 
-- Use [one evaluator on the same tokens](https://github.com/fanpu/spark-llm-kernels/blob/main/results/paired/hill42.md#time-and-quality). The optimized loss of **2.930698** landed between the originals at 2.930654 and 2.931339.
+- Use one BF16 evaluator on the same 1,023,000 targets from the seed 42 comparison. The optimized loss of **2.930698** landed between the originals at 2.930654 and 2.931339.
 - Compare next-token agreement too. The optimized and original runs agreed 78.01% of the time. The two originals agreed 78.06%. What does one full seed leave open?
 
 ---

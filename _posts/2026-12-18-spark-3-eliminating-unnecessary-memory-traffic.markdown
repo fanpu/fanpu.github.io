@@ -21,13 +21,13 @@ authors:
 
 ## A four-bit shortcut
 
-- Nearby values often have similar exponents. In [one example](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/residual28.md), store the difference between exponent 127 and a shared base of 115. The code is 12. Reserve code 15 for exceptions.
+- Nearby values often have similar exponents. In one example, store the difference between exponent 127 and a shared base of 115. The code is 12. Reserve code 15 for exceptions.
 - On one validation batch, 0.0296% of values needed a separate lookup. Why did the extra storage increase reserved capacity by 192 MiB?
 
 ## Did the saved traffic pay for unpacking?
 
-- Estimate 2.60 ms per update from the addresses touched and [memory bandwidth](https://github.com/fanpu/spark-llm-kernels/blob/main/RESULTS.md#roofline-pasar-job-66), before packing costs.
-- In [two paired trials](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#repeat-packing-alone-with-the-embedding-scale-reduction-fixed-at-four-warps), packing saved **2.00 ms per update** on average. With the order of addition fixed, all 200 losses and the final weight hashes matched within each pair.
+- Estimate 2.60 ms per update from about 565 MiB less traffic at 228 GB/s, before packing costs.
+- In two paired trials, packing saved **2.00 ms per update** on average. With the order of addition fixed, all 200 losses and the final weight hashes matched within each pair.
 
 ---
 
