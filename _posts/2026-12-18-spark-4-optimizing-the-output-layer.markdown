@@ -1,5 +1,5 @@
 ---
-title: "Optimizing Kernels for LLM Training on DGX Spark, Part 4/7: Optimizing the Output Layer"
+title: "Optimizing the Output Layer (Optimizing LLM Training on DGX Spark Part 4/7)"
 date: 2026-12-18 12:04:00 +0800
 published: false
 layout: distill

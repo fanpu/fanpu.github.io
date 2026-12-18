@@ -1,5 +1,5 @@
 ---
-title: "Optimizing Kernels for LLM Training on DGX Spark, Part 1/7: Finding Opportunities for Kernel Fusion"
+title: "Finding Opportunities for Kernel Fusion (Optimizing LLM Training on DGX Spark Part 1/7)"
 date: 2026-12-18 12:07:00 +0800
 published: false
 layout: distill

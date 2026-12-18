@@ -1,5 +1,5 @@
 ---
-title: "Optimizing Kernels for LLM Training on DGX Spark, Part 3/7: Eliminating Unnecessary Memory Traffic"
+title: "Eliminating Unnecessary Memory Traffic (Optimizing LLM Training on DGX Spark Part 3/7)"
 date: 2026-12-18 12:05:00 +0800
 published: false
 layout: distill

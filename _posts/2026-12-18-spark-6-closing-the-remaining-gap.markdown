@@ -1,5 +1,5 @@
 ---
-title: "Optimizing Kernels for LLM Training on DGX Spark, Part 6/7: Closing the Remaining Gap"
+title: "Closing the Remaining Gap (Optimizing LLM Training on DGX Spark Part 6/7)"
 date: 2026-12-18 12:02:00 +0800
 published: false
 layout: distill
