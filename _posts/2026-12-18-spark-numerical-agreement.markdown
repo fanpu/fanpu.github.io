@@ -25,15 +25,15 @@ authors:
 - Compare outputs and gradients against a higher-precision reference. Check whether a kernel overwrote its inputs.
 - Try [deliberately broken versions of RMSNorm](https://github.com/fanpu/spark-llm-kernels/blob/main/RESULTS.md#correctness-checks-jobs-94-95-111-and-112). Which errors would slip through if we watched only the training loss?
 
-## One rounding difference, 58 changed tensors
+## How did one gradient change 58 weight tensors?
 
-- Replay the first nonzero weight update from [two optimized runs](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#why-the-packed-rotary-step-changed-58-parameter-tensors). Only the embedding gradient differed before clipping. Why did weights in other layers change?
+- Replay the first nonzero weight update from [two optimized runs](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#why-the-packed-rotary-step-changed-58-parameter-tensors). Only the embedding gradient differed before clipping. The global gradient norm moved from 17.570116 to 17.570114. How did that affect the single clipping multiplier applied to every layer?
 - Give both runs the same multiplier for shrinking large gradients. Differences in 57 of the 58 tensors disappear. What still differs, and why?
 
 ## What does the 47-minute result establish?
 
 - Compare [200-step trials across four seeds](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#compare-the-joint-head-with-the-original-across-four-seeds) of an earlier optimization with the [full run on seed 42](https://github.com/fanpu/spark-llm-kernels/blob/main/results/paired/hill42.md#time-and-quality).
-- Score all three final checkpoints with the original evaluator. The optimized loss of 2.930698 falls between 2.930654 and 2.931339. How often do the models actually choose the same next token?
+- Score the two original checkpoints and the 47-minute checkpoint with the original evaluator. The optimized loss of 2.930698 falls between 2.930654 and 2.931339. How often do the models actually choose the same next token?
 - Return to the [100 validation gaps](https://github.com/fanpu/spark-llm-kernels/tree/main/results/paired). Distinguish a close finish on one seed from evidence about other seeds or identical training trajectories.
 
 ---

@@ -7,7 +7,7 @@ tags: [machine-learning]
 class: post-template
 author: fanpu
 giscus_comments: true
-description: "Four equal chunks left the GPU waiting. What changed when we gave the first chunk six more sequences than the last?"
+description: "Two kernels finished closer together when we gave the first chunk six more sequences than the last. Did the layer run faster?"
 authors:
   - name: Fan Pu Zeng
     url: "https://fanpu.io"
@@ -18,12 +18,12 @@ authors:
 ## Where does the waiting happen?
 
 - Take 64 sequences. Before the feed-forward gate can process a sequence, the attention output projection has to finish it. Which work on the next sequence can already begin?
-- Draw two timelines for four chunks of 16. If one operation finishes early, can the other use the time?
+- Draw the overlap for four chunks of 16. The middle projection finished 103 microseconds after its paired gate on the first batch. Which chunk would you shrink?
 
 ## Try the chunks in both directions
 
 - Compare equal chunks with 19, 17, 15, 13 and then 13, 15, 17, 19. Predict which schedule brings the two operations closest to finishing together.
-- On the first test batch, the [median gap between finish times](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/gate_taper.md) was 92.6 microseconds with equal chunks, 10.1 with shrinking chunks and 178.4 with growing chunks. What did the second batch show?
+- On the first test batch, the [median gap between finish times](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/gate_taper.md) was 92.6 microseconds with equal chunks, 10.1 with shrinking chunks and 178.4 with growing chunks. Check elapsed time separately. Shrinking chunks saved 0.141 ms per layer on that batch and 0.129 ms on the second.
 
 ## Can the same idea help attention?
 

@@ -7,7 +7,7 @@ tags: [machine-learning]
 class: post-template
 author: fanpu
 giscus_comments: true
-description: "Recomputing two projections in the backward pass saved 3.5 GiB of GPU memory. It also made training faster."
+description: "Recomputing two projections in the backward pass cut peak GPU allocation by 3.5 GiB. It also made training faster."
 authors:
   - name: Fan Pu Zeng
     url: "https://fanpu.io"
@@ -32,7 +32,7 @@ authors:
 
 ## Did the arithmetic change the answer?
 
-- Check the reconstructed values and all four gradients bit for bit. Explain why the order of additions matters.
+- Check the reconstructed values and the gradients of the input and three weight matrices bit for bit. Explain why the order of additions matters.
 - Compare the two 200-step timings. Recomputing saved about 13 ms per step in both trials. When might the same choice backfire in attention?
 
 ---

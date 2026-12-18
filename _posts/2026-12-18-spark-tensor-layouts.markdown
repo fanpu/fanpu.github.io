@@ -7,7 +7,7 @@ tags: [machine-learning]
 class: post-template
 author: fanpu
 giscus_comments: true
-description: "Most of our 32-bit activations could travel in 28 bits. The trick used more memory to move less data."
+description: "In one batch, over 99.9% of the residual values could travel in 28 bits instead of 32. The trick used more memory to move less data."
 authors:
   - name: Fan Pu Zeng
     url: "https://fanpu.io"
@@ -18,7 +18,7 @@ authors:
 ## Count the trips a tensor makes
 
 - Follow the running sum passed between transformer layers, called the *residual*. A single array of 65,536 rows and 512 columns occupies 128 MiB at full precision.
-- Mark one write and two reads. What would we save across twelve arrays if we could skip four bits per value on every trip?
+- Mark one write and two reads. The six internal layers each save two such arrays, one after attention and one after the MLP. What would we save across those twelve arrays if we could skip four bits per value on every trip?
 
 ## Where can four bits hide?
 
@@ -28,7 +28,7 @@ authors:
 
 ## How much time should that save?
 
-- Estimate the traffic saved from the addresses touched in that batch. At 228 GB/s, skipping about 565 MiB per update would save 2.60 ms before the cost of packing and unpacking.
+- Account for the extra reads caused by exceptions. At 228 GB/s, within our [measured bandwidth range](https://github.com/fanpu/spark-llm-kernels/blob/main/RESULTS.md#roofline-pasar-job-66), skipping about 565 MiB per update would save 2.60 ms before the cost of packing and unpacking.
 - Compare the estimate with [two training trials](https://github.com/fanpu/spark-llm-kernels/blob/main/results/hill/README.md#repeat-packing-alone-with-the-embedding-scale-reduction-fixed-at-four-warps) that held the order of summation fixed. Packing saved 2.00 ms per update on average.
 
 ## How do we know the missing bits came back?

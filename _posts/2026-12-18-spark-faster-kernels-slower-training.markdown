@@ -22,13 +22,13 @@ authors:
 
 ## Would you ship the faster kernel?
 
-- Time the original normalization and its [Liger replacement](https://github.com/fanpu/spark-llm-kernels/blob/main/RESULTS.md#hand-written-triton-kernels-jobs-86-to-91) on the same inputs, including backward. Predict what happens when we swap it into every layer.
+- Time the compiled PyTorch normalization and its [Liger replacement](https://github.com/fanpu/spark-llm-kernels/blob/main/RESULTS.md#hand-written-triton-kernels-jobs-86-to-91) on the same inputs, including backward. Predict what happens when we swap it into every layer.
 - Compare 200 timed steps. The original took 504 ms per step and the replacement took 634 ms. Try the same comparison with the MLP gate.
 
 ## What did the compiler already combine?
 
 - Read the [generated code](https://github.com/fanpu/spark-llm-kernels/blob/main/RESULTS.md#is-the-rms-norm-silu-gate-or-rotary-fused-with-its-neighbors) for the original model. Trace the residual addition, normalization and precision conversion through a single kernel.
-- Distinguish two possible explanations for the slowdown. Did swapping kernels break that fusion? Did the standalone benchmark include extra copies? What measurement would separate them?
+- Test two hypotheses separately. Did replacing normalization break that fusion in the model? Did extra input copies inflate the standalone PyTorch time?
 
 ## Where fusion paid off
 

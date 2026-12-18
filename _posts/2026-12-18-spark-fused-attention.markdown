@@ -18,7 +18,7 @@ authors:
 ## Which tokens share a key?
 
 - Draw the ten permitted connections in a four-token sequence. Count how often the first and last keys are used.
-- Group the tokens into small rectangles of work called *tiles*. If each tile transforms the keys it reads, how many times does it repeat the same calculation?
+- Group the tokens into tiles of two queries by two keys. If each tile transforms the keys it reads, how many times does it repeat the same calculation?
 
 ## What happens around FlashAttention?
 
@@ -27,7 +27,7 @@ authors:
 
 ## The first design threw too much away
 
-- Compare [recomputing and saving the transformed queries and keys](https://github.com/fanpu/spark-llm-kernels/blob/main/results/attention_bwd.md#a-first-design-that-recomputed-q-and-k-in-the-backward-job-180). Saving them cost about 0.39 ms per forward call. How much repeated work did that remove in the two backward kernels?
+- Compare [recomputing and saving the transformed queries and keys](https://github.com/fanpu/spark-llm-kernels/blob/main/results/attention_bwd.md#a-first-design-that-recomputed-q-and-k-in-the-backward-job-180). Saving them cost about 0.39 ms per layer in the forward pass. How much repeated work did that remove in the two backward kernels?
 - Separate the time to initialize gradient buffers from the arithmetic when reading the early measurements.
 
 ## Where did the 31.4 ms go?
