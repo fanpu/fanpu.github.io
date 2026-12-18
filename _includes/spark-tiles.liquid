@@ -1,0 +1,72 @@
+<figure id="spark-tiles">
+  <style>
+    #spark-tiles { max-width: 610px; width: 100%; justify-self: center; }
+    #spark-tiles .options { display:flex; flex-wrap:wrap; gap:.6rem; font-size:.95rem; }
+    #spark-tiles label { flex:1 0 auto; }
+    #spark-tiles select { display:block; width:100%; padding:.4rem; border:1px solid; color:inherit; background:transparent; border-radius:.2rem; }
+    #spark-tiles option { color:#16181d; background:white; }
+    #spark-tiles output { display:block; font-size:1rem; color:inherit; font-variant-numeric:tabular-nums; margin:.5rem 0; }
+  </style>
+  <div class="options" hidden>
+    <label>Output tile
+      <select id="spark-shape">
+        <option value="64x128">64 × 128</option>
+        <option value="128x64">128 × 64</option>
+      </select>
+    </label>
+    <label>Loop settings
+      <select id="spark-loop">
+        <option value="0">64 terms, 3 stages</option>
+        <option value="1">32 terms, 4 stages</option>
+      </select>
+    </label>
+  </div>
+  <svg viewBox="0 0 354 191" role="img" aria-label="A tile of the gradient of h. Taller tiles use more tokens and wider ones cover more features." style="display:block;background:#fff;width:100%;font:11.5px 'IBM Plex Sans',sans-serif">
+    <g fill="#16181d">
+      <text x="87" y="16" text-anchor="middle" id="tile-features">128 features</text>
+      <text transform="translate(14 87) rotate(-90)" text-anchor="middle" id="tile-tokens">64 tokens</text>
+      <rect x="25" y="25" width="124" height="124" fill="#f7fafc" stroke="#9aa0a9"/>
+      <rect id="tile-active" x="25" y="25" width="124" height="62" fill="#009e73" fill-opacity=".26" stroke="#009e73" stroke-width="1.5"/>
+      <path d="M25 87H149 M87 25V149" stroke="#9aa0a9" stroke-dasharray="2,3"/>
+      <text x="87" y="166" text-anchor="middle" font-weight="bold">8,192 outputs</text>
+      <text x="174" y="34" font-weight="bold">Each input row serves</text>
+      <text x="174" y="51" id="tile-input">128 output features</text>
+      <text x="174" y="86" font-weight="bold">Each weight serves</text>
+      <text x="174" y="103" id="tile-weight">64 tokens</text>
+      <text x="174" y="138" font-weight="bold">Iterations for dh</text>
+      <text x="174" y="155" id="tile-terms">512 ÷ 64 = 8</text>
+    </g>
+  </svg>
+  <output for="spark-shape spark-loop" aria-live="polite">Recompute in 5.61 ms per call. Loading the saved values took 5.06 ms.</output>
+  <figcaption class="caption">The shaded area is one tile of the gradient of h. Each selection shows a measured time from the same experiment as Figure 1.</figcaption>
+  <script>
+    (() => {
+      const values = {{ site.data.spark_tiles | jsonify }};
+      const box = document.getElementById('spark-tiles');
+      const shape = box.querySelector('#spark-shape');
+      const loop = box.querySelector('#spark-loop');
+      const tile = box.querySelector('#tile-active');
+      function render() {
+        const [m, n] = shape.value.split('x').map(Number);
+        const terms = [64, 32][loop.selectedIndex];
+        const ms = values[shape.value][loop.selectedIndex];
+        const color = m === 64 ? '#009e73' : '#cc79a7';
+        tile.setAttribute('fill', color);
+        tile.setAttribute('stroke', color);
+        tile.setAttribute('width', n * 124 / 128);
+        tile.setAttribute('height', m * 124 / 128);
+        box.querySelector('#tile-features').textContent = n + ' features';
+        box.querySelector('#tile-tokens').textContent = m + ' tokens';
+        box.querySelector('#tile-input').textContent = n + ' output features';
+        box.querySelector('#tile-weight').textContent = m + ' tokens';
+        box.querySelector('#tile-terms').textContent = '512 ÷ ' + terms + ' = ' + (512 / terms);
+        box.querySelector('output').textContent = 'Recompute in ' + ms.toFixed(2) + ' ms per call. ' +
+          'Loading the saved values took ' + values.load.toFixed(2) + ' ms.';
+      }
+      shape.addEventListener('change', render);
+      loop.addEventListener('change', render);
+      box.querySelector('.options').hidden = false;
+      render();
+    })();
+  </script>
+</figure>

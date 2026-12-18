@@ -1,0 +1,63 @@
+<figure id="spark-rotation">
+  <style>
+    #spark-rotation { max-width: 560px; width: 100%; justify-self: center; }
+    #spark-rotation .dial { display:flex; gap:.6rem; align-items:center; margin:.4rem 0; font-size:.93rem; }
+    #spark-rotation label { margin:0; min-width:6em; font-variant-numeric:tabular-nums; }
+    #spark-rotation input { flex:1; min-width:4rem; accent-color:#0072b2; cursor:pointer; height:2.2rem; }
+    #spark-rotation button { background:none; border:1px solid; border-radius:.25rem; padding:.2rem .55rem; color:inherit; }
+  </style>
+  <svg viewBox="0 0 346 175" role="img" aria-label="Rotating one coordinate pair changes its components while preserving its length." style="display:block;background:#fff;width:100%;font:12px 'IBM Plex Sans', sans-serif">
+    <g transform="translate(87 87)">
+      <circle r="66" fill="#f7fafc" stroke="#9aa0a9" stroke-dasharray="3 3"/>
+      <path d="M-79 0H79 M0 -79V79" stroke="#9aa0a9"/>
+      <path d="M0 0H66" stroke="#5b616b" stroke-width="2.4"/>
+      <circle cx="66" r="3.5" fill="#5b616b"/>
+      <path id="spark-arc" d="M27 0 A27 27 0 0 0 13.5 -23.38" fill="none" stroke="#0072b2"/>
+      <g id="spark-vector" transform="rotate(-60)">
+        <path d="M0 0H66" stroke="#0072b2" stroke-width="2.4"/>
+        <circle cx="66" r="4" fill="#0072b2"/>
+      </g>
+    </g>
+    <g fill="#16181d">
+      <circle cx="185" cy="27" r="3.5" fill="#5b616b"/>
+      <text x="196" y="31" font-weight="bold">Input pair</text>
+      <text x="196" y="49">(1.00, 0.00)</text>
+      <circle cx="185" cy="78" r="3.5" fill="#0072b2"/>
+      <text x="196" y="82" font-weight="bold">Rotated pair</text>
+      <text id="spark-pair" x="196" y="100">(0.50, 0.87)</text>
+      <text x="196" y="134" font-weight="bold">Sum of squares</text>
+      <text x="196" y="152">1.00 at every angle</text>
+    </g>
+  </svg>
+  <div class="dial" hidden>
+    <label for="spark-theta">Angle <b>60°</b></label>
+    <input id="spark-theta" type="range" min="0" max="360" value="60" step="5">
+    <button type="button">Reset</button>
+  </div>
+  <figcaption class="caption">One of the 32 pairs in a head. Each pair has its own rotation angle. The coordinates here are rounded for display.</figcaption>
+  <script>
+    (() => {
+      const box = document.getElementById('spark-rotation');
+      const slider = box.querySelector('input');
+      const coord = x => (Math.abs(x) < 1e-8 ? 0 : x).toFixed(2);
+      function draw() {
+        const degrees = Number(slider.value);
+        const t = degrees * Math.PI / 180;
+        const x = Math.cos(t), y = Math.sin(t);
+        box.querySelector('b').textContent = degrees + '°';
+        box.querySelector('#spark-vector').setAttribute('transform', 'rotate(' + -degrees + ')');
+        box.querySelector('#spark-arc').setAttribute('d', degrees === 360 ?
+          'M27 0 A27 27 0 0 0 -27 0 A27 27 0 0 0 27 0' :
+          'M27 0 A27 27 0 ' + (degrees > 180 ? 1 : 0) + ' 0 ' + 27*x + ' ' + -27*y);
+        box.querySelector('#spark-pair').textContent = '(' + coord(x) + ', ' + coord(y) + ')';
+      }
+      slider.addEventListener('input', draw);
+      box.querySelector('button').addEventListener('click', () => {
+        slider.value = slider.defaultValue;
+        draw();
+      });
+      box.querySelector('.dial').hidden = false;
+      draw();
+    })();
+  </script>
+</figure>

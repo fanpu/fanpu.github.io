@@ -1,0 +1,26 @@
+<figure id="spark-gate-traffic">
+  <svg viewBox="0 0 358 180" role="img" aria-labelledby="gate-flow-title gate-flow-desc" style="display:block;background:#fff;width:100%;max-width:640px;margin:auto;font:11px 'IBM Plex Sans',sans-serif">
+    <title id="gate-flow-title">Who reads and writes the two projections?</title>
+    <desc id="gate-flow-desc">Three transfers across eight layers add up to 10.5 GiB. Fusing the gate drops the forward read, leaving 7 GiB. Recomputing eliminates the remaining two transfers of these projections.</desc>
+    <g text-anchor="middle" fill="#16181d">
+      <text x="179" y="17" font-weight="bold" font-size="13">Each trip for g and u costs 3.5 GiB</text>
+      <text x="153" y="41">Forward</text><text x="253" y="41">Backward</text>
+      <path d="M88 47H217 M221 47H286" stroke="#9aa0a9"/>
+      <text x="322" y="41">Total</text>
+      <g text-anchor="start">
+        <text x="5" y="73">Separate</text>
+        <text x="5" y="113">Fuse gate</text>
+        <text x="5" y="153">Recompute</text>
+      </g>
+      <path d="M88 55H150V84H88Z M155 55H217V84H155Z M88 95H150V124H88Z" fill="#e3f0f8" stroke="#0072b2"/>
+      <path d="M222 55H284V84H222Z M222 95H284V124H222Z" fill="#fff0e5" stroke="#d55e00"/>
+      <path d="M155 95H217V124H155Z M88 135H150V164H88Z M155 135H217V164H155Z M222 135H284V164H222Z" fill="none" stroke="#9aa0a9" stroke-dasharray="3 3"/>
+      <text x="119" y="73">Write</text><text x="186" y="73">Read</text><text x="253" y="73">Read</text>
+      <text x="119" y="113">Write</text><text x="253" y="113">Read</text>
+      <g font-weight="bold">
+        <text x="322" y="73">10.5 GiB</text><text x="322" y="113">7 GiB</text><text x="322" y="153">0 GiB</text>
+      </g>
+    </g>
+  </svg>
+  <figcaption class="caption">Calculated reads and writes of g and u across eight layers. Empty boxes mark transfers we removed. The inputs, weights, gated output and gradients have their own memory costs.</figcaption>
+</figure>

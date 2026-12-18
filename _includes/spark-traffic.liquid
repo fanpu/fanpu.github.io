@@ -1,0 +1,48 @@
+<figure id="spark-traffic">
+  <style>
+    #spark-traffic { font-variant-numeric: tabular-nums; border-block: 1px solid currentColor; padding: 1rem 0; margin-block: 1rem 1.6rem; }
+    #spark-traffic .controls { display: flex; gap: .5rem 1rem; align-items: center; flex-wrap: wrap; font-size: .94rem; }
+    #spark-traffic label { margin: 0; }
+    #spark-traffic input { width: 8rem; accent-color: #0072b2; flex: 1; min-height: 2rem; cursor: pointer; }
+    #spark-traffic button { padding: .18rem .55rem; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: .25rem; }
+    #spark-traffic .passes { display: flex; margin: .9rem 0 .45rem; gap: 2px; }
+    #spark-traffic .passes div { flex: 1; border-top: 7px solid #0072b2; padding-top: .4rem; font-size: .94rem; }
+    #spark-traffic .passes div + div { border-color: #d55e00; }
+    #spark-traffic strong { display: block; font-size: 1.06rem; }
+    #spark-traffic output { display: block; font-size: 1rem; color: inherit; }
+  </style>
+  <div class="controls" hidden>
+    <label for="spark-batch">Batch size <b>64</b></label>
+    <input id="spark-batch" type="range" min="8" max="128" step="8" value="64">
+    <button type="button">Reset</button>
+  </div>
+  <div class="passes">
+    <div>Forward<strong>3.50 GiB · 16.5 ms</strong></div>
+    <div>Backward<strong>3.50 GiB · 16.5 ms</strong></div>
+  </div>
+  <output for="spark-batch">Estimated cost per step at 228 GB/s is 33.0 ms.</output>
+  <script>
+    (() => {
+      const figure = document.getElementById('spark-traffic');
+      const slider = figure.querySelector('input');
+      function update() {
+        const batch = Number(slider.value);
+        const bytes = batch * 1024 * 8 * 64 * 4 * 2 * 2 * 7;
+        const ms = 1000 * bytes / 228e9;
+        figure.querySelector('b').textContent = batch;
+        figure.querySelectorAll('strong').forEach(el => {
+          el.textContent = (bytes / 2**30).toFixed(2) + ' GiB · ' + ms.toFixed(1) + ' ms';
+        });
+        figure.querySelector('output').textContent =
+          'Estimated cost per step at 228 GB/s is ' + (2 * ms).toFixed(1) + ' ms.';
+      }
+      slider.addEventListener('input', update);
+      figure.querySelector('button').addEventListener('click', () => {
+        slider.value = slider.defaultValue;
+        update();
+      });
+      figure.querySelector('.controls').hidden = false;
+      update();
+    })();
+  </script>
+</figure>

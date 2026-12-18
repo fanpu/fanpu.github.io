@@ -25,6 +25,8 @@ def records(file, kind, job):
 
 def save(fig, name):
     ms.save(fig, OUT / name)
+    # Jekyll excludes the original PNG files. Keep labels crisp on the web.
+    fig.savefig(OUT / f'{name}.webp', pil_kwargs={'lossless': True})
     plt.close(fig)
 
 
@@ -94,9 +96,11 @@ def tiles():
     baseline = timing(r'load \(pinned\)')
     ax.axhline(baseline, color=T.INK3, ls='--', lw=1.1)
     ax.text(1.08, baseline+.045, f'Load {baseline:.2f}', va='bottom', color=T.INK2)
+    measurements = {'load': baseline}
     for m, n, color in [(64, 128, T.PALETTE[2]), (128, 64, T.PALETTE[3])]:
         values = [timing(f'recompute BM={m} BN={n} BK={k} warps=4 stages={s}:')
                   for k, s in [(64, 3), (32, 4)]]
+        measurements[f"{m}x{n}"] = values
         ax.plot([0, 1], values, color=color, marker='o')
         ax.text(1.08, values[-1], f'{m} × {n} tile', va='center', fontweight='medium')
         for i, v in enumerate(values):
@@ -107,6 +111,7 @@ def tiles():
     ms.titles(ax, 'The same tuning change had opposite effects',
               'Isolated backward kernel  ·  4 warps per program')
     save(fig, 'mlp-tiles')
+    (SITE / '_data/spark_tiles.json').write_text(json.dumps(measurements, indent=2) + '\n')
 
 
 def gated():
