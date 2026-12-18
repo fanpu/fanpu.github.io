@@ -3,6 +3,7 @@ title: "Spark 4/7 · Optimizing the Output Layer"
 date: 2026-12-18 12:04:00 +0800
 published: false
 layout: distill
+code_theme: slate
 tags: [machine-learning]
 class: post-template
 author: fanpu

@@ -3,6 +3,7 @@ title: "Spark 6/7 · Closing the Remaining Gap"
 date: 2026-12-18 12:02:00 +0800
 published: false
 layout: distill
+code_theme: slate
 tags: [machine-learning]
 class: post-template
 author: fanpu

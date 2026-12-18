@@ -3,6 +3,7 @@ title: "Spark 1/7 · Finding Opportunities for Kernel Fusion"
 date: 2026-12-18 12:07:00 +0800
 published: false
 layout: distill
+code_theme: slate
 tags: [machine-learning]
 class: post-template
 author: fanpu
@@ -96,7 +97,7 @@ read, double it for the key, then multiply by seven. The compiler
 already fused the first of the eight layers.
 
 ```text
-128 MiB × 2 trips × 2 tensors × 7 layers = 3.5 GiB
+128 MiB × 2 × 2 × 7 = 3.5 GiB
 ```
 
 On this Spark, I timed `a.clone()`, `a + b` and `a * b + c` on large
@@ -135,7 +136,8 @@ each coordinate by the RMS, with a small `eps` for stability.
 
 ```python
 r = x * cos + rotated_half * sin
-inv_rms = tl.math.rsqrt(tl.sum(r * r, axis=0) / 64 + eps)
+mean_sq = tl.sum(r * r, axis=0) / 64
+inv_rms = tl.math.rsqrt(mean_sq + eps)
 y = weight * (r * inv_rms)
 tl.store(out + offsets, y.to(tl.bfloat16))
 tl.store(saved_inv_rms, inv_rms)

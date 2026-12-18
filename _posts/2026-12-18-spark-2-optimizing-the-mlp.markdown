@@ -3,6 +3,7 @@ title: "Spark 2/7 · Optimizing the MLP"
 date: 2026-12-18 12:06:00 +0800
 published: false
 layout: distill
+code_theme: slate
 tags: [machine-learning]
 class: post-template
 author: fanpu
@@ -75,7 +76,8 @@ for start in range(0, 512, 32):
 
 g_tile = G.bfloat16().float()
 u_tile = U.bfloat16().float()
-h_tile = (F.silu(g_tile) * u_tile).bfloat16()
+h_tile = F.silu(g_tile) * u_tile
+h_tile = h_tile.bfloat16()
 ```
 
 We load the same `a` once for both products. The real kernel uses
@@ -146,8 +148,8 @@ operations**. I timed a standalone BF16 multiplication of this shape at
 close.
 
 ```text
-Repeat the products     1.92 TFLOP ÷ 60 TFLOP/s ≈ 32 ms
-Move the saved values   7 GiB ÷ 228 GB/s        ≈ 33 ms
+Math    1.92 TFLOP ÷ 60 TFLOP/s ≈ 32 ms
+Memory  7 GiB ÷ 228 GB/s        ≈ 33 ms
 ```
 
 These are estimates. The fused kernel can overlap arithmetic with

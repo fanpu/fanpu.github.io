@@ -4,7 +4,11 @@
     {% include head.liquid %}
 
     <!-- Distill js -->
-    <script src="{{ '/assets/js/distillpub/template.v2.js' | relative_url }}"></script>
+    {% if page.code_theme == 'slate' %}
+      <!-- Preserve Rouge's token markup instead of retokenizing it with Distill's bundled Prism. -->
+      <link rel="stylesheet" href="{{ '/assets/css/rouge-slate.css' | relative_url | bust_file_cache }}">
+    {% endif %}
+    <script src="{{ '/assets/js/distillpub/template.v2.js' | relative_url }}"{% if page.code_theme == 'slate' %} data-manual{% endif %}></script>
     <script src="{{ '/assets/js/distillpub/transforms.v2.js' | relative_url }}"></script>
     <script src="{{ '/assets/js/distillpub/overrides.js' | relative_url }}"></script>
     {% if page.toc %}

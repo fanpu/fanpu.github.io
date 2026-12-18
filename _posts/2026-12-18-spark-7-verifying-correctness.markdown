@@ -3,6 +3,7 @@ title: "Spark 7/7 · Verifying Correctness"
 date: 2026-12-18 12:01:00 +0800
 published: false
 layout: distill
+code_theme: slate
 tags: [machine-learning]
 class: post-template
 author: fanpu
