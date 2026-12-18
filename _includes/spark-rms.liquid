@@ -1,0 +1,60 @@
+<figure id="spark-rms" style="width:100%;max-width:570px;justify-self:center;font-variant-numeric:tabular-nums">
+  <svg viewBox="0 0 352 177" role="img" aria-labelledby="rms-label rms-desc" style="display:block;background:white;width:100%;color:#16181d;font:11px 'IBM Plex Sans',sans-serif">
+    <title id="rms-label">Only the second input changes</title>
+    <desc id="rms-desc">For the input pair 3 and b, the first normalized value falls as b increases. At b equal to four, the slope is about minus 0.136.</desc>
+    <g fill="currentColor">
+      <text x="176" y="16" font-weight="bold" font-size="13" text-anchor="middle">The first output depends on both inputs</text>
+      <rect x="42" y="29" width="280" height="108" fill="none" stroke="currentColor"/>
+      <g text-anchor="end">
+        <text x="35" y="33">1.5</text><text x="35" y="69">1.0</text>
+        <text x="35" y="105">0.5</text><text x="35" y="141">0</text>
+      </g>
+      <g text-anchor="middle">
+        <text x="42" y="151">0</text><text x="112" y="151">2</text>
+        <text x="182" y="151">4</text><text x="252" y="151">6</text><text x="322" y="151">8</text>
+        <text transform="translate(12 83) rotate(-90)">First output</text>
+        <text x="182" y="168">Second input</text>
+      </g>
+    </g>
+    <path id="rms-curve" d="M42 35.18 L77 40.4 L112 52.28 L147 65 L182 75.91 L217 84.61 L252 91.46 L287 96.89 L322 101.25" stroke="#0072b2" stroke-width="2" fill="none"/>
+    <path id="rms-guide" d="M182 137V75.91H42" stroke="#7d838d" stroke-dasharray="3 3" fill="none"/>
+    <circle id="rms-point" cx="182" cy="75.91" r="4" fill="#0072b2" stroke="white"/>
+  </svg>
+  <div class="rms-controls" style="gap:.8rem;align-items:center;font-size:.94rem" hidden>
+    <label for="rms-b" style="margin:0">Second input <b>4.0</b></label>
+    <input id="rms-b" type="range" min="0" max="8" step="0.1" value="4" style="min-width:4rem;flex:1;accent-color:#0072b2;height:2rem">
+    <button type="button" style="color:inherit;background:transparent;border:1px solid;border-radius:.25rem;padding:.2rem .55rem">Reset</button>
+  </div>
+  <output for="rms-b" style="display:block;text-align:center;color:inherit;font-size:.96rem">First output 0.849 · Slope −0.136</output>
+  <figcaption class="caption">The first input stays at 3. The slope tells us how fast the first output changes as we vary the second input. This is a calculated example with two coordinates.</figcaption>
+  <script>
+    (() => {
+      const root = document.getElementById('spark-rms');
+      const slider = root.querySelector('input');
+      const first = b => 3 * Math.SQRT2 / Math.hypot(3, b);
+      const x = b => 42 + 35*b;
+      const y = b => 137 - 72*first(b);
+      root.querySelector('#rms-curve').setAttribute('d', Array.from({length:161}, (_,i) =>
+        (i ? 'L' : 'M') + x(i/20) + ' ' + y(i/20)).join(' '));
+      function draw() {
+        const b = Number(slider.value);
+        const point = root.querySelector('#rms-point');
+        point.setAttribute('cx', x(b));
+        point.setAttribute('cy', y(b));
+        root.querySelector('#rms-guide').setAttribute('d', 'M'+x(b)+' 137V'+y(b)+'H42');
+        root.querySelector('b').textContent = b.toFixed(1);
+        const slope = -first(b)*b/(9+b*b);
+        root.querySelector('output').textContent = 'First output ' + first(b).toFixed(3) +
+          ' · Slope ' + slope.toFixed(3).replace('-', '−');
+      }
+      slider.addEventListener('input', draw);
+      root.querySelector('button').addEventListener('click', () => {
+        slider.value = slider.defaultValue;
+        draw();
+      });
+      root.querySelector('.rms-controls').hidden = false;
+      root.querySelector('.rms-controls').style.display = 'flex';
+      draw();
+    })();
+  </script>
+</figure>
