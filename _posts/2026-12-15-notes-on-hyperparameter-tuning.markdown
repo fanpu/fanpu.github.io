@@ -28,7 +28,9 @@ In this post, we will explore how:
 - Too little warmup steps hurts a lot. The amount of warmup steps required depends on the peak LR, as steep LR ramp-up hurts
 - Large batches degrade fixed-token runs (due to fewer optimizer steps)
 - Learning rate decay helps significantly. The specific shape of decay (linear, cosine) does not matter as much as having any decay at all
-- Hold peak LR x weight decay x optimizer steps constant after tuning, as this influences the total amount of decay
+- Hold peak LR x weight decay x optimizer steps constant after tuning
+- Weight decay can transfer between LR schedules that have decay
+- Adam $\beta_2$ does not matter as much with sufficient warmup steps
 
 ## Setup
 
@@ -229,7 +231,8 @@ increase weight decay.
     caption="All runs use learning rate $3 \times 10^{-3}$. Left: final validation loss against weight decay at batch sizes 16, 64 and 256, shaded light to dark. Batch size 256 uses 93 warmup steps, as batch size 64 does, and batch size 16 uses 375. Each line's lowest point is ringed and labeled with its weight decay, and the star marks the default run. Right: weight decay against batch size, both axes log scale. Open circles are the weight decays tried at each batch size, and the filled dot is the one with the lowest final validation loss, so the best value is known only to the spacing of the values tried. The dashed line has slope 1 through batch size 64, weight decay = 0.3 $\times$ batch size / 64, which keeps learning rate $\times$ weight decay $\times$ optimizer steps fixed at this learning rate and token budget. The solid line is a least-squares power law through the three filled dots, with exponent 0.79. The filled dots can only sit on weight decays that were tried, so the fitted exponent is known only to the spacing of that grid."
 %}
 
-The above plot shows that as we increase batch size, we should scale weight decay linearly. 
+The above plot shows that as we increase batch size, we should scale weight decay roughly linearly. 
+A power law fit gave a scaling rule of weight decay $\propto$ (batch size)$^{0.79}$, though it's probably overfitty given how few samples we have.
 
 ### Peak LR $\times$ weight decay $\times$ optimizer steps
 
@@ -366,5 +369,11 @@ I put this intuition to test by trying $\beta_2 = 0.9,0.95,0.99$:
 
 The results above do not support this hypothesis. On the contrary, it shows that when there are few warmup steps (10), having a higher $\beta_2$ helps, and it does not seem to matter as much at 31 or 281 warmup steps.
 
-## Conclusion
+## Conclusions
 
+Even on these small models, we can see trends on what hyperparameters are important to tune, and what 
+should be considered when tuning things jointly.
+
+The broad themes and gotchas to take note are:
+- Under a fixed token budget, changing batch size also changes number of optimizer steps, which influences number of warmup steps and number of AdamW EMA update windows
+- Always ensure your run goes through learning rate decay when comparing results (which caused the initial discrepancies in the Kaplan vs Chinchilla scaling laws), as we saw how important it is!
