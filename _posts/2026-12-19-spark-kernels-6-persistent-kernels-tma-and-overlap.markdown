@@ -25,7 +25,7 @@ and telling them apart from noise.
 {% include spark-kernels-series.liquid %}
 
 This post covers the scheduling and data-movement changes, then how I
-measured wins smaller than the 1.6% that the same code varied between jobs.
+measured wins smaller than the 1.5% that the same code varied between jobs.
 
 ## The long tail
 
@@ -46,6 +46,20 @@ Rows 16 and 21 are epilogue fusions from Part 3 and saved 1.73 minutes. The
 orange rows saved 7.15 minutes, and I skip the few of them that are small
 fusions.
 
+Figure 2 ranks what each change in this post saved per step in paired
+trials, which the last section explains. The largest, grouping the MLP weight
+gradients, saved 3.17 ms or 1.06% of a step. Every mean saving was smaller
+than the 1.5% that the same code varied between two days.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-savings.webp"
+    class="img-fluid"
+    zoomable=true
+    num=2
+    alt="Horizontal bar chart of 14 changes ranked by the share of step time they saved. Bars run from 1.06% (3.17 ms) for grouped weight gradients down to 0.05% (0.14 ms) for the persistent kernel against four buffers. All bars stop well short of a dashed line at 1.5% for the same code on two days. Dots for single pairs scatter around each bar, and one of the two persistent-kernel pairs is below zero."
+    caption="Step time saved by each change in this post, as a share of the control arm's mean step time, with the mean in milliseconds on the right. README rows are in brackets. Bars are means and dots are single paired trials, all measured. The percentages and means are calculated from the per-pair times in the kernel repo. Rows 24, 26, 27, 29, 30, 40 and 41 average four pairs, and the others two. Row 17 timed updates 21 to 50 (jobs 256 and 258), and the rest timed updates 21 to 200. Row 35's packed residuals are timings the repo labels diagnostic (jobs 793 and 794). Row 31 is compared against four buffers (jobs 680 and 681). The other jobs are 319 and 320 (TMA forward), 328 and 329 (TMA backward), 398 and 399 (row 22), 450, 451, 458 and 459 (row 24), 495, 496, 508 and 509 (row 26), 533, 534, 538 and 539 (row 27), 605, 606, 614 and 615 (row 29), 622, 623, 641 and 642 (row 30), 1033 to 1036 (row 40), 1091 and 1112 to 1114 (row 41), and 1122 and 1123 (row 42). The dashed line is the 1.5% difference between rows 3 and 3b."
+%}
+
 ## Grouped and persistent kernels for the MLP weight gradients
 
 The MLP backward pass computes three weight gradients per layer, for the gate,
@@ -56,14 +70,13 @@ that was 24 separate multiplies, taking 36.55 ms per step in one profile (job
 512).
 
 Row 27 computed all three gradients of a layer in one kernel launch. The 8
-launches took 33.50 ms (job 542), and over four paired trials the step went
-from 299.37 to 296.20 ms. A kernel runs as many thread blocks, groups of
+launches took 33.50 ms (job 542), and the step got 3.17 ms faster. A kernel runs as many thread blocks, groups of
 threads that each compute one tile, a rectangular piece of the output. Each
 block of this kernel loads the next slices of
 tokens into a ring of buffers in shared memory, the small on-chip memory a
 block's threads share, while it multiplies the current slice. Row 30 added a
 fourth buffer, using 90,144 bytes of shared memory per block instead of
-67,608, and saved 1.15 ms more (291.26 to 290.11 ms).
+67,608, and saved 1.15 ms more.
 
 Row 31 made the kernel persistent. A normal kernel launches one thread block
 per output tile, and the GPU starts each block on a streaming multiprocessor
@@ -77,9 +90,9 @@ bands of 160 and four of 128 by four column bands of 128, gives 12 × 4 = 48
 more. So each block computes one gate or up tile, then one down tile in the
 same shared memory.
 
-It saved 1.76 ms per step against three buffers (291.56 to 289.80 ms) but
-nearly tied with four, losing 0.73 ms with one random seed for the initial
-weights and winning 1.00 ms with the other (jobs 680 and 681). Row 31 cut the
+It saved 1.76 ms per step against three buffers but nearly tied with four,
+losing 0.73 ms with one random seed for the initial weights and winning
+1.00 ms with the other (the bottom row of Figure 2). Row 31 cut the
 projected run time by only 0.11%.
 
 ## TMA
@@ -94,41 +107,39 @@ memory and signal a barrier, a counter in shared memory that the block's threads
 wait on, when the bytes arrive. The compiled MLP forward
 kernel has nine of these `cp.async.bulk.tensor` instructions.
 
-In row 18, TMA loads saved 1.62 ms per step in the MLP forward pass (jobs 319
-and 320) and 2.66 ms in the backward pass (jobs 328 and 329). In row 22, TMA
-loads of the attention outputs saved 1.30 ms (jobs 398 and 399). The repo
-doesn't say which part of the copy got cheaper.
+TMA loads saved 1.62 ms per step in the MLP forward pass, 2.65 ms in the
+backward pass (both row 18) and 1.30 ms in the attention output projection
+(row 22). The repo doesn't say which part of the copy got cheaper.
 
 ## Overlapping work
 
 Overlap means running two independent pieces of work at once, so one hides
 some of the other's time. The buffer ring above overlaps loads with the
 multiply. In row 17, the CPU prepares the next batch and does its bookkeeping
-while the GPU runs the AdamW update, which saved 1.33 ms per step on its own
-(jobs 256 and 258).
+while the GPU runs the AdamW update, which saved 1.33 ms per step on its own.
 
 Rows 40 and 41 overlap two kernels. A CUDA stream is a queue of kernels that
 run in order, and kernels on different streams can run at once. The forward
 pass split a step's 64 sequences into four slices, and while the MLP gate ran
 on one slice, the attention output projection for the next slice ran on a
 second stream. Row 40 added this along with the pinned input buffer below
-(284.57 to 283.60 ms). Row 41 tapered the slices to 19, 17, 15 and 13
+and saved 0.97 ms per step. Row 41 tapered the slices to 19, 17, 15 and 13
 sequences and added grouped attention, which computes the next two sequences'
 query, key and value projections alongside the current two sequences'
-attention (284.10 to 281.89 ms).
+attention. It saved 2.21 ms.
 
 ## Two smaller changes
 
 With a causal mask, a query tile near the end of a sequence attends to many
 key tiles and one near the start to few. Row 29 made the attention backward
-kernel alternate long and short tiles. It saved 0.87 ms per step over four
-pairs (292.57 to 291.70 ms), about half of the 1.42 to 1.71 ms that isolated
+kernel alternate long and short tiles. It saved 0.88 ms per step over four
+pairs, about half of the 1.42 to 1.71 ms that isolated
 tests had predicted.
 
 Each step also copies a batch of token IDs to the GPU through pinned memory,
 CPU memory the GPU can copy from asynchronously. Row 42 allocated one pinned
 buffer once and refilled it every step, instead of using a fresh one per
-batch. That saved 0.68 ms per step (jobs 1122 and 1123), or
+batch. That saved 0.68 ms per step, or
 $$9375 \times 0.68 \text{ ms} \approx 6.4$$ seconds over a run.
 
 ## Packed tensors
@@ -175,32 +186,41 @@ diagnostic because row 35 bundles it with two other changes.
 
 ## Measuring a 0.2% win
 
-Early in the project, the same code took 0.500 s per step on one day and
-0.508 s on the next (rows 3 and 3b), a 1.6% swing. Most rows above are smaller than that, so comparing a
+Early in the project, the same code took 500.13 ms per step on one day and
+507.76 ms on the next (rows 3 and 3b), a 1.5% swing. Every mean saving in
+Figure 2 is smaller than that, so comparing a
 new run against an old number would mostly measure which day it ran.
 
 So each change ran as a paired trial. One job trained the current best
 configuration (the control) and the same plus one change (the trial) back to
 back, from the same weights on the same batches, timing updates 21 to 200. From row 23 on, most rows average
-four pairs, with two model seeds each run in both orders. Figure 2 shows why
+four pairs, with two model seeds each run in both orders. Figure 3 shows why
 the order matters.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p6-paired.webp"
     class="img-fluid"
     zoomable=true
-    num=2
+    num=3
     alt="Dot plot of four paired jobs. In each, a grey dot for the control and a green dot for the trial. With the control first, the trial was 0.10 ms slower in job 1033 and 1.25 ms faster in job 1036. With the trial first, it was 1.13 ms faster in job 1035 and 1.60 ms faster in job 1034."
     caption="The four paired trials behind row 40, which adds projection and gate overlap plus pinned input reuse. Each row is one job that ran the control (grey) and the trial (green) back to back. All times are measured over updates 21 to 200. The control alone spans 1.99 ms across the four jobs, about twice the 0.97 ms mean saving."
 %}
 
 With the control first, the trial won by 0.57 ms on average, and with the
 trial first it won by 1.36 ms. Whichever arm ran first tended to look faster.
-The same pattern showed up for pinned input reuse (0.44 against 0.94 ms, jobs
-953, 954, 980 and 981) and row 41 (1.74 against 2.68 ms), and the repo doesn't
-say why. Running both orders gives that advantage to each arm equally often,
-so it cancels in the mean of 0.97 ms. A single pair could have reported
+Figure 4 shows the same pattern in all nine changes that I ran as four pairs,
+and the repo doesn't say why. Running both orders gives that advantage to
+each arm equally often, so it cancels in the mean of 0.97 ms. A single pair could have reported
 anything from 0.10 ms slower to 1.60 ms faster.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-order.webp"
+    class="img-fluid"
+    zoomable=true
+    num=4
+    alt="Dot plot of nine changes. For each, a grey dot gives the mean saving of the two pairs where the control ran first and a black dot the two pairs where the trial ran first. The black dot is to the right in every row, from almost level for alternating tiles (0.86 against 0.90 ms) to about twice as far for grouped weight gradients (2.18 against 4.16 ms)."
+    caption="Mean step time saved in the two pairs where the control ran first (grey) and the two where the trial ran first (black), for every change in this post with four paired trials. Each mean covers one pair per model seed. The saving each row reports is the average of the two dots. The pair times are measured, and the means are calculated from them. README rows are in brackets. The pinned input row is the first test of pinned input reuse (jobs 953, 954, 980 and 981), before row 42 retested it. Row 31 is compared against three buffers here, and the other jobs are listed under Figure 2."
+%}
 
 Each pair also compared the two arms' losses and predictions, because a
 faster kernel is only useful if it trains the same model. That check is the
