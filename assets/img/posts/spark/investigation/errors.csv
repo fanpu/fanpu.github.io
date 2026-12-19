@@ -1,0 +1,6 @@
+job,operation,shape,tensor,max_abs_original_vs_higher_precision,max_abs_fused_vs_higher_precision,max_abs_fused_vs_original
+143,rotary_qk_norm,"[64, 8, 1024, 64]",output,0.015616512952789208,0.015616512952789208,0.015625
+143,rotary_qk_norm,"[64, 8, 1024, 64]",grad q_norm.weight,2.539141471517837,2.5393093181975246,0.00042724609375
+143,rotary_qk_norm,"[64, 8, 1024, 64]",grad k_norm.weight,3.2327134352200346,3.2327134352200346,0.00043487548828125
+143,rotary_qk_norm,"[64, 8, 1024, 64]",grad input0,0.042710619237297465,0.032859091136053564,0.03125
+143,rotary_qk_norm,"[64, 8, 1024, 64]",grad input1,0.05195321381968654,0.034916479227779185,0.03125

@@ -1,0 +1,107 @@
+Selected TorchInductor output with original line numbers. Gaps are indicated by section headings.
+Job 96, forward_output_code.py. Layer 1, generator output before attention
+1818          extern_kernels.mm(reinterpret_tensor(buf4, (65536, 512), (512, 1), 0), buf8, out=buf9)
+1825          buf16 = empty_strided_cuda((64, 8, 1024, 64), (524288, 64, 512, 1), torch.bfloat16)
+1826          buf17 = empty_strided_cuda((64, 8, 1024, 64), (524288, 64, 512, 1), torch.bfloat16)
+1829          triton_per_fused__to_copy__unsafe_view_add_arange_bmm_cat_cos_expand_mean_mul_neg_pow_rsqrt_sin_slice_transpose_unsqueeze_view_2.run(buf13, buf15, buf5, buf7, primals_3, primals_8, primals_9, buf10, buf11, buf16, buf17, 524288, 64, stream=raw_stream0)
+1831          buf18 = torch.ops.aten._scaled_dot_product_flash_attention.default(buf16, buf17, reinterpret_tensor(buf9, (64, 8, 1024, 64), (524288, 64, 512, 1), 0), 0.0, True, scale=0.125)
+
+Job 96, forward_output_code.py, layer 2. Scan the arguments passed to .run().
+1918          buf46 = empty_strided_cuda((64, 8, 1024, 64), (524288, 64, 512, 1), torch.float32)
+1919          buf49 = empty_strided_cuda((64, 8, 1024, 1), (8192, 1024, 1, 1), torch.float32)
+1920          # Topologically Sorted Source Nodes: [position_ids, unsqueeze, position_ids_1, getitem, expand_1, getitem_1, position_ids_2, matmul, freqs, emb, cos, sin, cos_2, sin_2, query_states_4, view_3, query_states_5, mul_15, first_half_2, second_half_2, neg_2, cat_3, mul_16, query_states_6, pow_6, variance_5, add_11, rsqrt_5], Original ATen: [aten.arange, aten.unsqueeze, aten.expand, aten._to_copy, aten.bmm, aten.transpose, aten.cat, aten.cos, aten.sin, aten._unsafe_view, aten.view, aten.mul, aten.slice, aten.neg, aten.add, aten.pow, aten.mean, aten.rsqrt]
+1921          raw_stream0 = get_raw_stream(0)
+1922          triton_per_fused__to_copy__unsafe_view_add_arange_bmm_cat_cos_expand_mean_mul_neg_pow_rsqrt_sin_slice_transpose_unsqueeze_view_8.run(buf41, primals_3, buf46, buf49, 524288, 64, stream=raw_stream0)
+1923          buf47 = empty_strided_cuda((64, 8, 1024, 64), (524288, 64, 512, 1), torch.float32)
+1924          buf51 = empty_strided_cuda((64, 8, 1024, 1), (8192, 1024, 1, 1), torch.float32)
+1925          # Topologically Sorted Source Nodes: [position_ids, unsqueeze, position_ids_1, getitem, expand_1, getitem_1, position_ids_2, matmul, freqs, emb, cos, sin, cos_2, sin_2, key_states_4, view_4, key_states_5, mul_17, first_half_3, second_half_3, neg_3, cat_4, mul_18, key_states_6, pow_7, variance_6, add_12, rsqrt_6], Original ATen: [aten.arange, aten.unsqueeze, aten.expand, aten._to_copy, aten.bmm, aten.transpose, aten.cat, aten.cos, aten.sin, aten._unsafe_view, aten.view, aten.mul, aten.slice, aten.neg, aten.add, aten.pow, aten.mean, aten.rsqrt]
+1926          raw_stream0 = get_raw_stream(0)
+1927          triton_per_fused__to_copy__unsafe_view_add_arange_bmm_cat_cos_expand_mean_mul_neg_pow_rsqrt_sin_slice_transpose_unsqueeze_view_8.run(buf43, primals_3, buf47, buf51, 524288, 64, stream=raw_stream0)
+1928          buf52 = reinterpret_tensor(buf43, (64, 8, 1024, 64), (524288, 64, 512, 1), 0); del buf43  # reuse
+1929          # Topologically Sorted Source Nodes: [hidden_states_22, query_states_7, attn_output_3], Original ATen: [aten.mul, aten._to_copy]
+1930          raw_stream0 = get_raw_stream(0)
+1931          triton_poi_fused__to_copy_mul_9.run(primals_19, buf46, buf49, buf52, 33554432, stream=raw_stream0)
+1932          buf53 = reinterpret_tensor(buf41, (64, 8, 1024, 64), (524288, 64, 512, 1), 0); del buf41  # reuse
+1933          # Topologically Sorted Source Nodes: [hidden_states_24, key_states_7, attn_output_3], Original ATen: [aten.mul, aten._to_copy]
+1934          raw_stream0 = get_raw_stream(0)
+1935          triton_poi_fused__to_copy_mul_9.run(primals_20, buf47, buf51, buf53, 33554432, stream=raw_stream0)
+1936          # Topologically Sorted Source Nodes: [value_states_2, view_5, value_states_3, attn_output_3], Original ATen: [aten._unsafe_view, aten.view, aten.transpose, aten._scaled_dot_product_flash_attention]
+1937          buf54 = torch.ops.aten._scaled_dot_product_flash_attention.default(buf52, buf53, reinterpret_tensor(buf45, (64, 8, 1024, 64), (524288, 64, 512, 1), 0), 0.0, True, scale=0.125)
+
+Rotation kernel signature and final arithmetic
+1070  def triton_per_fused__to_copy__unsafe_view_add_arange_bmm_cat_cos_expand_mean_mul_neg_pow_rsqrt_sin_slice_transpose_unsqueeze_view_8(in_ptr0, in_ptr1, out_ptr0, out_ptr2, xnumel, r0_numel, XBLOCK : tl.constexpr):
+1071      xnumel = 524288
+1072      r0_numel = 64
+
+1112      tmp25 = tl_math.sin(tmp5)
+1113      tmp26 = tmp24 * tmp25
+1114      tmp27 = tmp7 + tmp26
+1115      tmp28 = tmp27 * tmp27
+1116      tmp29 = tl.broadcast_to(tmp28, [XBLOCK, R0_BLOCK])
+1117      tmp31 = tl.sum(tmp29, 1)[:, None].to(tl.float32)
+1118      tmp32 = tl.full([1, 1], 64.0, tl.float32)
+1119      tmp33 = (tmp31 / tmp32)
+1120      tmp34 = tl.full([1, 1], 1e-05, tl.float32)
+1121      tmp35 = tmp33 + tmp34
+1122      tmp36 = libdevice.rsqrt(tmp35)
+1123      tl.store(out_ptr0 + (r0_3 + 64*x4), tmp27, None)
+1124      tl.store(out_ptr2 + (1024*((x4 % 8)) + 8192*(x4 // 8192) + (((x4 // 8) % 1024))), tmp36, None)
+
+Scaling kernel signature and body
+1194  def triton_poi_fused__to_copy_mul_9(in_ptr0, in_ptr1, in_ptr2, out_ptr0, xnumel, XBLOCK : tl.constexpr):
+1195      xnumel = 33554432
+1196      xoffset = tl.program_id(0) * XBLOCK
+1197      xindex = xoffset + tl.arange(0, XBLOCK)[:]
+1198      xmask = tl.full([XBLOCK], True, tl.int1)[:]
+1199      x0 = (xindex % 64)
+1200      x4 = xindex
+1201      x1 = ((xindex // 64) % 8)
+1202      x2 = ((xindex // 512) % 1024)
+1203      x3 = xindex // 524288
+1204      tmp0 = tl.load(in_ptr0 + (x0), None, eviction_policy='evict_last')
+1205      tmp1 = tl.load(in_ptr1 + (x4), None)
+1206      tmp2 = tl.load(in_ptr2 + (x2 + 1024*x1 + 8192*x3), None, eviction_policy='evict_last')
+1207      tmp3 = tmp1 * tmp2
+1208      tmp4 = tmp0 * tmp3
+1209      tmp5 = tmp4.to(tl.float32)
+1210      tmp6 = tmp5.to(tl.bfloat16)
+1211      tmp7 = tmp6.to(tl.float32)
+1212      tl.store(out_ptr0 + (x4), tmp7, None)
+
+The forward returns contain 262 elements each. These are the entries at zero-based positions 62 through 67, parsed from each tuple.
+forward_output_code.py line 2692   buf46, buf47, buf49, buf51, buf52, buf53
+forward_fx_graph.py line 1644   add_10, add_11, rsqrt_5, rsqrt_6, convert_element_type_43, convert_element_type_44
+
+Job 96, forward_fx_graph.py. Definition of the saved value
+ 287          add_10: "f32[64, 8, 1024, 64]" = torch.ops.aten.add.Tensor(mul_16, mul_17);  mul_16 = mul_17 = None
+
+Job 96, backward_fx_graph.py. Uses of the saved value
+1940          mul_20: "f32[64, 8, 1024, 64]" = torch.ops.aten.mul.Tensor(add_10, rsqrt_5)
+
+1948          mul_385: "f32[64, 8, 1024, 64]" = torch.ops.aten.mul.Tensor(mul_383, add_10)
+
+1958          pow_89: "f32[64, 8, 1024, 64]" = torch.ops.aten.pow.Tensor_Scalar(add_10, 1.0);  add_10 = None
+
+Job 145, forward_output_code.py. First fused version, layer 2
+1652          _rotary_qk_norm_fwd_kernel_0.run(reinterpret_tensor(buf43, (64, 1024, 8, 64), (524288, 512, 64, 1), 0), reinterpret_tensor(buf45, (64, 1024, 8, 64), (524288, 512, 64, 1), 0), buf1, buf2, primals_19, primals_20, buf48, buf49, buf50, buf51, 65536, 1e-05, 1e-05, stream=raw_stream0)
+
+The benchmark and the compiler replay are different runs. The replay used the original job 96 source at a58b180. The two generated forward files differ only in 15 kernel cache path comments.
+
+Saved FP32 tensors of shape (64, 8, 1024, 64) in saved_for_backward.tensors from kernels.json
+Job 96   count 14   add_10, add_11, add_19, add_20, add_28, add_29, add_37, add_38, add_46, add_47, add_55, add_56, add_64, add_65
+Job 145   count 0
+
+Job 145, training/fast_ops.py at db3ed74, saved inputs and backward arguments
+208      def _setup_context(ctx, inputs, output):
+209          q, k, cos, sin, wq, wk, eps_q, eps_k, out_dtype = inputs
+210          ctx.save_for_backward(q, k, cos, sin, wq, wk, output[2], output[3])
+211          ctx.mark_non_differentiable(output[2], output[3])
+212
+213      def _backward(ctx, gq, gk, grad_rq, grad_rk):
+214          q, k, cos, sin, wq, wk, rq, rk = ctx.saved_tensors
+215          dq, dk, dwq, dwk = rotary_qk_norm_bwd(gq, gk, q, k, cos, sin, wq, wk, rq, rk)
+216          return dq, dk, None, None, dwq, dwk, None, None, None
+
+Job 96, backward_output_code.py. Gradient of the rotated query in layer 2
+4026          triton_per_fused__to_copy_add_div_expand_mul_pow_sum_12.run(buf314, primals_19, add_10, rsqrt_5, buf324, workspace_27, 524288, 64, stream=raw_stream0)
+4060          triton_poi_fused__to_copy_add_arange_bmm_cat_clone_cos_expand_mul_neg_sin_slice_slice_backward_transpose_unsqueeze_13.run(buf324, primals_3, buf332, 33554432, stream=raw_stream0)
