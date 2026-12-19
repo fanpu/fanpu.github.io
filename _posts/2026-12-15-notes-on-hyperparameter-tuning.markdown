@@ -238,11 +238,11 @@ which affects the number of warmup steps, and total amount of weight decay exper
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_lr_wd_steps.webp"
-    class="z-depth-1"
+    class="z-depth-1 w-75"
     zoomable=true
     num=8
-    alt="Two grids of extra validation loss sharing a weight decay axis from 0.0111 to 2.7. Left: learning rates 0.001, 0.003 and 0.009 at batch size 64. Right: batch sizes 16, 64 and 256 at learning rate 0.003. Each run is a cell shaded by its loss above the best run in its column, with that number written in the cell; the best cell of each column is outlined and labeled with its peak learning rate times weight decay times optimizer steps."
-    caption="Each cell is one run, shaded and labeled by its final validation loss above the best run in the same column, on one color scale for both panels. The outlined cell in each column is that column's best run. Left: weight decay swept at learning rates 0.001, 0.003 and 0.009 with batch size 64. Right: weight decay swept at batch sizes 16, 64 and 256 with learning rate 0.003; the batch size 64 column is the same runs as the learning rate 0.003 column, and the batch size 256 runs use 93 warmup steps (4% of their 2344 steps). Empty cells were not run. The number under “best” is that run's peak learning rate $\times$ weight decay $\times$ optimizer steps; optimizer steps are 600,000 ÷ batch size."
+    alt="Each run's loss above the best run on its own line, against peak learning rate times weight decay times optimizer steps, for five weight decay sweeps: learning rates 0.001, 0.003 and 0.009 at batch size 64 in shades of blue, and learning rate 0.003 at batch sizes 16 and 256 in shades of orange. Each line is labeled with its learning rate and batch size."
+    caption="Each run's final validation loss above the best run on its own line, against peak learning rate $\times$ weight decay $\times$ optimizer steps (log scale), where optimizer steps are 600,000 ÷ batch size. Each line sweeps weight decay at the learning rate and batch size in its label. The blue lines are learning rates 0.001, 0.003 and 0.009 at batch size 64, from the learning rate and weight decay figure. The orange lines are batch sizes 16 and 256 at learning rate 0.003, from the batch size and weight decay figure; the batch size 256 runs use 93 warmup steps (4% of their 2344 steps). The learning rate 0.003, batch size 64 sweep belongs to both groups, so it is drawn once. From 8.4 to 25.3 the learning rate 0.009 line runs under it and is drawn wider so it shows. The numbers under the zero line are the x positions of the lines' lowest points. Where lines share a point, their dots are nested so each color shows; dot size carries no other meaning."
 %}
 
 ## Co-varying all hyperparameters
