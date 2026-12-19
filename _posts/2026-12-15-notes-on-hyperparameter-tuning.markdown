@@ -349,6 +349,17 @@ have decay (i.e between cosine and linear), but not between those that don't
 have decay. This aligns with earlier observations of final loss of schedulers with any
 form of decay being similar.
 
+### How does Adam $\beta_1$ affect the loss curve?
+
+{% include figure.liquid
+    path="/assets/img/posts/hp_tuning/p5a_beta1_curves.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=13
+    alt="Four panels of loss against optimizer step for Adam beta1 0, 0.5, 0.8, 0.9, 0.95 and 0.99. The top row is validation loss and the bottom row is training loss. The left column shows the whole run, where the 0.99 line spikes several times and ends at a validation loss of 5.17 while the other five end between 2.93 and 3.01. The right column starts at step 2,000 and zooms in on those five."
+    caption="Validation loss (top) and training loss (bottom) during training, one line per Adam $\beta_1$, shaded light (0) to dark (0.99). Left: the whole run, with steps on a log scale. Right: from step 2,000, zoomed in on the five values other than 0.99, which is above this range. Training loss is averaged over the 94 steps between two validation evals. All runs use the default settings apart from $\beta_1$, with one seed each, and 0.9 is the default."
+%}
+
 ### Does smaller Adam $\beta_2$ require less warmup?
 
 $\beta_2$ sets the duration of Adam's memory of gradient sizes. 
@@ -362,7 +373,7 @@ I put this intuition to test by trying $\beta_2 = 0.9,0.95,0.99$:
     path="/assets/img/posts/hp_tuning/p1_beta2_warmup.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=13
+    num=14
     alt="Final validation loss against warmup steps (10, 31, 93 and 281), one line each for Adam beta2 0.9, 0.95 and 0.99."
     caption="Final validation loss against warmup steps, one line per Adam $\beta_2$ (0.9, 0.95 and 0.99), shaded light to dark. Only $\beta_2 = 0.95$ has a 93-step run. All runs use learning rate $3 \times 10^{-3}$, batch size 64, weight decay 0.1 and linear decay. The star is the default, $\beta_2 = 0.95$ with 93 warmup steps."
 %}
