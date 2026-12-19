@@ -190,3 +190,79 @@ ms.titles(ax, "The fused kernel cuts 3.3 ms to 1.2 ms")
 save(fig, "p2-layer-forward")
 plt.close(fig)
 print("frames", len(frames), "gif bytes", (OUT / "p2-fusion-bytes.gif").stat().st_size)
+
+
+def liger_alone_vs_step():
+    """Figure 3: Liger's RMSNorm against the compiled norm, alone (job 91) and in the step (jobs 87, 88)."""
+    rows = [  # (label, compiled ms, Liger ms)
+        ("Alone, bf16 input", 4.0266, 2.0311),
+        ("Alone, float32 input", 5.8267, 3.7083),
+        ("Training step", 504.43, 634.28),
+    ]
+    fig, ax = plt.subplots(figsize=(4.8, 2.1))
+    ys = [2, 1, 0]
+    for yi, (label, comp, lig) in zip(ys, rows):
+        r = lig / comp
+        ax.plot([1, r], [yi, yi], color=INK3, lw=1.0, zorder=1)
+        ms.dots(ax, [1], [yi], BEFORE)
+        ms.dots(ax, [r], [yi], AFTER)
+        ax.annotate(f"{lig:.1f} vs {comp:.1f} ms" if comp > 100 else f"{lig:.2f} vs {comp:.2f} ms",
+                    (max(1, r), yi), xytext=(8, 0), textcoords="offset points", va="center",
+                    fontsize=8, color=INK2)
+        print(f"{label}: ratio {r:.3f}")
+    ax.axvline(1, color=INK3, lw=0.6, ls=(0, (2, 2)), zorder=0)
+    ax.set_yticks(ys, [r[0] for r in rows])
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlim(0.4, 1.95)
+    ax.set_ylim(-0.6, 2.6)
+    ax.set_xlabel("Time with Liger ÷ time as compiled")
+    ms.titles(ax, "Faster alone, 26% slower in the training step",
+              key={"As compiled": BEFORE, "With Liger": AFTER})
+    save(fig, "p2-liger-alone-vs-step")
+    plt.close(fig)
+
+
+def liger_extra_kernels():
+    """Figure 4: GPU time per step in the kernels that differ between the baseline and Liger steps (job 108).
+
+    results/probes.md section 4 lists the kernels only the Liger step has (gross). The baseline-only kernels
+    are the difference: GPU time 635.0 - 501.2 ms and kernel count (241 + 407) - (180 + 355).
+    """
+    liger_norm, liger_norm_n = 102.3, 66
+    fwd = [22.2, 14.0, 13.4, 4.8]            # residual adds, hidden-norm casts, q/k-norm casts, clones
+    fwd_n = [16, 17, 16, 8]
+    bwd = [22.6, 34.1, 34.3, 5.0]            # zero fills, float32 casts, gradient sums, copies
+    bwd_n = [33, 33, 15, 8]
+    liger_total = liger_norm + sum(fwd) + sum(bwd)
+    liger_n = liger_norm_n + sum(fwd_n) + sum(bwd_n)
+    base_total = liger_total - (635.0 - 501.2)
+    base_n = liger_n - ((241 + 407) - (180 + 355))
+    print(f"fwd {sum(fwd):.1f} ms/{sum(fwd_n)}, bwd {sum(bwd):.1f} ms/{sum(bwd_n)}, liger {liger_total:.1f} ms/"
+          f"{liger_n}, baseline-only {base_total:.1f} ms/{base_n}, extras {sum(fwd) + sum(bwd):.1f}")
+
+    fig, ax = plt.subplots(figsize=(4.8, 2.0))
+    bars = [
+        (1, [(base_total, "Fused kernels", BEFORE)], f"{base_total:.1f} ms, {base_n} kernels"),
+        (0, [(liger_norm, f"Liger's norm\n{liger_norm:.1f}", AFTER), (sum(fwd), f"Forward\n{sum(fwd):.1f}", MEMORY),
+             (sum(bwd), f"Backward\n{sum(bwd):.1f}", MEMORY)], f"{liger_total:.1f} ms, {liger_n} kernels"),
+    ]
+    for yi, segs, note in bars:
+        x0 = 0
+        for w, lab, col in segs:
+            ax.barh(yi, w, left=x0, height=0.62, color=col, edgecolor="white", lw=1.2)
+            ax.text(x0 + w / 2, yi, lab, ha="center", va="center", fontsize=7, color=INK)
+            x0 += w
+        ax.annotate(note, (x0, yi), xytext=(5, 0), textcoords="offset points", va="center",
+                    fontsize=8, color=INK2)
+    ax.set_yticks([1, 0], ["As compiled", "With Liger"])
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlim(0, 380)
+    ax.set_ylim(-0.6, 1.6)
+    ax.set_xlabel("GPU time per step in kernels only one step has (ms)")
+    ms.titles(ax, "The unfused work around Liger's norm cost 150 ms")
+    save(fig, "p2-liger-kernels")
+    plt.close(fig)
+
+
+liger_alone_vs_step()
+liger_extra_kernels()

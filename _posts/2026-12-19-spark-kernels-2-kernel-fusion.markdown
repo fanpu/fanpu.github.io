@@ -167,12 +167,21 @@ covers (jobs 143 and 160).
 
 Before writing my own kernels, I tried the RMSNorm from Liger Kernel 0.8.6, an
 open-source library of Triton kernels for LLM training. Timed alone at this
-model's hidden-state shape of 64 × 1,024 × 512, its forward and backward took
-2.03 ms against 4.03 ms for the training code's norm compiled on its own, with
-a bf16 input (job 91). With the float32 input that the model actually feeds
-its norms, it took 3.71 ms against 5.83 ms. Yet putting it in place of every
-RMSNorm in the model made the training step 25.7% slower, 634.3 ms against
-504.4 ms (jobs 87 and 88, 200 timed steps each).
+model's hidden-state shape of 64 × 1,024 × 512, its forward and backward ran
+1.6 to 2.0 times as fast as the training code's norm compiled on its own
+(job 91), including with the float32 input that the model actually feeds its
+norms. Yet putting it in place of every RMSNorm in the model made the training
+step 25.7% slower (jobs 87 and 88, 200 timed steps each). Figure 3 puts the
+three comparisons on one scale.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p2-liger-alone-vs-step.webp"
+    class="img-fluid"
+    zoomable=true
+    num=3
+    alt="Paired dot chart of Liger's time divided by the compiled time. Timed alone with a bf16 input, Liger is at 0.50 (2.03 vs 4.03 ms). Alone with a float32 input, it is at 0.64 (3.71 vs 5.83 ms). For the whole training step, it is at 1.26 (634.3 vs 504.4 ms)."
+    caption="Liger Kernel's RMSNorm against the training code's norm under torch.compile, as a ratio of times, so the compiled version sits at 1 and a dot left of 1 means Liger was faster. The top two rows time one norm's forward plus backward alone at shape 64 × 1,024 × 512 (job 91). The bottom row is the whole training step with Liger in place of every RMSNorm, the mean over 200 timed steps (jobs 87 and 88). The times beside each pair are measured and the ratios are calculated from them."
+%}
 
 The generated code explains why (job 108). Inductor can only fuse operations
 whose code it generates, and Liger's kernel is a call it can't see inside. In
@@ -180,10 +189,20 @@ the compiled baseline, each residual-stream norm kernel also did the residual
 add before the norm and the bf16 cast after it, and the norm's backward kernel
 also summed and cast the incoming gradients. With Liger in place, all of that
 came back as separate kernels, each another round trip through memory. The
-step gained 113 kernels, among them 16 residual adds and 33 casts of norm
-outputs in the forward pass, and about 91 ms of zero fills, float32 casts and
-gradient sums in the backward pass. The GPU time per step went from 501.2 to
-635.0 ms.
+step ran 113 more kernels, and its GPU time went from 501.2 to 635.0 ms.
+Figure 4 compares the kernels that only one of the two steps ran. Liger's own
+norm kernels took 102.3 ms, a little less than the 118.9 ms of fused kernels
+they displaced, and the separate adds, casts, zero fills and gradient sums
+added 150.4 ms on top.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p2-liger-kernels.webp"
+    class="img-fluid"
+    zoomable=true
+    num=4
+    alt="Stacked horizontal bars of GPU time per step in the kernels only one step runs. As compiled, fused kernels take 118.9 ms over 99 kernels. With Liger, Liger's norm takes 102.3 ms, forward extras 54.4 ms and backward extras 96.0 ms, 252.7 ms over 212 kernels."
+    caption="GPU time per training step in the kernels that only one of the two steps runs, from profiled CUDA graph replays (job 108). The Liger bar holds the kernels its step has and the compiled step lacks. Its forward segment is residual adds, casts of norm outputs and clones, and its backward segment is zero fills, float32 casts, gradient sums and copies. These times and counts are measured. The compiled bar, the fused kernels that Liger displaced, is calculated as the difference between the two steps' total GPU time (635.0 and 501.2 ms) and kernel count (648 and 535), assuming the kernels both steps share took the same time."
+%}
 
 Inductor can't see inside my kernel either. As far as I can tell, it escaped
 the same fate because it covers the whole stretch between the projection
