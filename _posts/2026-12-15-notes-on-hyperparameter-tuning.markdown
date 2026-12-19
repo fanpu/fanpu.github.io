@@ -24,7 +24,7 @@ of various hyperparameters and how they interact with each other.
 
 In this post, we will explore how:
 - Learning rate is by far the most important knob to tune
-- Weight decay is not very sensitive
+- Weight decay is not very sensitive for schedulers with decay
 - Too little warmup steps hurts a lot. The amount of warmup steps required depends on the peak LR, as steep LR ramp-up hurts
 - Large batches degrade fixed-token runs (due to fewer optimizer steps)
 - Learning rate decay helps significantly. The specific shape of decay (linear, cosine) does not matter as much as having any decay at all
@@ -88,7 +88,7 @@ a factor of 3 for all except batch size, which uses 2.
 Observations:
 1. LR is by far the most sensitive HP to tune
 2. WD is relatively flat, but still has some curvature
-3. Too little warmup hurts the model, likely because 
+3. Too little warmup hurts the model
 4. Larger batch sizes hurt, likely due to fewer optimizer steps being taken
 5. Since we only ever see each token once (single-epoch training), train and val loss mostly follow the same trends,
 and we can just show val loss for subsequent single-epoch runs
@@ -229,12 +229,17 @@ increase weight decay.
     caption="All runs use learning rate $3 \times 10^{-3}$. Left: final validation loss against weight decay at batch sizes 16, 64 and 256, shaded light to dark. Batch size 256 uses 93 warmup steps, as batch size 64 does, and batch size 16 uses 375. Each line's lowest point is ringed and labeled with its weight decay, and the star marks the default run. Right: weight decay against batch size, both axes log scale. Open circles are the weight decays tried at each batch size, and the filled dot is the one with the lowest final validation loss, so the best value is known only to the spacing of the values tried. The dashed line has slope 1 through batch size 64, weight decay = 0.3 $\times$ batch size / 64, which keeps learning rate $\times$ weight decay $\times$ optimizer steps fixed at this learning rate and token budget."
 %}
 
-The above plot shows that as we increase BS, we benefit from larger WD.
+The above plot shows that as we increase batch size, we should scale weight decay linearly. 
 
-### Two hyperparameter tuning conclusions
+### Peak LR $\times$ weight decay $\times$ optimizer steps
 
-A common theme is that as we change our batch size with a fixed token budget, our step count also changes,
-which affects the number of warmup steps, and total amount of weight decay experienced. 
+In my [previous blogpost](/blog/2026/adamw-weights-are-an-ema-of-optimizer-updates/), we saw how AdamW weights behaves as an EMA of updates
+with a timescale of $1/\eta \lambda$. This means it takes
+$1/\eta\lambda$ steps for the contribution of an update to be decayed to $1/e$
+of its initial value. Then a possible intuition is that we want to keep the number
+of effective "EMA windows" fixed: if $\eta\lambda$ is larger, then the windows
+are smaller and we need fewer steps, and vice versa. This is the idea from the paper
+[How to set AdamW's weight decay as you scale model and dataset size](https://arxiv.org/abs/2405.13698).
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_lr_wd_steps.webp"
@@ -244,6 +249,8 @@ which affects the number of warmup steps, and total amount of weight decay exper
     alt="Each run's loss above the best run on its own line, against peak learning rate times weight decay times optimizer steps, for five weight decay sweeps: learning rates 0.001, 0.003 and 0.009 at batch size 64 in shades of blue, and learning rate 0.003 at batch sizes 16 and 256 in shades of orange. Each line is labeled with its learning rate and batch size."
     caption="Each run's final validation loss above the best run on its own line, against peak learning rate $\times$ weight decay $\times$ optimizer steps (log scale), where optimizer steps are 600,000 ÷ batch size. Each line sweeps weight decay at the learning rate and batch size in its label. The blue lines are learning rates 0.001, 0.003 and 0.009 at batch size 64, from the learning rate and weight decay figure. The orange lines are batch sizes 16 and 256 at learning rate 0.003, from the batch size and weight decay figure; the batch size 256 runs use 93 warmup steps (4% of their 2344 steps). The learning rate 0.003, batch size 64 sweep belongs to both groups, so it is drawn once. From 8.4 to 25.3 the learning rate 0.009 line runs under it and is drawn wider so it shows. The numbers under the zero line are the x positions of the lines' lowest points. Where lines share a point, their dots are nested so each color shows; dot size carries no other meaning."
 %}
+
+In the plot above, each line has LR and batch size fixed, and sweeps across weight decay. The results show that the minima roughly coincide within a factor of 1.8, which lends support to this rule.
 
 ## Co-varying all hyperparameters
 
@@ -334,7 +341,10 @@ To answer this, I sweep WD against different choices of LR scheduler:
     caption="Final validation loss against weight decay (0.0333, 0.1, 0.3 and 0.9, log scale) at learning rate $3 \times 10^{-3}$, for a learning rate held constant after warmup, for linear decay and for cosine decay. The inset zooms in on linear and cosine, which overlap in the main panel. Each line's lowest point is ringed and labeled with its weight decay. Linear and cosine share their lowest point at 0.3, so one label in the inset serves both rings. The star and the gray line mark the default run (linear decay, weight decay 0.1), not the best one."
 %}
 
-We see that we cannot simply transfer the best WD from one scheduler to another.
+We see that there is possible weight decay transfer between the schedulers that
+have decay (i.e between cosine and linear), but not between those that don't
+have decay. This aligns with earlier observations of final loss of schedulers with any
+form of decay being similar.
 
 ### Does smaller Adam $\beta_2$ require less warmup?
 
@@ -354,4 +364,7 @@ I put this intuition to test by trying $\beta_2 = 0.9,0.95,0.99$:
     caption="Final validation loss against warmup steps, one line per Adam $\beta_2$ (0.9, 0.95 and 0.99), shaded light to dark. Only $\beta_2 = 0.95$ has a 93-step run. All runs use learning rate $3 \times 10^{-3}$, batch size 64, weight decay 0.1 and linear decay. The star is the default, $\beta_2 = 0.95$ with 93 warmup steps."
 %}
 
-The plot above doesn't show any consistent pattern that we can use to support that hypothesis. 
+The results above do not support this hypothesis. On the contrary, it shows that when there are few warmup steps (10), having a higher $\beta_2$ helps, and it does not seem to matter as much at 31 or 281 warmup steps.
+
+## Conclusion
+
