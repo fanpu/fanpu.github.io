@@ -8,7 +8,7 @@ caption: Sognefjord, Vestland, Norway
 class: post-template
 author: fanpu
 giscus_comments: true
-description: "Empirical results and theory on how to think about hyperparameter tuning."
+description: "Theoretical intuition and empirical results on how to think about hyperparameter tuning."
 authors:
   - name: Fan Pu Zeng
     url: "https://fanpu.io"
@@ -377,3 +377,5 @@ should be considered when tuning things jointly.
 The broad themes and gotchas to take note are:
 - Under a fixed token budget, changing batch size also changes number of optimizer steps, which influences number of warmup steps and number of AdamW EMA update windows
 - Always ensure your run goes through learning rate decay when comparing results (which caused the initial discrepancies in the Kaplan vs Chinchilla scaling laws), as we saw how important it is!
+- Slope of LR ramp up (based on peak LR and warmup steps) is important
+- Keeping LR x weight decay x optimizer steps fixed could be a good rule of thumb (this does not seem to be common wisdom/knowledge)
