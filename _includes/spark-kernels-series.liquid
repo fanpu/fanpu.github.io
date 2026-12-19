@@ -1,0 +1,9 @@
+{% assign parts = site.posts | where: "series", "spark-kernels" | sort: "part" %}
+<div class="spark-kernels-series" style="border-left: 3px solid var(--global-divider-color); padding-left: 1rem; margin: 1.5rem 0;">
+  <p style="margin-bottom: 0.4rem;"><b>Kernel Optimizations for Transformer Training on the DGX Spark</b></p>
+  <ol style="margin-bottom: 0;">
+    {% for p in parts %}
+      <li value="{{ p.part }}">{% if p.url == page.url %}<b>{{ p.short_title }}</b>{% else %}<a href="{{ p.url | relative_url }}">{{ p.short_title }}</a>{% endif %}</li>
+    {% endfor %}
+  </ol>
+</div>

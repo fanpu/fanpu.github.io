@@ -1,0 +1,182 @@
+---
+title: "Kernel Optimizations for Transformer Training on the DGX Spark, Part 1: Profiling and the Roofline Model"
+published: false
+short_title: "Profiling and the Roofline Model"
+series: spark-kernels
+part: 1
+layout: distill
+tags: [machine-learning]
+class: post-template
+author: fanpu
+giscus_comments: true
+description: "Where the time goes in one training step of a small transformer on the DGX Spark, and the roofline model that explains why the matrix multiplies are not the problem."
+authors:
+  - name: Fan Pu Zeng
+    url: "https://fanpu.io"
+toc: true
+---
+
+I recently spent some time making a small transformer train faster on an
+NVIDIA DGX Spark. A full training run went from 83m 59s to 47m 00s, which is
+44% less time, with the same model and data, and a final loss within the
+spread of two runs of the original trainer.
+Almost all of that came from writing GPU kernels by hand.
+
+This series goes through the ideas behind those kernels, one per post. I want
+each post to be short and to leave you with one picture in your head. None of
+the ideas are new. They're the standard tricks of kernel writing, and seeing
+them pay off on a real model is a good way to learn them.
+
+{% include spark-kernels-series.liquid %}
+
+This first post is about measuring. Before writing any kernel, we want to know
+where the time goes and how fast each part could possibly be. The roofline
+model answers the second question, and it ends up shaping everything that
+follows.
+
+## The setup
+
+The model is a small Llama-style transformer with 8 layers, a hidden size of
+512, 8 attention heads of size 64, an MLP width of 1,792 and a vocabulary of
+4,096 tokens. Each training step processes 64 sequences of 1,024 tokens, so
+65,536 tokens per step. A full run is 9,375 steps plus 100 evaluations. The
+trainer uses bf16 autocast and `torch.compile`, so the starting point is
+already PyTorch's compiled code, not eager mode.
+
+The DGX Spark has an NVIDIA GB10 chip, where the CPU and GPU share one pool of
+LPDDR5x memory. That memory is much slower than the HBM on a datacenter
+GPU, and this matters a lot below.
+
+## Where the time goes
+
+The first thing to do is profile one training step. I ran PyTorch's profiler
+over three steps of the compiled trainer and grouped the GPU kernels by what
+they compute. One step took 501 ms of GPU time.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/step-breakdown.webp"
+    class="img-fluid"
+    zoomable=true
+    num=1
+    alt="Horizontal bar chart of GPU time per training step. Matrix multiplies take 196 ms. The other bars are residual add and RMSNorm 72 ms, attention 63 ms, SiLU gate 62 ms, rotary embedding 31 ms, query/key norm backward 22 ms, loss 21 ms, gradient cast 12 ms, query/key norm forward 11 ms, optimizer 6 ms and everything else 4 ms."
+    caption="GPU time in one training step of the original compiled trainer, grouped by what each kernel computes (PyTorch 2.14.1). The orange bars are elementwise and row-reduction kernels, which do very little arithmetic per byte."
+%}
+
+The matrix multiplies are where most of the arithmetic happens, and they
+take 196 ms, or 39% of the step. Attention takes another 63 ms. The remaining
+240 ms or so goes to kernels like the RMSNorm, the SiLU gate of the MLP and
+the rotary embedding. Each of these does a handful of operations per number,
+and together they take more time than all the matrix multiplies.
+
+That's surprising if you think of a GPU as a machine for doing arithmetic. To
+see why it happens, we need a second number for the machine.
+
+## Two numbers for the machine
+
+A kernel reads its inputs from memory, does some arithmetic and writes its
+outputs back. So two things limit how fast it can run, which are how fast the
+chip can do arithmetic and how fast it can move bytes to and from memory. I
+measured both on the Spark.
+
+- The fastest matrix multiply I measured was 8192 × 8192 times 8192 × 8192 in
+  bf16, at **95.5 TFLOPS** (trillion floating point operations per second).
+- Copying a large tensor, or computing `a + b` on large tensors, moved
+  **228 GB/s** counting bytes read plus bytes written.
+
+The ratio of the two tells us how much arithmetic a kernel has to do per byte
+to keep the chip busy,
+
+$$
+\frac{95.5 \times 10^{12} \text{ FLOP/s}}{228 \times 10^{9} \text{ byte/s}} \approx 419 \text{ FLOPs per byte}.
+$$
+
+The number of FLOPs a kernel does per byte it moves is called its
+**arithmetic intensity**. A kernel below about 419 FLOPs per byte finishes its
+arithmetic before its data arrives, so it spends its time waiting on memory.
+We call it memory-bound. A kernel above 419 is compute-bound.
+
+Two examples make this concrete.
+
+**Adding two tensors.** For `c = a + b` in bf16, each element needs two
+2-byte reads and one 2-byte write, so 6 bytes, for 1 FLOP. The intensity is
+$$1/6$$. At 228 GB/s that is $$228 \times 10^9 / 6 = 38$$ GFLOP/s, about
+2,500 times below what the chip can do on a matrix multiply.
+
+**A matrix multiply from training.** Multiplying the 65,536 × 512 activations
+by a 512 × 512 weight matrix does $$2 \cdot 65536 \cdot 512 \cdot 512 = 34.4$$
+GFLOPs. It reads the 64 MiB activation matrix and the 0.5 MiB weight, and
+writes a 64 MiB output, so it moves 134.7 MB at the least. The intensity is
+$$34.4 \times 10^9 / 134.7 \times 10^6 \approx 255$$ FLOPs per byte, which is
+below 419, so even this matrix multiply is limited by memory. Its best
+possible speed is $$228 \text{ GB/s} \times 255 \approx 58$$ TFLOPS, and it
+measured 52.9.
+
+## The roofline
+
+Putting these on one plot gives the roofline model. The x-axis is arithmetic
+intensity and the y-axis is throughput, both on a log scale. A kernel can't
+go faster than either the memory bandwidth times its intensity (the sloped
+line) or the peak arithmetic rate (the flat line). The two lines meet at the
+ridge, 419 FLOPs per byte.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/roofline.webp"
+    class="img-fluid"
+    zoomable=true
+    num=2
+    alt="Log-log roofline plot. A sloped memory roof at 228 GB/s meets a flat compute roof at 95.5 TFLOPS at about 419 FLOPs per byte. Four training-shape matrix multiplies sit just below the corner at 53 to 84 TFLOPS. The 8192 cubed matrix multiply sits on the flat roof. The point for a + b sits at the far lower left, at 0.04 TFLOPS."
+    caption="The roofline of the DGX Spark. The blue dots are matrix multiplies measured on the shapes this model uses, plus the 8192³ multiply that sets the compute roof. The a + b point is calculated from the measured 228 GB/s and its intensity of 1/6."
+%}
+
+The training-shape matrix multiplies all sit near the corner, between 53 and
+84 TFLOPS. There's a little room left above them, but not much. The
+elementwise kernels are the opposite. They sit far down the sloped line with
+`a + b`, so the only thing that matters for them is how many bytes they move.
+
+The profile confirms this. Every compiler-generated elementwise or reduction
+kernel that took more than 1 ms per step ran at 176 to 267 GB/s, which is the
+same rate as a plain copy. For example, the forward SiLU gate took 23.4 ms per
+step over its 8 calls and ran at 241 GB/s. These kernels are already as fast
+as the memory allows. A faster version of any of them has to move fewer bytes.
+
+That one sentence is the theme of the rest of the series. Almost every kernel
+we'll look at is a way to avoid writing a tensor to memory and reading it
+back.
+
+## Two free wins first
+
+Before writing any kernels, two changes sped things up without touching the
+model. I'll measure them by projected run time, which is 9,375 times the step
+time plus 100 times the evaluation time.
+
+**Upgrading PyTorch.** Moving from PyTorch 2.9.1 to 2.14.1 took the 8192³
+matrix multiply from 62.9 to 95.5 TFLOPS, and the training-shape ones gained
+between 3.3 and 20.3 TFLOPS each. The step time went from 578.3 to 500.1 ms,
+and the projected run from 101.8 to 89.6 minutes, 12% less.
+
+**Compiling evaluation.** The trainer compiled the training step but ran
+evaluation eagerly. Compiling the evaluation forward pass took each evaluation
+from 6.88 to 2.70 seconds, and cut the projected run by another 7.8%, to
+82.6 minutes.
+
+With both in place a full run took 83m 59s, and that's the baseline for the
+rest of the series. All the later wins come from kernels.
+
+## What comes next
+
+The next posts each take one idea that moves fewer bytes.
+
+- **Kernel fusion** combines several elementwise operations into one kernel,
+  so intermediate results stay on the chip.
+- **Epilogue fusion** applies elementwise work, like the SiLU gate, to a
+  matrix multiply's output before it is written to memory.
+- **Activation recomputation** recomputes some tensors in the backward pass
+  instead of storing them, trading cheap FLOPs for expensive bytes.
+- **Online softmax** computes the loss and attention without ever writing
+  their largest matrices.
+- **Persistent kernels, TMA and overlap** cover the long tail of smaller
+  scheduling changes.
+- **Verifying numerical correctness** covers how to check that a faster kernel
+  still trains the same model.
+
+Together these took the step time from 500 ms to 281 ms.
