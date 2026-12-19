@@ -18,8 +18,8 @@ toc: true
 ## Hyperparameter Tuning with Educated Priors
 
 At the scale of today's expensive training runs, one can no longer rely on
-classical hyperparamter tuning techniques like grid search or bayesian
-optimization to choose optimal hyperparamters. This post explores the importance
+classical hyperparameter tuning techniques like grid search or bayesian
+optimization to choose optimal hyperparameters. This post explores the importance
 of various hyperparameters and how they interact with each other.
 
 In this post, we will explore how:
@@ -27,7 +27,7 @@ In this post, we will explore how:
 - Weight decay is not very sensitive
 - Too little warmup steps hurts a lot. The amount of warmup steps required depends on the peak LR, as steep LR ramp-up hurts
 - Large batches degrade fixed-token runs (due to fewer optimizer steps)
-- Learning rate decay helps significantly. The specific shape of decay (lienar, cosine) does not matter as much as having any decay at all
+- Learning rate decay helps significantly. The specific shape of decay (linear, cosine) does not matter as much as having any decay at all
 - Hold peak LR x weight decay x optimizer steps constant after tuning, as this influences the total amount of decay
 
 ## Setup
@@ -96,7 +96,7 @@ and we can just show val loss for subsequent single-epoch runs
 ## Tuning two hyperparameters together
 
 The choice of hyperparameters to be tuned are chosen based on theory of how they
-woudl likely interact with each other.
+would likely interact with each other.
 
 ### Batch size and learning rate
 
@@ -135,7 +135,7 @@ inversely number of warmup steps) in this case.
 
 The original number of warmup steps was 93. At BS 256, this became 23. I did
 another two runs to increase warmup fraction to 4%, which restores this to 93 steps. 
-This is shown in the dotted plot, which improves from BS256 (but does not
+This is shown in the dashed plot, which improves from BS256 (but does not
 recover the performance at BS64).
 
 ### Batch size and warmup
@@ -305,7 +305,7 @@ average LR did not help to improve constant LR.
 
 ### Decay fraction for WSD LR scheduler
 
-What is the right amount to deay? We run this for the following decay fraction for WSD: 0% (i.e no decay), 10%, 20%, 50%, 100% (i.e linear):
+What is the right amount to decay? We run this for the following decay fraction for WSD: 0% (i.e no decay), 10%, 20%, 50%, 100% (i.e linear):
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_decay_fraction.webp"
