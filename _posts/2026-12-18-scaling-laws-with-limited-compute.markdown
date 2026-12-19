@@ -31,17 +31,7 @@ non-embedding parameter count and $D$ the number of training tokens, and
 $N \approx 14.5 \times \text{depth} \times \text{width}^2$. With $D$ fixed,
 compute relative to d8 is $(\text{depth}/8)^3$.
 
-| Model | Width | $N$ (millions) | Compute relative to d8 | Cost per run on Modal |
-|---|---|---|---|---|
-| d4 | 256 | 3.80 | 0.125 | \$0.38 |
-| d5 | 320 | 7.42 | 0.244 | \$0.40 |
-| d6 | 384 | 12.83 | 0.422 | \$0.59 |
-| d7 | 448 | 20.37 | 0.670 | \$0.73 |
-| d8 | 512 | 30.41 | 1.000 | \$0.81 |
-| d9 | 576 | 43.30 | 1.424 | \$1.17 |
-{: .data-table}
-
-<p class="table-caption"><b>Table 1.</b> The model ladder. Costs are for one run on 614.4M tokens.</p>
+The models run from d4 (width 256, 3.8M parameters) to d9 (width 576, 43.3M).
 
 All losses below are the validation loss at the end of training, from one seed each.
 
