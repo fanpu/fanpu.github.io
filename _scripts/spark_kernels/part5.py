@@ -167,3 +167,90 @@ path = OUT / "p5-online-softmax.gif"
 pal[0].save(path, save_all=True, append_images=pal[1:], duration=durations, loop=0, optimize=True)
 final.save(OUT / "p5-online-softmax-final.webp", lossless=True, method=6)
 print(len(frames), "frames", path.stat().st_size // 1024, "KiB", "lse", LSE, "l", l)
+
+
+# ---- Measured kernel times per step, one stacked bar per version -----------------------------
+from matplotlib.transforms import ScaledTranslation  # noqa: E402
+from mlstyle import figsize  # noqa: E402
+
+from style import ATTENTION, MATMUL, MEMORY, save  # noqa: E402
+
+KIND = {"matmul": MATMUL, "memory": MEMORY, "attention": ATTENTION}
+KEY_NAME = {"matmul": "Matrix multiply", "memory": "Elementwise or reduction", "attention": "Attention"}
+
+
+def kernel_bars(panels, title, xmax, name, height, step):
+    """panels: [(heading, [(row label, total ms from the repo, [(ms, kind), ...]), ...]), ...].
+    Segments are kernels in launch order. Labels go inside segments wide enough to hold them."""
+    fig, axes = plt.subplots(len(panels), 1, sharex=True, figsize=figsize("blog", aspect=height),
+                             constrained_layout=True)
+    kinds = []
+    for ax, (heading, rows) in zip(axes, panels):
+        for yi, (label, total, segs) in enumerate(rows):
+            y = len(rows) - 1 - yi
+            left = 0.0
+            for ms_, kind in segs:
+                ax.barh(y, ms_, left=left, height=0.62, color=KIND[kind], edgecolor="white", linewidth=0.8)
+                if ms_ >= 0.07 * xmax:
+                    ax.text(left + ms_ / 2, y, f"{ms_:.1f}", ha="center", va="center", fontsize=7.5,
+                            color=INK if kind == "attention" else "white")
+                left += ms_
+                kinds.append(kind)
+            assert abs(left - total) < 0.01, (label, left, total)
+            ax.annotate(f"{total:.1f} ms", (left, y), xytext=(4, 0), textcoords="offset points",
+                        va="center", fontsize=8.5, color=INK)
+        ax.set_yticks(range(len(rows)), [r[0] for r in rows][::-1])
+        ax.tick_params(axis="y", length=0)
+        ax.set_ylim(-0.6, len(rows) - 0.4)
+        ax.set_title(heading, loc="left", fontsize=9, color=INK, pad=4)
+    axes[-1].set_xlim(0, xmax)
+    axes[-1].set_xticks(np.arange(0, xmax, step))
+    axes[-1].set_xlabel("Kernel time per step (ms)")
+    key = {KEY_NAME[k]: KIND[k] for k in KIND if k in kinds}
+    handles = [plt.Line2D([], [], marker="o", ls="", color=c, ms=6) for c in key.values()]
+    axes[0].legend(handles, list(key), loc="lower center", bbox_to_anchor=(0.5, 1), ncol=len(key),
+                   bbox_transform=axes[0].transAxes + ScaledTranslation(0, 24 / 72, fig.dpi_scale_trans),
+                   frameon=False, borderaxespad=0, borderpad=0, handletextpad=0.15, columnspacing=1.4,
+                   fontsize=9, labelcolor=INK)
+    ms.fig_titles(fig, title)
+    save(fig, name)
+    plt.close(fig)
+
+
+def loss_figure():
+    # Jobs 96 and 99 (results/onepass_ce.md), job 183 (head_loss.md), jobs 183 and 188 (head_bwd.md).
+    # Kernels under 0.1 ms (casts, label shift, tile join) are kept so the bars sum to the totals.
+    kernel_bars([
+        ("Loss backward, written by hand", [
+            ("Compiled", 18.793, [(5.650, "memory"), (0.076, "memory"), (4.134, "memory"), (8.933, "memory")]),
+            ("Custom", 4.413, [(4.413, "memory")]),
+        ]),
+        ("Head and loss forward, loss in the matmul", [
+            ("Compiled", 6.832, [(0.074, "memory"), (4.649, "matmul"), (2.075, "memory"), (0.034, "memory")]),
+            ("Custom", 3.849, [(0.074, "memory"), (3.720, "matmul"), (0.055, "memory")]),
+        ]),
+        ("Head and loss backward, gradient rebuilt in the matmuls", [
+            ("Compiled", 11.069, [(4.562, "memory"), (3.332, "matmul"), (3.138, "matmul"), (0.037, "memory")]),
+            ("Custom", 7.751, [(3.941, "matmul"), (3.733, "matmul"), (0.077, "memory")]),
+        ]),
+    ], "Each change to the loss removed a kernel", 22.5, "p5-loss-kernels", 1.05, 5)
+
+
+def attention_figure():
+    # Job 189, results/adopt_fused_attention.md. Before is the library attention with the separate
+    # rotary and norm kernels, after is the fused kernels.
+    kernel_bars([
+        ("Forward", [
+            ("Separate", 20.539, [(9.867, "memory"), (10.672, "attention")]),
+            ("Fused", 17.479, [(17.479, "attention")]),
+        ]),
+        ("Backward", [
+            ("Separate", 65.748, [(10.665, "attention"), (27.667, "attention"), (7.946, "attention"),
+                                  (19.470, "memory")]),
+            ("Fused", 38.305, [(18.005, "attention"), (20.300, "attention")]),
+        ]),
+    ], "Six kernels in 86.3 ms became three in 55.8 ms", 76, "p5-attention-kernels", 0.78, 10)
+
+
+loss_figure()
+attention_figure()
