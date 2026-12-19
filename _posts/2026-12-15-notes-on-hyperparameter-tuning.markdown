@@ -238,11 +238,11 @@ which affects the number of warmup steps, and total amount of weight decay exper
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p1_lr_wd_steps.webp"
-    class="z-depth-1 w-75"
+    class="z-depth-1"
     zoomable=true
     num=8
-    alt="Each run's loss above the best run of its own line against peak learning rate times weight decay times optimizer steps, for learning rates 0.001, 0.003 and 0.009 at batch size 64 in shades of blue, and batch sizes 16 and 256 at learning rate 0.003 in shades of orange."
-    caption="Each run's loss above the best run of its own line, against peak learning rate $\times$ weight decay $\times$ optimizer steps (log scale). The blue lines sweep weight decay at learning rates 0.001, 0.003 and 0.009 with batch size 64, from the learning rate and weight decay figure. The orange lines sweep weight decay at batch sizes 16 and 256 with learning rate $3 \times 10^{-3}$, from the batch size and weight decay figure. The batch size 64 sweep is the learning rate $3 \times 10^{-3}$ sweep, so it is drawn once. The numbers under the zero line are the x positions of the lines' lowest points. Where lines share a point, their dots are nested so each color shows; dot size carries no other meaning."
+    alt="Two grids of extra validation loss sharing a weight decay axis from 0.0111 to 2.7. Left: learning rates 0.001, 0.003 and 0.009 at batch size 64. Right: batch sizes 16, 64 and 256 at learning rate 0.003. Each run is a cell shaded by its loss above the best run in its column, with that number written in the cell; the best cell of each column is outlined, and a dashed line marks a fixed peak learning rate times weight decay times optimizer steps."
+    caption="Each cell is one run, shaded and labeled by its final validation loss above the best run in the same column, on one color scale for both panels. The outlined cell in each column is that column's best run. Left: weight decay swept at learning rates 0.001, 0.003 and 0.009 with batch size 64. Right: weight decay swept at batch sizes 16, 64 and 256 with learning rate 0.003; the batch size 64 column is the same runs as the learning rate 0.003 column, and the batch size 256 runs use 93 warmup steps (4% of their 2344 steps). Empty cells were not run. The dashed line is where peak learning rate $\times$ weight decay $\times$ optimizer steps equals 8.4, its value for the best batch size 64, learning rate 0.003 run; optimizer steps are 600,000 ÷ batch size."
 %}
 
 ## Co-varying all hyperparameters
