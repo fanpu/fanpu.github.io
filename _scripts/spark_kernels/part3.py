@@ -1,0 +1,187 @@
+"""Figures for Part 3, Epilogue Fusion.
+
+p3-epilogue.gif: one program of the fused gate and up kernel (training/fast_ops.py,
+`_gate_up_tiles` and `_gated_fwd_kernel` at commit 27cfa80). The 16 steps of the K loop are
+real (K = 512, BK = 32). Tile sizes on screen are illustrative.
+
+p3-bytes: bytes of the 65,536 x 1,792 bf16 intermediates (g, u, h, dh, dg, du) read plus
+written per MLP layer, calculated. Weights and x are not counted.
+"""
+import io
+
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import to_rgb
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
+from mlstyle import figsize
+from mlstyle import mpl as ms
+from PIL import Image
+
+from style import AFTER, BEFORE, INK, INK2, INK3, MATMUL, MEMORY, OUT, save
+
+ms.use("blog")
+
+# ---- Figure 1: GIF of one output tile through the K loop and the epilogue ------------------
+K_STEPS = 512 // 32
+W_IN, H_IN, DPI = 4.8, 3.05, 150
+
+
+def mix(c, t):
+    """Blend colour c with white, t = 0 white, t = 1 full colour."""
+    c = np.array(to_rgb(c))
+    return tuple(1 - t * (1 - c))
+
+
+def strip(ax, x0, y0, w, h, n, horizontal, step):
+    """A strip of n chunks along K, chunk `step` (1-based) current, earlier ones done."""
+    for i in range(n):
+        if horizontal:
+            r = (x0 + i * w / n, y0, w / n, h)
+        else:
+            r = (x0, y0 + h - (i + 1) * h / n, w, h / n)
+        if step and i + 1 == step:
+            fc = MATMUL
+        elif step and i + 1 < step:
+            fc = mix(MATMUL, 0.22)
+        else:
+            fc = "white"
+        ax.add_patch(Rectangle(r[:2], r[2], r[3], fc=fc, ec=INK3, lw=0.4))
+
+
+def tile(ax, x0, y0, w, h, t, label, alpha=1.0):
+    ax.add_patch(Rectangle((x0, y0), w, h, fc=mix(MATMUL, t), ec=INK2, lw=0.8, alpha=alpha))
+    if label:
+        ax.text(x0 + w / 2, y0 + h / 2, label, ha="center", va="center", fontsize=9,
+                color="white" if t > 0.55 else INK, alpha=alpha)
+
+
+def arrow(ax, a, b, color, lw=1.2):
+    ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=9, color=color, lw=lw,
+                                 shrinkA=0, shrinkB=0))
+
+
+GX, HX, UX, TW = 46, 57.5, 69, 6     # gate tile, h tile, up tile x positions, tile width
+TY, TH = 19, 8                       # tile row y and height
+SY, SH = 31, 21                      # weight strips y and height
+
+
+def frame(phase, step=0):
+    fig = plt.figure(figsize=(W_IN, H_IN))
+    ax = fig.add_axes([0.02, 0.0, 0.96, 0.79])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 56)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    fig.text(0.03, 0.95, "The SiLU gate runs on the tile before it is written", fontsize=10.5,
+             fontweight="bold", color=INK, va="top")
+    sub = {
+        "start": "One program computes a 128 × 64 tile of g and of u",
+        "loop": f"K loop, step {step} of {K_STEPS}: add 32 more columns of x into both tiles",
+        "epilogue": "Epilogue: compute h = silu(g) · u in registers",
+        "write": "Write h to memory. Without gradients, g and u are never stored.",
+    }[phase]
+    fig.text(0.03, 0.875, sub, fontsize=8.5, color=INK2, va="top")
+
+    done = step / K_STEPS if phase == "loop" else (0 if phase == "start" else 1)
+    cur = step if phase == "loop" else 0
+
+    # Inputs: x rows across K, weight columns down K.
+    strip(ax, 17, TY, 22, TH, K_STEPS, True, cur)
+    ax.text(28, TY + TH + 1.2, "$x$", ha="center", va="bottom", fontsize=9, color=INK)
+    strip(ax, GX, SY, TW, SH, K_STEPS, False, cur)
+    strip(ax, UX, SY, TW, SH, K_STEPS, False, cur)
+    ax.text(GX + TW / 2, SY + SH + 1, r"$W_{\mathrm{gate}}$", ha="center", va="bottom", fontsize=9,
+            color=INK)
+    ax.text(UX + TW / 2, SY + SH + 1, r"$W_{\mathrm{up}}$", ha="center", va="bottom", fontsize=9,
+            color=INK)
+
+    # Registers of one program.
+    ax.add_patch(FancyBboxPatch((GX - 2.5, TY - 4.6), UX + TW - GX + 5, TH + 7.2,
+                                boxstyle="round,pad=0,rounding_size=1.2", fc="none", ec=INK3,
+                                lw=0.8, ls=(0, (3, 2))))
+    ax.text(GX - 1.6, TY - 3.6, "Registers", ha="left", va="bottom", fontsize=7.5, color=INK2)
+
+    fade = 0.35 if phase == "write" else 1.0
+    tile(ax, GX, TY, TW, TH, 0.12 + 0.88 * done, "$g$", fade)
+    tile(ax, UX, TY, TW, TH, 0.12 + 0.88 * done, "$u$", fade)
+
+    if phase in ("epilogue", "write"):
+        tile(ax, HX, TY, TW, TH, 1.0, "$h$")
+        arrow(ax, (GX + TW + 0.3, TY + TH / 2), (HX - 0.3, TY + TH / 2), INK2, 1.0)
+        arrow(ax, (UX - 0.3, TY + TH / 2), (HX + TW + 0.3, TY + TH / 2), INK2, 1.0)
+
+    # Memory.
+    ax.add_patch(FancyBboxPatch((2, 1.5), 96, 7.5, boxstyle="round,pad=0,rounding_size=1.2",
+                                fc=mix(INK3, 0.12), ec=INK3, lw=0.8))
+    ax.text(4, 5.25, "Memory", ha="left", va="center", fontsize=8, color=INK2)
+    if phase == "write":
+        arrow(ax, (HX + TW / 2, TY - 0.3), (HX + TW / 2, 7.9), MEMORY, 1.8)
+        ax.add_patch(Rectangle((HX, 2.6), TW, 5.3, fc=MATMUL, ec=INK2, lw=0.8))
+        ax.text(HX + TW / 2, 5.25, "$h$", ha="center", va="center", fontsize=9, color="white")
+        ax.text(HX + TW + 2, 5.25, "16 KiB in bf16", ha="left", va="center",
+                fontsize=7.5, color=INK2)
+
+    buf = io.BytesIO()
+    fig.savefig(buf, dpi=DPI, facecolor="white")
+    plt.close(fig)
+    buf.seek(0)
+    return Image.open(buf).convert("RGB")
+
+
+frames, durations = [], []
+frames.append(frame("start"))
+durations.append(1800)
+for k in range(1, K_STEPS + 1):
+    frames.append(frame("loop", k))
+    durations.append(700 if k == K_STEPS else 230)
+frames.append(frame("epilogue"))
+durations.append(1800)
+frames.append(frame("write"))
+durations.append(2600)
+
+# One shared palette so the tile colours don't flicker between frames.
+# Large swatches of the key colours keep them in the palette even though they cover few pixels.
+sheet = Image.new("RGB", (frames[0].width, frames[0].height * 5), "white")
+for i, f in enumerate([frames[0], frames[8], frames[-2], frames[-1]]):
+    sheet.paste(f, (0, i * f.height))
+for i, c in enumerate([MATMUL, MEMORY, INK, INK2, INK3]):
+    rgb = tuple(int(255 * v) for v in to_rgb(c))
+    sheet.paste(Image.new("RGB", (120, frames[0].height), rgb), (i * 120, 4 * frames[0].height))
+pal = sheet.quantize(colors=96, method=Image.Quantize.MEDIANCUT)
+pframes = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+pframes[0].save(OUT / "p3-epilogue.gif", save_all=True, append_images=pframes[1:],
+                duration=durations, loop=0, optimize=True)
+frames[-1].save(OUT / "p3-epilogue-final.webp", lossless=True)
+
+# ---- Figure 2: bytes of the 224 MiB intermediates per MLP layer (calculated) ----------------
+T = 65536 * 1792 * 2 / 2**20      # MiB per (65,536 x 1,792) bf16 tensor = 224
+rows = [  # (label, tensors moved with separate kernels, with the fused kernel)
+    # separate: matmuls write g, u, gate kernel reads g, u, writes h. Fused: writes g, u, h.
+    ("Forward, training", 5, 3),
+    # fused without gradients writes only h
+    ("Forward, evaluation", 5, 1),
+    # separate: matmul writes dh, gate backward reads dh, g, u, writes dg, du.
+    # fused: reads g, u, writes dg, du
+    ("Backward", 6, 4),
+]
+assert T == 224
+
+fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.42))
+y = np.arange(len(rows))[::-1]
+h = 0.36
+for yi, (_, a, b) in zip(y, rows):
+    ax.barh(yi + h / 2, a * T, height=h, color=BEFORE)
+    ax.barh(yi - h / 2, b * T, height=h, color=AFTER)
+    for v, off in ((a * T, h / 2), (b * T, -h / 2)):
+        ax.annotate(f"{v:,.0f}", (v, yi + off), xytext=(4, 0), textcoords="offset points",
+                    va="center", fontsize=8, color=INK2)
+ax.set_yticks(y, [r[0] for r in rows])
+ax.tick_params(axis="y", length=0)
+ax.set_xlim(0, 1600)
+ax.set_xlabel("MiB read plus written per MLP layer (calculated)")
+ms.titles(ax, "Fusing the gate cuts traffic on the 224 MiB tensors",
+          key={"Separate kernels": BEFORE, "Fused kernel": AFTER})
+save(fig, "p3-bytes")
+plt.close(fig)
+
+print("ok", (OUT / "p3-epilogue.gif").stat().st_size)
