@@ -1,0 +1,207 @@
+---
+title: "Kernel Optimizations for Transformer Training on the DGX Spark, Part 6: Persistent Kernels, TMA and Overlap"
+published: false
+short_title: "Persistent Kernels, TMA and Overlap"
+series: spark-kernels
+part: 6
+layout: distill
+tags: [machine-learning]
+class: post-template
+author: fanpu
+giscus_comments: true
+description: "The long tail of small kernel changes after the big ideas, covering persistent kernels, TMA copies, overlapping work and packed tensors, and how to measure a win that is smaller than the noise between runs."
+authors:
+  - name: Fan Pu Zeng
+    url: "https://fanpu.io"
+toc: true
+---
+
+After the big ideas of the last four posts, a training step took 335.89 ms
+and a full run was projected at 55.13 minutes. The next 27 changes brought it
+to 281.08 ms and 46.24 minutes, 16.1% less. Of those 27, 22 moved the
+projection by less than 1% each, so the work was in finding many small wins
+and telling them apart from noise.
+
+{% include spark-kernels-series.liquid %}
+
+This post covers the scheduling and data-movement changes, then how I
+measured wins smaller than the 1.6% that the same code varied between jobs.
+
+## The long tail
+
+Figure 1 draws the kernel repo's table of changes as a waterfall of the
+projected run time from Part 1, which is 9,375 times the step time plus 100
+times the evaluation time.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-waterfall.webp"
+    class="img-fluid"
+    zoomable=true
+    num=1
+    alt="Waterfall chart of projected run time over 42 rows of changes. The top panel starts at zero and falls from 101.8 to 46.2 minutes, with large drops in the first 15 rows. The bottom panel zooms in on rows 16 to 42, which fall from 55.13 to 46.24 minutes in many small orange steps and two blue ones."
+    caption="Projected run time after each row of the README table in the kernel repo, coloured by the post that covers the change. Each bar spans the projection before and after its row. The projections are calculated from measured step and evaluation times. Rows 3b, 37 and 39 re-measure code that was already in place. The top panel starts at zero, and the bottom panel zooms in on rows 16 to 42."
+%}
+
+Rows 16 and 21 are epilogue fusions from Part 3 and saved 1.73 minutes. The
+orange rows saved 7.15 minutes, and I skip the few of them that are small
+fusions.
+
+## Grouped and persistent kernels for the MLP weight gradients
+
+The MLP backward pass computes three weight gradients per layer, for the gate,
+up and down projections. Each is a matrix multiply that sums over all 65,536
+tokens of the step. For the gate, the transposed 65,536 × 512 input times the
+65,536 × 1,792 output gradient gives a 512 × 1,792 result. Across 8 layers
+that was 24 separate multiplies, taking 36.55 ms per step in one profile (job
+512).
+
+Row 27 computed all three gradients of a layer in one kernel launch. The 8
+launches took 33.50 ms (job 542), and over four paired trials the step went
+from 299.37 to 296.20 ms. A kernel runs as many thread blocks, groups of
+threads that each compute one tile, a rectangular piece of the output. Each
+block of this kernel loads the next slices of
+tokens into a ring of buffers in shared memory, the small on-chip memory a
+block's threads share, while it multiplies the current slice. Row 30 added a
+fourth buffer, using 90,144 bytes of shared memory per block instead of
+67,608, and saved 1.15 ms more (291.26 to 290.11 ms).
+
+Row 31 made the kernel persistent. A normal kernel launches one thread block
+per output tile, and the GPU starts each block on a streaming multiprocessor
+(SM) when one is free. A persistent kernel launches a fixed set of blocks,
+usually one per SM, and each block works through several tiles in turn. The
+GB10 has 48 SMs, so this kernel launches 48 blocks. Cutting the 512 rows of
+the gate and up gradients into 4 bands of 128 and the 1,792 columns into four
+bands of 288 and two of 320 ($$4 \times 288 + 2 \times 320 = 1792$$) gives 24
+tiles each, 48 together. The 1,792 × 512 down gradient, cut into eight row
+bands of 160 and four of 128 by four column bands of 128, gives 12 × 4 = 48
+more. So each block computes one gate or up tile, then one down tile in the
+same shared memory.
+
+It saved 1.76 ms per step against three buffers (291.56 to 289.80 ms) but
+nearly tied with four, losing 0.73 ms with one random seed for the initial
+weights and winning 1.00 ms with the other (jobs 680 and 681). Row 31 cut the
+projected run time by only 0.11%.
+
+## TMA
+
+Before multiplying a tile, a block copies it into shared memory. Usually the
+block's threads do this, each computing addresses and loading a few elements.
+The tensor memory accelerator (TMA) is a GPU copy unit that moves a whole tile
+instead. The kernel describes the
+tensor once, in a tensor descriptor holding its shape and strides. Then one
+instruction asks the TMA to copy the tile at given coordinates into shared
+memory and signal a barrier, a counter in shared memory that the block's threads
+wait on, when the bytes arrive. The compiled MLP forward
+kernel has nine of these `cp.async.bulk.tensor` instructions.
+
+In row 18, TMA loads saved 1.62 ms per step in the MLP forward pass (jobs 319
+and 320) and 2.66 ms in the backward pass (jobs 328 and 329). In row 22, TMA
+loads of the attention outputs saved 1.30 ms (jobs 398 and 399). The repo
+doesn't say which part of the copy got cheaper.
+
+## Overlapping work
+
+Overlap means running two independent pieces of work at once, so one hides
+some of the other's time. The buffer ring above overlaps loads with the
+multiply. In row 17, the CPU prepares the next batch and does its bookkeeping
+while the GPU runs the AdamW update, which saved 1.33 ms per step on its own
+(jobs 256 and 258).
+
+Rows 40 and 41 overlap two kernels. A CUDA stream is a queue of kernels that
+run in order, and kernels on different streams can run at once. The forward
+pass split a step's 64 sequences into four slices, and while the MLP gate ran
+on one slice, the attention output projection for the next slice ran on a
+second stream. Row 40 added this along with the pinned input buffer below
+(284.57 to 283.60 ms). Row 41 tapered the slices to 19, 17, 15 and 13
+sequences and added grouped attention, which computes the next two sequences'
+query, key and value projections alongside the current two sequences'
+attention (284.10 to 281.89 ms).
+
+## Two smaller changes
+
+With a causal mask, a query tile near the end of a sequence attends to many
+key tiles and one near the start to few. Row 29 made the attention backward
+kernel alternate long and short tiles. It saved 0.87 ms per step over four
+pairs (292.57 to 291.70 ms), about half of the 1.42 to 1.71 ms that isolated
+tests had predicted.
+
+Each step also copies a batch of token IDs to the GPU through pinned memory,
+CPU memory the GPU can copy from asynchronously. Row 42 allocated one pinned
+buffer once and refilled it every step, instead of using a fresh one per
+batch. That saved 0.68 ms per step (jobs 1122 and 1123), or
+$$9375 \times 0.68 \text{ ms} \approx 6.4$$ seconds over a run.
+
+## Packed tensors
+
+In the repo, "packed" means storing the same values in fewer or better
+arranged bytes, in three places.
+
+**Packed down weights** (row 18). Each layer makes a contiguous transposed
+copy of its 1,792 × 512 bf16 down weight, 1.75 MiB, before the forward
+multiply. With that layout PyTorch picked a different matrix multiply kernel
+(nvjet instead of CUTLASS), and the eight down projections went from 13.32 to
+12.00 ms per step, including 0.24 ms for the copies (jobs 317 and 318).
+
+**Packed skip gradients** (rows 24 and 26). The backward pass keeps the
+residual stream's gradient, the skip gradient, in FP32 and also needs a bf16
+copy, which is the rounded top 16 bits. So the producing kernel writes the
+bf16 copy, the low 16 bits and one carry bit from the rounding, and the next
+kernel rebuilds the exact FP32 value. The repo counts 56 MiB less traffic per pair
+of normalization kernels.
+
+**Packed residuals** (row 35). The forward pass saves an FP32 residual of
+65,536 × 512 values, 128 MiB, at each output and down projection. The packed
+format keeps the sign and all 23 mantissa bits but stores the exponent as a
+4-bit code relative to a per-row base, so most values take 28 bits. A value
+whose exponent doesn't fit gets code 15 and reads its exponent from a separate
+escape plane. On a real batch 0.0296% of values needed it (job 557). Saving 4
+bits on each of $$65536 \times 512 = 33{,}554{,}432$$ values saves 16 MiB per
+pass over a residual. Six of the eight layers pack both residuals, and each is
+written once and read twice, so per step the packing saves at most
+
+$$
+12 \times 3 \times 16 \text{ MiB} = 576 \text{ MiB}.
+$$
+
+At the 228 GB/s memory bandwidth measured in Part 1, that is
+
+$$
+\frac{576 \times 2^{20} \text{ bytes}}{228 \times 10^{9} \text{ bytes/s}} \approx 2.65 \text{ ms}.
+$$
+
+That bound ignores the escape plane and the packing work. In training,
+packing saved 1.20 ms per step (jobs 793 and 794), a timing the repo labels
+diagnostic because row 35 bundles it with two other changes.
+
+## Measuring a 0.2% win
+
+Early in the project, the same code took 0.500 s per step on one day and
+0.508 s on the next (rows 3 and 3b), a 1.6% swing. Most rows above are smaller than that, so comparing a
+new run against an old number would mostly measure which day it ran.
+
+So each change ran as a paired trial. One job trained the current best
+configuration (the control) and the same plus one change (the trial) back to
+back, from the same weights on the same batches, timing updates 21 to 200. From row 23 on, most rows average
+four pairs, with two model seeds each run in both orders. Figure 2 shows why
+the order matters.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-paired.webp"
+    class="img-fluid"
+    zoomable=true
+    num=2
+    alt="Dot plot of four paired jobs. In each, a grey dot for the control and a green dot for the trial. With the control first, the trial was 0.10 ms slower in job 1033 and 1.25 ms faster in job 1036. With the trial first, it was 1.13 ms faster in job 1035 and 1.60 ms faster in job 1034."
+    caption="The four paired trials behind row 40, which adds projection and gate overlap plus pinned input reuse. Each row is one job that ran the control (grey) and the trial (green) back to back. All times are measured over updates 21 to 200. The control alone spans 1.99 ms across the four jobs, about twice the 0.97 ms mean saving."
+%}
+
+With the control first, the trial won by 0.57 ms on average, and with the
+trial first it won by 1.36 ms. Whichever arm ran first tended to look faster.
+The same pattern showed up for pinned input reuse (0.44 against 0.94 ms, jobs
+953, 954, 980 and 981) and row 41 (1.74 against 2.68 ms), and the repo doesn't
+say why. Running both orders gives that advantage to each arm equally often,
+so it cancels in the mean of 0.97 ms. A single pair could have reported
+anything from 0.10 ms slower to 1.60 ms faster.
+
+Each pair also compared the two arms' losses and predictions, because a
+faster kernel is only useful if it trains the same model. That check is the
+subject of the last post.
