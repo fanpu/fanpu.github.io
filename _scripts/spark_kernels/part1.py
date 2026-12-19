@@ -8,7 +8,7 @@ import numpy as np
 from mlstyle import figsize
 from mlstyle import mpl as ms
 
-from style import ATTENTION, INK2, INK3, MATMUL, MEMORY, save
+from style import AFTER, ATTENTION, BEFORE, INK, INK2, INK3, MATMUL, MEMORY, save
 
 ms.use("blog")
 
@@ -98,4 +98,37 @@ ms.titles(ax, "Matrix multiplies sit near the roof, a + b far below",
           ylabel="Throughput (TFLOPS)")
 save(fig, "roofline")
 plt.close(fig)
+
+
+# ---- Figure 3: matmul TFLOPS before and after the PyTorch upgrade (job 66) -------------------
+def upgrade_figure():
+    rows = [  # (label, torch 2.9.1, torch 2.14.1), RESULTS.md "Roofline (pasar job 66)"
+        ("8192 × 8192 × 8192", 62.9, 95.5),
+        ("Attention projection", 49.6, 52.9),
+        ("MLP up", 45.8, 60.0),
+        ("MLP down", 63.6, 83.9),
+        ("Output head", 50.0, 59.2),
+    ]
+    y = [5.2, 3, 2, 1, 0]
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.62))
+    for (_, old, new), yi in zip(rows, y):
+        ax.plot([old, new], [yi, yi], color=INK3, lw=1.4, zorder=1)
+        ax.annotate(f"+{new - old:.1f}", (new, yi), xytext=(7, 0), textcoords="offset points",
+                    va="center", fontsize=8, color=INK2)
+    ms.dots(ax, [r[1] for r in rows], y, BEFORE)
+    ms.dots(ax, [r[2] for r in rows], y, AFTER)
+    ax.text(0.015, 3.75, "Training shapes", transform=ax.get_yaxis_transform(), fontsize=8.5,
+            fontweight="bold", color=INK, va="center")
+    ax.set_yticks(y, [r[0] for r in rows])
+    ax.tick_params(axis="y", length=0)
+    ax.set_ylim(-0.6, 5.8)
+    ax.set_xlim(40, 108)
+    ax.set_xlabel("Matrix multiply throughput (TFLOPS)")
+    ms.titles(ax, "PyTorch 2.14.1 runs every matrix multiply faster",
+              key={"PyTorch 2.9.1": BEFORE, "PyTorch 2.14.1": AFTER})
+    save(fig, "p1-upgrade")
+    plt.close(fig)
+
+
+upgrade_figure()
 print("ok")

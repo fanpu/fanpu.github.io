@@ -149,10 +149,21 @@ Before writing any kernels, two changes sped things up without touching the
 model. I'll measure them by projected run time, which is 9,375 times the step
 time plus 100 times the evaluation time.
 
-**Upgrading PyTorch.** Moving from PyTorch 2.9.1 to 2.14.1 took the 8192³
-matrix multiply from 62.9 to 95.5 TFLOPS, and the training-shape ones gained
-between 3.3 and 20.3 TFLOPS each. The step time went from 578.3 to 500.1 ms,
-and the projected run from 101.8 to 89.6 minutes, 12% less.
+**Upgrading PyTorch.** Moving from PyTorch 2.9.1 to 2.14.1 made every matrix
+multiply I measured faster, as Figure 3 shows. The 8192³ one went from 62.9 to
+95.5 TFLOPS, and the training-shape ones gained between 3.3 and 20.3 TFLOPS
+each. The step time
+went from 578.3 to 500.1 ms, and the projected run from 101.8 to 89.6 minutes,
+12% less.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p1-upgrade.webp"
+    class="img-fluid"
+    zoomable=true
+    num=3
+    alt="Paired dot plot of bf16 matrix multiply throughput on PyTorch 2.9.1 and 2.14.1. The 8192 cubed multiply goes from 62.9 to 95.5 TFLOPS, a gain of 32.6. The four training shapes gain 3.3 (attention projection), 14.2 (MLP up), 20.3 (MLP down) and 9.2 (output head) TFLOPS."
+    caption="Throughput of plain bf16 matrix multiplies on PyTorch 2.9.1 (grey) and 2.14.1 (green). Each dot is measured, the median of 10 runs in pasar job 66. The number beside each pair is the gain in TFLOPS, calculated from the two dots. Each training shape multiplies the 65,536 × 512 or 65,536 × 1,792 activations by one weight matrix, 512 × 512 for the attention projection, 512 × 1,792 for MLP up, 1,792 × 512 for MLP down and 512 × 4,096 for the output head."
+%}
 
 **Compiling evaluation.** The trainer compiled the training step but ran
 evaluation eagerly. Compiling the evaluation forward pass took each evaluation
