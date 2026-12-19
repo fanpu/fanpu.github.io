@@ -1,6 +1,7 @@
 """Figures for Part 4, Activation Recomputation.
 
-Data: spark-llm-kernels results/gated_v2.md section P (job 171). Shapes from the d8 model,
+Data: spark-llm-kernels results/gated_v2.md section P (job 171) and the isolated sweep notes in
+results/gated_v2.jsonl (jobs 169 and 170). Shapes from the d8 model,
 M = 65,536 tokens, K = 512 hidden, N = 1,792 MLP width, bf16.
 """
 import matplotlib.pyplot as plt
@@ -8,7 +9,7 @@ import numpy as np
 from mlstyle import figsize
 from mlstyle import mpl as ms
 
-from style import AFTER, BEFORE, INK, INK2, save
+from style import AFTER, BEFORE, INK, INK2, INK3, save
 
 ms.use("blog")
 
@@ -49,7 +50,7 @@ ms.titles(ax, "Recomputing frees 3.5 GiB at the peak", ylabel="Saved MLP tensors
 save(fig, "p4-saved-memory")
 plt.close(fig)
 
-# ---- Figure 2: kernel time per step, measured, with the roofline floor (calculated) ---------
+# ---- Figure 3: kernel time per step, measured, with the roofline floor (calculated) ---------
 BW, PEAK = 228e9, 95.5e12
 F = 2 * M * K * N                       # FLOPs of one 65,536 x 512 x 1,792 matmul
 W1, WD = 2 * N * K * 2, K * N * 2
@@ -92,3 +93,111 @@ plt.close(fig)
 
 for k, (fl, by, meas) in kernels.items():
     print(k, f"intensity {fl / by:.0f} FLOPs/byte, floor {floor_ms(fl, by):.1f} ms, measured {meas} ms")
+
+
+# ---- Figure 2: the four kernels on the roofline (calculated) --------------------------------
+def roofline():
+    ridge = PEAK / BW
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.72))
+    x = np.logspace(np.log10(40), np.log10(3000), 400)
+    ax.plot(x, np.minimum(PEAK, BW * x) / 1e12, color=INK2, lw=1.6, zorder=1)
+    ax.plot([ridge, ridge], [8, PEAK / 1e12], color=INK3, lw=0.8, ls=(0, (3, 2)), zorder=0)
+    ax.annotate(f"Ridge ≈ {ridge:.0f}", (ridge, 8.6), xytext=(4, 0), textcoords="offset points",
+                ha="left", va="bottom", fontsize=8, color=INK2)
+    ax.annotate("Compute roof\n95.5 TFLOPS", (2800, PEAK / 1e12), xytext=(0, 5), textcoords="offset points",
+                ha="right", va="bottom", fontsize=8, color=INK2, linespacing=1.2)
+    for group, rad, label_at in [("Backward", 0.25, (435, 47)), ("Forward", 0.3, (520, 68))]:
+        pts = []
+        for state, color in [("before", BEFORE), ("after", AFTER)]:
+            flops, nbytes, _ = kernels[(group, state)]
+            i = flops / nbytes
+            t = min(PEAK, BW * i) / 1e12
+            pts.append((i, t))
+            ms.dots(ax, [i], [t], color, scale=1.2)
+            above = state == "after"
+            off, ha, va = {("Backward", True): ((-3, 6), "right", "bottom"),
+                           ("Forward", True): ((5, -6), "left", "top")}.get((group, above), ((-7, 3), "right", "bottom"))
+            ax.annotate(f"{i:.0f}", (i, t), xytext=off, textcoords="offset points",
+                        ha=ha, va=va, fontsize=8, color=INK2)
+        ax.annotate("", pts[1], xytext=pts[0], arrowprops=dict(
+            arrowstyle="-|>", color=INK2, lw=0.9, shrinkA=6, shrinkB=6, connectionstyle=f"arc3,rad={rad}"))
+        ax.annotate(group, label_at, ha="left", va="top", fontsize=8, color=INK)
+    ms.log_axis(ax, "x", [50, 100, 200, 500, 1000, 2000], fmt=lambda v, _: f"{v:g}")
+    ms.log_axis(ax, "y", [10, 20, 50, 100], fmt=lambda v, _: f"{v:g}")
+    ax.set_xlim(40, 3000)
+    ax.set_ylim(8, 150)
+    # Rotate the memory-roof label to the line's on-screen slope.
+    fig.canvas.draw()
+    (x0, y0), (x1, y1) = ax.transData.transform([(50, BW * 50 / 1e12), (100, BW * 100 / 1e12)])
+    ax.annotate("Memory roof, 228 GB/s", (52, BW * 52 / 1e12), xytext=(5, -6), textcoords="offset points",
+                rotation=np.degrees(np.arctan2(y1 - y0, x1 - x0)), rotation_mode="anchor", va="top",
+                fontsize=8, color=INK2)
+    ax.set_xlabel("Arithmetic intensity (FLOPs per byte, log scale)")
+    ms.titles(ax, "Recomputing moves both MLP kernels past the ridge",
+              ylabel="Roofline throughput (TFLOPS, log scale)",
+              key={"Store pre-activations": BEFORE, "Recompute in backward": AFTER})
+    save(fig, "p4-roofline")
+    plt.close(fig)
+
+
+# ---- Figure 4: launch configurations of the recomputing backward, isolated (jobs 169, 170) --
+# results/gated_v2.jsonl notes p-dev-recompute-bitwise-and-isolated-times (job 169) and
+# p-isolated-config-sweep (job 170). Key (BM, BN, BK, warps, stages), value ms per call.
+OLD, CHOSEN = (64, 128, 64, 4, 3), (128, 64, 32, 4, 4)
+SWEEP = {
+    169: [(OLD, 5.756), (OLD, 5.6084), ((64, 128, 64, 8, 3), 5.5510), ((128, 64, 64, 4, 3), 5.3862),
+          ((128, 64, 64, 8, 3), 6.1295), ((128, 128, 64, 8, 3), 7.0517), ((128, 128, 32, 8, 4), 7.5749),
+          ((64, 128, 32, 4, 4), 6.1697), (CHOSEN, 4.8128), ((64, 64, 64, 4, 3), 5.0179),
+          ((128, 256, 32, 8, 3), 20.8248), ((256, 128, 32, 8, 3), 14.7849)],
+    170: [(OLD, 5.8237), (CHOSEN, 4.8260), ((128, 64, 32, 4, 3), 5.0202), ((128, 64, 32, 4, 5), 6.0010),
+          ((128, 64, 32, 8, 4), 5.7442), ((128, 64, 64, 4, 4), 6.0430), ((128, 64, 16, 4, 4), 5.0073),
+          ((64, 64, 32, 4, 4), 5.0331), ((64, 64, 32, 2, 4), 5.4383), ((128, 32, 32, 4, 4), 5.9134),
+          ((64, 32, 32, 2, 4), 6.6521), ((256, 64, 32, 8, 4), 5.6194), (CHOSEN, 4.7191)],
+}
+STORED = {169: 5.0569, 170: 5.0031}  # backward reading the stored pre-activations, old configuration
+
+
+def launch_configs():
+    times = {}
+    for job, rows in SWEEP.items():
+        for cfg, t in rows:
+            times.setdefault(cfg, []).append((job, t))
+    assert len(times) == 21
+    slower = [c for c, ts in times.items() if all(t > STORED[j] for j, t in ts)]
+    print(f"configurations slower than reading the stored values in their own job: {len(slower)} of 21")
+    order = sorted(times, key=lambda c: np.mean([t for _, t in times[c]]))
+    XMAX = 8.0
+
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=1.0))
+    ax.axvspan(min(STORED.values()), max(STORED.values()), color=BEFORE, alpha=0.35, lw=0, zorder=0)
+    for row, cfg in enumerate(order):
+        y = len(order) - 1 - row
+        for _, t in times[cfg]:
+            if t <= XMAX:
+                ms.dots(ax, [t], [y], AFTER, scale=1.2 if cfg in (OLD, CHOSEN) else 0.9)
+            else:
+                ax.plot([XMAX], [y], ">", color=AFTER, ms=5, clip_on=False, zorder=5)
+                ax.annotate(f"{t:.1f}", (XMAX, y), xytext=(-7, 0), textcoords="offset points",
+                            ha="right", va="center", fontsize=8, color=INK2)
+        if cfg in (OLD, CHOSEN):
+            tmax = max(t for _, t in times[cfg])
+            ax.annotate("Old configuration" if cfg == OLD else "Forward kernel's configuration, chosen",
+                        (tmax, y), xytext=(7, 0), textcoords="offset points", ha="left", va="center",
+                        fontsize=8, color=INK)
+    ax.annotate("Reading the stored\npre-activations,\nold configuration", (max(STORED.values()), 2.5),
+                xytext=(5, 0), textcoords="offset points", ha="left", va="center", fontsize=8, color=INK2,
+                linespacing=1.2)
+    labels = [f"{c[0]}×{c[1]}×{c[2]}, {c[3]}, {c[4]}" for c in order][::-1]
+    ax.set_yticks(range(len(order)), labels)
+    ax.tick_params(axis="y", length=0, labelsize=7.5)
+    ax.set_xlim(4.4, XMAX)
+    ax.set_ylim(-0.8, len(order) - 0.2)
+    ax.set_xlabel("Backward kernel time per call, isolated (ms)")
+    ms.titles(ax, "Most configurations made recomputing slower",
+              ylabel="BM × BN × BK, warps, stages")
+    save(fig, "p4-launch-configs")
+    plt.close(fig)
+
+
+roofline()
+launch_configs()

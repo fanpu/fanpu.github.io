@@ -1,7 +1,8 @@
 """Figures for Part 6, Persistent Kernels, TMA and Overlap.
 
 Data: spark-llm-kernels README.md, "Projected training time by configuration" (rows 1 to 42),
-and results/hill/README.md, "Combine projection overlap and pinned input" (jobs 1033 to 1036).
+results/hill/README.md (the paired-trial tables of rows 18 to 42, named by job below) and
+results/boundary_trial.md (row 17, jobs 256 and 258).
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -142,4 +143,139 @@ ax.set_xlabel("Training time per update (ms)")
 ms.titles(ax, "One change, four paired runs", key={"Control": BEFORE, "Trial": AFTER})
 save(fig, "p6-paired")
 plt.close(fig)
+
+
+# ---- Paired trials behind the savings and order figures -------------------------------------
+# (job, seed, first arm, control ms/update, trial ms/update). The jobs are the ones in the tables of
+# results/hill/README.md and results/boundary_trial.md, and the times are the unrounded values in the
+# result JSON files those tables link to, to three decimals. "control" first is the "_ab" pair, "trial" first the "_ba" pair.
+TRIALS = {
+    "17": [(256, 7, "control", 319.672, 318.328), (258, 7, "trial", 320.826, 319.512)],
+    "18f": [(319, 42, "control", 313.461, 312.817), (320, 7, "trial", 315.339, 312.746)],
+    "18b": [(328, 7, "control", 313.162, 310.996), (329, 42, "trial", 312.989, 309.853)],
+    "22": [(398, 42, "control", 303.840, 302.961), (399, 7, "trial", 304.971, 303.255)],
+    "24": [(450, 7, "control", 303.455, 302.056), (451, 42, "trial", 303.822, 302.399),
+           (458, 42, "control", 302.284, 302.102), (459, 7, "trial", 303.290, 302.080)],
+    "26": [(495, 7, "control", 300.759, 299.485), (496, 42, "trial", 301.689, 300.238),
+           (509, 42, "control", 302.110, 300.239), (508, 7, "trial", 300.941, 298.933)],
+    "27": [(534, 7, "control", 299.495, 296.656), (533, 42, "trial", 299.271, 295.581),
+           (538, 42, "control", 298.486, 296.970), (539, 7, "trial", 300.224, 295.598)],
+    "29": [(605, 42, "control", 292.617, 291.769), (606, 7, "trial", 292.896, 292.481),
+           (615, 7, "control", 292.165, 291.289), (614, 42, "trial", 292.620, 291.241)],
+    "30": [(622, 42, "control", 290.492, 289.635), (623, 7, "trial", 291.860, 290.551),
+           (642, 7, "control", 290.967, 290.475), (641, 42, "trial", 291.709, 289.787)],
+    "31v3": [(658, 7, "control", 291.843, 290.752), (657, 42, "trial", 291.559, 288.259),
+             (676, 42, "control", 291.378, 290.346), (677, 7, "trial", 291.470, 289.834)],
+    "31v4": [(680, 42, "control", 288.752, 289.481), (681, 7, "trial", 290.600, 289.596)],
+    "35": [(793, 42, "control", 288.351, 287.205), (794, 7, "trial", 288.590, 287.331)],
+    "pin": [(954, 42, "control", 284.587, 284.174), (953, 7, "trial", 284.104, 283.298),
+            (981, 7, "control", 285.094, 284.629), (980, 42, "trial", 285.559, 284.480)],
+    "40": [(1033, 42, "control", 283.272, 283.373), (1035, 42, "trial", 285.036, 283.912),
+           (1036, 7, "control", 285.256, 284.008), (1034, 7, "trial", 284.706, 283.108)],
+    "41": [(1112, 7, "control", 283.784, 282.026), (1091, 7, "trial", 284.728, 281.968),
+           (1114, 42, "control", 283.835, 282.108), (1113, 42, "trial", 284.073, 281.475)],
+    "42": [(1122, 42, "control", 281.589, 281.037), (1123, 7, "trial", 281.917, 281.118)],
+}
+# Mean savings (ms/update) the repo states for each comparison, checked against the pairs above.
+STATED = {"17": 1.330, "18f": 314.40 - 312.78, "18b": 313.08 - 310.42, "22": 1.30, "24": 303.21 - 302.16,
+          "26": 301.37 - 299.72, "27": 299.37 - 296.20, "29": 292.57 - 291.70, "30": 291.26 - 290.11,
+          "31v3": 291.56 - 289.80, "31v4": 0.14, "35": 1.20, "pin": 0.69, "40": 284.57 - 283.60,
+          "41": 284.10 - 281.89, "42": 0.68}
+for k, v in TRIALS.items():
+    got = np.mean([c - t for *_, c, t in v])
+    assert abs(got - STATED[k]) < 0.015, (k, got, STATED[k])
+
+SAME_CODE = 507.76 / 500.13 - 1  # rows 3 and 3b of the README, the same code on two days
+
+
+# Short names on both figures, with the README row in brackets.
+LABELS = {
+    "17": "CPU work during AdamW (17)",
+    "18f": "TMA in MLP forward (18)",
+    "18b": "TMA in MLP backward (18)",
+    "22": "TMA for attention outputs (22)",
+    "24": "Packed skip gradients (24)",
+    "26": "More packed skip gradients (26)",
+    "27": "Grouped weight gradients (27)",
+    "29": "Alternating tiles (29)",
+    "30": "Fourth buffer (30)",
+    "31v3": "Persistent vs three buffers (31)",
+    "31v4": "Persistent vs four buffers (31)",
+    "35": "Packed residuals (35)",
+    "pin": "Pinned input reuse, jobs 953–981",
+    "40": "Overlap and pinned input (40)",
+    "41": "Tapered overlap (41)",
+    "42": "Pinned input reuse (42)",
+}
+
+
+def savings_figure():
+    """Ranked paired savings of the changes this post covers, as a share of the control's step time."""
+    rows = []
+    for k in ("17", "18f", "18b", "22", "24", "26", "27", "29", "30", "31v4", "35", "40", "41", "42"):
+        ctrl = np.array([p[3] for p in TRIALS[k]])
+        sav = np.array([p[3] - p[4] for p in TRIALS[k]])
+        rows.append((LABELS[k], sav.mean(), sav.mean() / ctrl.mean() * 100, sav / ctrl * 100))
+    rows.sort(key=lambda r: -r[2])
+    for lab, m, pct, _ in rows:
+        print(f"  {lab:34s} {m:5.2f} ms  {pct:.2f}%")
+
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=1.08))
+    y = np.arange(len(rows))[::-1].astype(float)
+    h = 0.62
+    for yi, (_, m, pct, per) in zip(y, rows):
+        ax.barh(yi, pct, height=h, color=ORANGE, zorder=2)
+        ms.dots(ax, per, [yi] * len(per), INK, scale=0.8)
+        ax.annotate(f"{m:.2f} ms", (1, yi), xycoords=("axes fraction", "data"), xytext=(6, 0),
+                    textcoords="offset points", va="center", fontsize=8, color=INK2, annotation_clip=False)
+    ref = SAME_CODE * 100
+    top = y[0] + 1.1
+    ax.plot([ref, ref], [-0.6, top + 0.35], color=INK2, lw=0.9, ls=(0, (3, 2)), zorder=1)
+    ax.axvline(0, color=INK, lw=0.8, zorder=1)
+    ax.annotate(f"Same code on two days,\nrows 3 and 3b ({ref:.1f}%)", (ref, top), xytext=(-5, 0),
+                textcoords="offset points", ha="right", va="center", fontsize=8, color=INK2)
+    ax.annotate("Mean", (1, top), xycoords=("axes fraction", "data"), xytext=(6, 0), textcoords="offset points",
+                va="center", fontsize=8, color=INK, fontweight="bold", annotation_clip=False)
+    ax.set_yticks(y, [r[0] for r in rows])
+    ax.tick_params(axis="y", length=0)
+    ax.set_ylim(-0.6, top + 0.6)
+    ax.set_xlim(-0.32, 1.72)
+    ax.set_xlabel("Step time saved (% of the control's step time)")
+    ms.fig_titles(fig, "Every mean saving was under day-to-day noise",
+                  "Bars are means over paired trials, dots are single pairs")
+    for t in fig.texts:  # centre on the figure, since the long row names push the box right
+        t.set_x(0.5)
+    save(fig, "p6-savings")
+    plt.close(fig)
+
+
+def order_figure():
+    """Mean saving with the control first against the trial first, for every four-pair change."""
+    keys = ("24", "26", "27", "29", "30", "31v3", "pin", "40", "41")
+    cf, tf = [], []
+    for k in keys:
+        cf.append(np.mean([c - t for _, _, f, c, t in TRIALS[k] if f == "control"]))
+        tf.append(np.mean([c - t for _, _, f, c, t in TRIALS[k] if f == "trial"]))
+        print(f"  {LABELS[k]:34s} control first {cf[-1]:.3f}  trial first {tf[-1]:.3f}")
+    assert all(b > a for a, b in zip(cf, tf))
+
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.72))
+    y = np.arange(len(keys))[::-1].astype(float)
+    for yi, a, b in zip(y, cf, tf):
+        ax.plot([a, b], [yi, yi], color=INK3, lw=1.0, zorder=1)
+    ms.dots(ax, cf, y, INK3)
+    ms.dots(ax, tf, y, INK)
+    ax.set_yticks(y, [LABELS[k] for k in keys])
+    ax.tick_params(axis="y", length=0)
+    ax.set_ylim(-0.6, y[0] + 0.6)
+    ax.set_xlim(0, 4.4)
+    ax.set_xlabel("Step time saved, mean of two pairs (ms)")
+    ms.titles(ax, "Savings looked larger when the trial ran first",
+              key={"Control ran first": INK3, "Trial ran first": INK})
+    save(fig, "p6-order")
+    plt.close(fig)
+
+
+savings_figure()
+order_figure()
 print("ok")
