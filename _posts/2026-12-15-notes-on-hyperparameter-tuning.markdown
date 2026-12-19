@@ -330,8 +330,8 @@ To answer this, I sweep WD against different choices of LR scheduler:
     class="z-depth-1 w-75"
     zoomable=true
     num=12
-    alt="Final validation loss against weight decay at learning rate 0.003, with one line each for a constant learning rate after warmup, linear decay and cosine decay. Linear and cosine overlap at this scale, and an inset zooms in on the two. A star marks the default run."
-    caption="Final validation loss against weight decay (0.0333, 0.1, 0.3 and 0.9, log scale) at learning rate $3 \times 10^{-3}$, for a learning rate held constant after warmup, for linear decay and for cosine decay. The inset zooms in on linear and cosine, which overlap in the main panel. The star and the gray line mark the default run (linear decay, weight decay 0.1)."
+    alt="Final validation loss against weight decay at learning rate 0.003, with one line each for a constant learning rate after warmup, linear decay and cosine decay. Linear and cosine overlap at this scale, and an inset zooms in on the two. Each line's lowest point is ringed and labeled with its weight decay: 0.0333 for the constant learning rate, 0.3 for linear and cosine. A star marks the default run."
+    caption="Final validation loss against weight decay (0.0333, 0.1, 0.3 and 0.9, log scale) at learning rate $3 \times 10^{-3}$, for a learning rate held constant after warmup, for linear decay and for cosine decay. The inset zooms in on linear and cosine, which overlap in the main panel. Each line's lowest point is ringed and labeled with its weight decay. Linear and cosine share their lowest point at 0.3, so one label in the inset serves both rings. The star and the gray line mark the default run (linear decay, weight decay 0.1), not the best one."
 %}
 
 We see that we cannot simply transfer the best WD from one scheduler to another.
