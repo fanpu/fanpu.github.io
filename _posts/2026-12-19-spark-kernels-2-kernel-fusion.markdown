@@ -1,0 +1,200 @@
+---
+title: "Kernel Optimizations for Transformer Training on the DGX Spark, Part 2: Kernel Fusion"
+published: false
+short_title: "Kernel Fusion"
+series: spark-kernels
+part: 2
+layout: distill
+tags: [machine-learning]
+class: post-template
+author: fanpu
+giscus_comments: true
+description: "Fusing the rotary embedding with the query and key RMSNorm into one kernel, what torch.compile had already fused on its own, and why a faster RMSNorm from a library made training slower."
+authors:
+  - name: Fan Pu Zeng
+    url: "https://fanpu.io"
+toc: true
+---
+
+Kernel fusion means doing several operations inside one GPU kernel, so the
+results passed between them stay on the chip instead of being written to
+memory and read back. My first hand-written kernel for this model fused three
+lines of the attention block, the rotary embedding and the RMSNorm of the
+queries and of the keys. In the forward pass it moves about a third of the
+bytes the compiled code moved, and it made each training step 36.5 ms faster,
+which cut the projected run time by 7.0%.
+
+{% include spark-kernels-series.liquid %}
+
+Part 1 showed that the elementwise kernels here already run at copy speed, so
+a faster version has to move fewer bytes, and fusion is the most direct way to
+do that. This post works through one fusion, including what `torch.compile`
+had already fused by itself, and then a library kernel that was up to twice as
+fast on its own but made the training step 25.7% slower.
+
+## The three lines
+
+In each attention layer, right after the query and key projections, the model
+runs these three lines.
+
+```python
+query_states, key_states = apply_rotary_pos_emb(
+    query_states, key_states, cos, sin
+)
+query_states = self.q_norm(query_states)
+key_states = self.k_norm(key_states)
+```
+
+The rotary embedding rotates pairs of numbers in each 64-number head vector by
+an angle that depends on the token's position, which is how attention knows
+where each token sits. Then `q_norm` and `k_norm` are RMSNorms. Each divides a
+head vector by the root mean square of its entries and multiplies by a learned
+64-number weight. Normalizing queries and keys this way is often called
+QK-norm, and it helps keep attention scores from growing too large.
+
+None of these lines does much arithmetic, so all of them are memory-bound and
+their cost is the bytes they move. One query tensor holds 64 sequences, 8
+heads, 1,024 positions and 64 numbers per head, and in bf16 that is
+
+$$
+\begin{aligned}
+&64 \times 8 \times 1024 \times 64 \times 2 \text{ bytes} \\
+&= 67{,}108{,}864 \text{ bytes} = 64 \text{ MiB}.
+\end{aligned}
+$$
+
+The key tensor is the same size. Under autocast this part of the model
+computes in float32, so a rotated query stored between the rotation and the
+norm takes 128 MiB.
+
+## What the compiler already fused
+
+If every operation ran as its own kernel, each intermediate would make a round
+trip through memory. `torch.compile` avoids most of that by itself, because its code
+generator, Inductor, writes Triton kernels (Triton is a Python-like language
+for GPU kernels) that combine neighbouring elementwise operations. I read the
+code it generated for a training step (job 96) to see where it stopped.
+
+In layers 1 to 7, Inductor made two kernels per tensor. The first reads the
+bf16 query, computes cos and sin from the positions inside the kernel, applies
+the rotation, and computes the norm's scale $$1/\sqrt{\mathrm{mean}(x^2) +
+\epsilon}$$ for each head vector. It writes the rotated query to memory in
+float32. The second kernel reads that float32 tensor back, multiplies it by
+the scale and the weight, and writes the bf16 result that attention takes. The
+same pair then runs for the key. So the compiler had fused most of the three
+lines, and what was left was one float32 tensor per query and key, written and
+then read straight back. The compiler also saved that tensor for the backward
+pass, and the backward had the same split in reverse, with a float32 gradient
+going from the norm's backward kernel to the rotary backward kernel.
+
+In layer 0, oddly, Inductor did fuse everything for both tensors into a single
+kernel. I never worked out why it split the other seven layers, so I won't
+claim the compiler can't do this fusion, only that it didn't here.
+
+Together, the rotary and q/k norm kernels took 64.4 ms per step. They are the
+three bars labelled rotary embedding, query/key norm forward and query/key norm
+backward in Part 1's chart.
+
+## One kernel for the queries and keys
+
+My kernel does the whole thing in one pass each way. In the forward pass, each
+program loads the queries and keys of a block of tokens in bf16, rotates and
+normalizes them in float32 in registers, and writes the bf16 outputs that
+attention needs, plus the one float32 scale per head vector that the backward
+pass needs. The rotated float32 tensor only ever exists in registers. The
+backward kernel reads the saved bf16 queries and keys and redoes the rotation
+itself, so it reads 64 MiB per tensor where a saved float32 copy would be
+128 MiB. The animation below shows the forward pass of one layer.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p2-fusion-bytes.gif"
+    class="img-fluid"
+    zoomable=true
+    num=1
+    alt="Animation in two panels. In the top panel, as compiled, four kernels in turn read q, write a rotated q twice as wide, read k, write a rotated k, read both rotated tensors back and write q out and k out, reaching 768 MiB moved. In the bottom panel, fused, one kernel reads q and k and writes q out and k out, reaching 256 MiB, and the two rotated-tensor slots stay empty, labelled never written."
+    caption="Bytes moved between memory and the chip in one layer's forward pass, for the query and key tensors. The sizes are real, 64 MiB per bf16 tensor and 128 MiB per float32 one, but the counter leaves out the 2 MiB per tensor of norm scales. Blocks move at the same rate in both panels, as they would for kernels limited by memory bandwidth, so the time each panel takes is proportional to its bytes. The byte counts are calculated, not measured."
+%}
+
+As compiled, each tensor is read in bf16 (64 MiB), written as float32
+(128 MiB), read back (128 MiB) and written in bf16 (64 MiB), which is 384 MiB
+per tensor and 768 MiB for the query and key together. The fused kernel reads
+and writes each tensor once, 256 MiB in total. At Part 1's 228 GB/s, that
+predicts
+
+$$
+\begin{aligned}
+\frac{768 \times 2^{20} \text{ bytes}}{228 \times 10^{9} \text{ bytes/s}} &= 3.53 \text{ ms}, \\[8pt]
+\frac{256 \times 2^{20} \text{ bytes}}{228 \times 10^{9} \text{ bytes/s}} &= 1.18 \text{ ms}
+\end{aligned}
+$$
+
+per layer. The profiles agree. The four compiled kernels took 3.34 ms per layer
+(job 96), a little under the prediction because they ran slightly faster than
+a plain copy, and the final version of the fused kernel took 1.20 ms (job 160).
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p2-layer-forward.webp"
+    class="img-fluid"
+    zoomable=true
+    num=2
+    alt="Horizontal bar chart of GPU time for one layer's query and key forward. As compiled, four kernels (rotate q, rotate k, scale q, scale k) take 3.34 ms and 814 MB. The first fused kernel takes 1.68 ms and 306 MB. The fused kernel with a float32 epsilon takes 1.20 ms and 273 MB."
+    caption="Measured GPU time for one layer's query and key forward kernels, as the mean per call over profiled training steps. The compiled kernels are from job 96 (layers 1 to 7) and the fused ones from job 160. Megabytes are calculated from each kernel's tensor arguments and include the norm scales, and for the first fused version, full-size cos and sin tables."
+%}
+
+My first version was slower than it should have been, at 1.68 ms and about
+180 GB/s. Under `torch.compile`, Inductor passed the norm's $$\epsilon$$ to it
+as a float64, so the add, the reciprocal square root and the scaling ran in
+float64 and the kernel waited on that arithmetic instead of on memory. Casting
+$$\epsilon$$ to float32 inside the kernel, and reading one cos and sin table
+instead of a copy per sequence, brought it to 1.20 ms and 226 GB/s.
+
+## The result
+
+I timed 200 training steps, after 20 discarded ones, with the kernel on and
+with it off, one run after the other in the same job (job 145). The step went
+from 493.8 ms to 457.3 ms, which is 36.5 ms faster, and the projected run time
+fell by 7.0%, from 81.0 to 75.3 minutes. The float32 epsilon and the smaller
+table saved another 5.1 to 5.2 ms per step (job 160), or 1.1% of the projected
+run. In kernel time, the 64.4 ms per step became 23.9 ms (job 160).
+
+Peak memory allocated also fell, from 14.41 to 13.44 GiB (job 145). The
+compiled code had saved a 128 MiB float32 rotated tensor per query and key in
+layers 1 to 7 for the backward pass, and the fused kernel saves the 64 MiB bf16
+input instead. The kernel also passed the correctness checks that Part 7
+covers (jobs 143 and 160).
+
+## A faster RMSNorm that made training slower
+
+Before writing my own kernels, I tried the RMSNorm from Liger Kernel 0.8.6, an
+open-source library of Triton kernels for LLM training. Timed alone at this
+model's hidden-state shape of 64 × 1,024 × 512, its forward and backward took
+2.03 ms against 4.03 ms for the training code's norm compiled on its own, with
+a bf16 input (job 91). With the float32 input that the model actually feeds
+its norms, it took 3.71 ms against 5.83 ms. Yet putting it in place of every
+RMSNorm in the model made the training step 25.7% slower, 634.3 ms against
+504.4 ms (jobs 87 and 88, 200 timed steps each).
+
+The generated code explains why (job 108). Inductor can only fuse operations
+whose code it generates, and Liger's kernel is a call it can't see inside. In
+the compiled baseline, each residual-stream norm kernel also did the residual
+add before the norm and the bf16 cast after it, and the norm's backward kernel
+also summed and cast the incoming gradients. With Liger in place, all of that
+came back as separate kernels, each another round trip through memory. The
+step gained 113 kernels, among them 16 residual adds and 33 casts of norm
+outputs in the forward pass, and about 91 ms of zero fills, float32 casts and
+gradient sums in the backward pass. The GPU time per step went from 501.2 to
+635.0 ms.
+
+Inductor can't see inside my kernel either. As far as I can tell, it escaped
+the same fate because it covers the whole stretch between the projection
+matrix multiplies and attention, which are library calls Inductor doesn't fuse
+into anyway, so the compiler had nothing on either side to lose. The compiled
+step with my kernel had no extra copy kernels around it (job 128). The lesson I
+took is that a standalone benchmark compares a kernel with the one operation it
+replaces, while inside a compiled model it competes with everything the
+compiler had fused around that operation, and only the training step measures
+that.
+
+The edges of my kernel were matrix multiplies, which the compiler treats as
+fixed. The next post moves that edge, by doing elementwise work inside a matrix
+multiply before its output is written to memory.
