@@ -61,9 +61,8 @@ I added one exception to the rule after the first round of checks, for
 parameter gradients. The weight gradient of an RMSNorm is a sum over every
 row of its input. For the RMSNorm on the 512-wide residual stream, which I'll
 call the hidden norm, that is all 65,536 tokens of a step. Liger Kernel's RMSNorm, from an open-source
-library of Triton kernels, failed there with an error of
-$$5.47 \times 10^{-4}$$ against the training code's $$1.45 \times 10^{-4}$$,
-a ratio of 3.77. Both versions accumulate that sum in float32, just in
+library of Triton kernels, failed there with 3.77 times the training code's
+error. Both versions accumulate that sum in float32, just in
 different orders. When you add $$n$$ float32 numbers, the error from the
 summation order is expected to be around $$\sqrt{n}$$ times float32's machine
 epsilon $$\epsilon = 2^{-23}$$. So a parameter gradient also passes if its
@@ -78,8 +77,18 @@ $$
 \end{aligned}
 $$
 
-Liger's relative error was $$7.23 \times 10^{-7}$$, about 40 times under
-that limit, so it passes. Outputs and input gradients keep the plain 2× rule.
+Liger's relative error was about 40 times under that limit, so it passes.
+Figure 1 shows both rules on this gradient. Outputs and input gradients keep
+the plain 2× rule.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p7-op-check.webp"
+    class="img-fluid"
+    zoomable=true
+    num=1
+    alt="Two strips on log axes, each with a grey dot for the training code, a green dot for Liger and a vertical limit line with a shaded failing region to its right. Top strip, absolute error: training code 1.45 × 10^-4, limit 2.90 × 10^-4, Liger 5.47 × 10^-4 inside the failing region. Bottom strip, relative error: training code 1.92 × 10^-7, Liger 7.23 × 10^-7, limit 3.05 × 10^-5 far to the right."
+    caption="The two rules applied to the weight gradient of Liger's RMSNorm at the hidden norm, where the sum runs over n = 65,536 rows. Grey is the training code and green is Liger, and a value in the shaded region fails. Liger's absolute error is 3.77 times the training code's, over the 2× limit, while its relative error sits about 40 times under √n·ε. Both axes span three powers of ten. The errors are measured (job 94), and the limits are calculated from them."
+%}
 
 To check that the check works, the repo has deliberately broken RMSNorms.
 One multiplies the correct output by 1.001, a 0.1% error that is smaller
@@ -156,7 +165,7 @@ original trainer run a second time from the same seeds.
     path="/assets/img/posts/spark-kernels/p7-loss-gap.webp"
     class="img-fluid"
     zoomable=true
-    num=1
+    num=2
     alt="Two panels of validation loss minus the original run's, against training step. The left panel covers all 9,375 steps. A green line for the custom kernels and a grey line for a second run of the original trainer both start near +0.02, then settle into wiggles within about 0.005 of zero. The right panel zooms into steps 4,700 to 9,375, where the two lines cross each other repeatedly and both end at about -0.0006."
     caption="Validation loss of the custom-kernel run (green, job 1125) and of a second run of the original trainer (grey, job 215), each minus the original run (job 197), at all 100 evaluations. All three runs used model seed 42 and data seed 42, and each loss is as its own trainer measured it. The green line wanders from zero about as much as the grey one does. All values are measured."
 %}
@@ -203,11 +212,19 @@ $$1/(\lVert \nabla \rVert + 10^{-6})$$. The two global norms were 17.570116
 and 17.570114. Between 16 and 32, float32 values are
 $$2^{4} \times 2^{-23} = 2^{-19} \approx 1.9 \times 10^{-6}$$ apart, so
 these are neighbouring float32 values. That moved the clipping multiplier from
-0.0569148138 to 0.0569148213, which changed all 91 clipped gradients, and 58
-parameter tensors came out different after the AdamW step. Forcing both
-replays to use the same multiplier left only the embedding different, so 57
-of the 58 changed tensors traced back to the clipping multiplier. A diff of
-the weights would have blamed 58 tensors for one changed gradient.
+0.0569148138 to 0.0569148213, which changed every clipped gradient, and 58
+weight tensors came out different after the AdamW step (Figure 3). Forcing both replays to use the same multiplier left only the embedding
+different. A diff of the weights would have blamed 58 tensors for one changed
+gradient.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p7-clip-cascade.webp"
+    class="img-fluid"
+    zoomable=true
+    num=3
+    alt="Bar chart of parameter tensors that differ between two replays of the same first update, out of 91. Gradients before clipping: 1. Gradients after clipping: 91. Weights after AdamW: 58. Past a dashed divider, weights after AdamW when both replays use the same clipping multiplier: 1."
+    caption="How one changed gradient spread through the first update with a nonzero learning rate, in a replay of two optimized runs (job 986). Only the embedding gradient differed before clipping. Its effect on the global norm changed the clipping multiplier, so all 91 clipped gradients differed and 58 weight tensors came out different after AdamW. With both replays forced to use the same multiplier (right of the dashed line), only the embedding differed. All counts are measured."
+%}
 
 ## Wrapping up
 
