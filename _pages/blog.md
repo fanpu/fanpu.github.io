@@ -129,7 +129,7 @@ pagination:
         {% if cover != blank %}
           {% assign image_url = cover | prepend: '/assets/img/posts/' | relative_url %}
           <div class="col-sm-6">
-            <a href="{{ post.url | prepend: site.url }}">
+            <a href="{{ post.url | relative_url }}">
               {% include figure.liquid path=image_url width="100%"
               height="240px" class="preview z-depth-1 rounded" %}
             </a>
