@@ -1,4 +1,4 @@
-# Training a small transformer faster on the DGX Spark: outlines
+# Kernel Optimizations for Transformer Training on the DGX Spark: outlines
 
 A short, beginner-friendly series about which kernel optimizations made
 training faster and why. Each post covers one idea, has one main figure
@@ -18,7 +18,7 @@ to 47m 00s** end to end (jobs 197 and 1125).
 **Ship order.** Posts 1 and 2 first. Post 1's roofline gets reused in 3, 4
 and 5, and Post 6 is mostly one plot plus captions.
 
-## 1. Where the time goes in a training step
+## 1. Profiling and the Roofline Model
 
 **Goal:** the reader leaves with one mental model, that each kernel is
 limited by either arithmetic or memory, and on this machine memory runs out
@@ -44,7 +44,7 @@ first.
   `a + b` far down the slope, a stacked bar of one step by kernel type, and
   the full-run before/after as the headline number.
 
-## 2. Kernel fusion, or how to stop paying for memory twice
+## 2. Kernel Fusion
 
 **Goal:** fusing two operations means the intermediate never leaves the
 chip.
@@ -67,7 +67,7 @@ chip.
   fused side by side, with a running byte counter.
 - **Other figure:** a before/after kernel trace.
 
-## 3. Doing the cheap work before the matmul writes its output
+## 3. Epilogue Fusion
 
 **Goal:** a matmul computes its output tile by tile, and any elementwise op
 can run on a tile before it's written out.
@@ -87,7 +87,7 @@ can run on a tile before it's written out.
 - **Other figure:** a bar chart of bytes written per MLP, unfused vs fused
   *(calc)*.
 
-## 4. Recomputing is cheaper than remembering
+## 4. Activation Recomputation
 
 **Goal:** saving activations for backward costs memory traffic, and
 recomputing them costs FLOPs, which Post 1 showed are the cheaper side.
@@ -107,7 +107,7 @@ recomputing them costs FLOPs, which Post 1 showed are the cheaper side.
 - **Figures:** activation memory over one forward and backward pass, stored
   vs recomputed, and paired bars for the forward and backward kernel times.
 
-## 5. Softmax without the full matrix
+## 5. Online Softmax for Cross-Entropy and Attention
 
 **Goal:** the online softmax trick, which lets the loss and attention run
 without ever materializing their big matrices.
@@ -133,7 +133,7 @@ without ever materializing their big matrices.
 - **Possible split:** this is the densest post. It could become 5a (loss)
   and 5b (attention).
 
-## 6. The long tail of small wins
+## 6. Persistent Kernels, TMA and Overlap
 
 **Goal:** after the big ideas, speed comes from many changes under 1% each,
 and measuring something that small is its own skill.
@@ -155,7 +155,7 @@ and measuring something that small is its own skill.
   be the series cover), and paired A/B and B/A timings next to the
   run-to-run spread.
 
-## 7. Checking that a fast kernel is still correct
+## 7. Verifying Numerical Correctness
 
 **Goal:** fast is worthless if it's wrong, and "wrong" has to be measured
 against noise.
