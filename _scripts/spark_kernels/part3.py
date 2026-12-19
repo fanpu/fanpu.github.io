@@ -184,4 +184,83 @@ ms.titles(ax, "Fusing the gate cuts traffic on the 224 MiB tensors",
 save(fig, "p3-bytes")
 plt.close(fig)
 
+
+# ---- Figure 3: where the merged QKV saving shows up in the profile (measured) ----------------
+def qkv_waterfall():
+    """GPU time per step, all on (job 162 dump) minus merged-qkv switched back (job 163 dump),
+    from results/adopt_merged_qkv.md, "Where the time goes"."""
+    parts = [  # (label, change in ms, colour)
+        ("Backward matmuls", 101.531 - 109.438, MATMUL),
+        ("Normalization backward", 57.278 - 63.009, MEMORY),
+        ("Value gradient copy", 19.150 - 14.299, MEMORY),
+        ("Forward matmuls", 38.293 - 39.341, MATMUL),
+    ]
+    total = 396.586 - 406.234
+    parts.append(("Other kernels", total - sum(p[1] for p in parts), INK3))
+
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.5))
+    n = len(parts) + 1
+    y = np.arange(n)[::-1]
+    h = 0.62
+    run = 0.0
+    for yi, (_, d, c) in zip(y, parts):
+        ax.barh(yi, d, left=run, height=h, color=c)
+        end = run + d
+        ax.plot([end, end], [yi - h / 2, yi - 1 + h / 2], color=INK3, lw=0.7)
+        ax.annotate(f"{d:+.2f}".replace("-", "−"), (min(run, end), yi), xytext=(-4, 0),
+                    textcoords="offset points", ha="right", va="center", fontsize=8, color=INK2)
+        run = end
+    ax.barh(y[-1], total, height=h, color=INK)
+    ax.annotate(f"{total:.2f}".replace("-", "−"), (total, y[-1]), xytext=(-4, 0),
+                textcoords="offset points", ha="right", va="center", fontsize=8, color=INK2)
+    ax.axvline(0, color=INK, lw=0.8)
+    ax.set_yticks(y, [p[0] for p in parts] + ["All GPU kernels"])
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlim(-16.5, 1.5)
+    ax.set_xticks([-16, -12, -8, -4, 0])
+    ax.set_xlabel("Change in GPU time per step (ms)")
+    ms.titles(ax, "Most of the saving came in the backward pass")
+    save(fig, "p3-qkv-profile")
+    plt.close(fig)
+
+
+# ---- Figure 4: step time saved by the three fusions in this post (measured) -----------------
+def three_fusions():
+    """Paired step-time savings in ms. Gate: job 155 (adopt_gated_mlp.md), one pair.
+    Merged QKV: job 163 (adopt_merged_qkv.md), two pairs. Residual and RMSNorm in the down
+    projection: jobs 387 and 388 (hill/README.md), one pair per seed."""
+    rows = [  # (label, per-pair savings in ms)
+        ("SiLU gate in\nthe MLP", [458.45 - 417.38]),
+        ("Merged query,\nkey and value", [410.03 - 399.97, 410.75 - 400.22]),
+        ("Residual add\nand RMSNorm", [307.53 - 303.84, 307.11 - 305.05]),
+    ]
+    bytes_ms = 7168 * 2**20 / 228e9 * 1e3   # Part 3's calculated estimate for the gate, 33 ms
+
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.5))
+    y = np.arange(len(rows))[::-1]
+    h = 0.55
+    for yi, (_, v) in zip(y, rows):
+        m = float(np.mean(v))
+        ax.barh(yi, m, height=h, color=MATMUL)
+        ms.dots(ax, v, [yi] * len(v), INK)
+        ax.annotate(f"{m:.1f} ms", (max(m, max(v)), yi), xytext=(6, 0), textcoords="offset points",
+                    va="center", fontsize=8.5, color=INK2)
+    ax.plot([bytes_ms] * 2, [y[0] - h / 2 - 0.08, y[0] + h / 2 + 0.08], color=INK, lw=1.3,
+            ls=(0, (2.5, 1.5)))
+    ax.annotate(f"Calculated from bytes, {bytes_ms:.0f} ms", (bytes_ms, y[0] - h / 2 - 0.08),
+                xytext=(0, -3), textcoords="offset points", ha="center", va="top", fontsize=7.5,
+                color=INK2)
+    ax.set_yticks(y, [r[0] for r in rows])
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlim(0, 56)
+    ax.set_ylim(-0.6, 2.6)
+    ax.set_xlabel("Step time saved (ms)")
+    ms.titles(ax, "The gate fusion saved the most by far")
+    save(fig, "p3-three-fusions")
+    plt.close(fig)
+
+
+qkv_waterfall()
+three_fusions()
+
 print("ok", (OUT / "p3-epilogue.gif").stat().st_size)

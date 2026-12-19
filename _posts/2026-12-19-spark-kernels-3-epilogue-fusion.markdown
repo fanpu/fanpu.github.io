@@ -181,11 +181,20 @@ $$
 With the merged weight this is a single matrix multiply with $$K = 1{,}536$$,
 so the three products are added inside the K loop. The step got 10.3 ms
 faster, averaged over two pairs of runs (job 163), and the projected run time
-dropped 2.7%. The largest changes in the profile were 7.9 ms less in the
-backward matrix multiplies and 5.7 ms less in the normalization backward that
+dropped 2.7%. Figure 3 shows where the profile changed. Most of the saving was
+in the backward matrix multiplies and in the normalization backward that
 receives $$\mathrm{d}x$$, which now reads a single gradient. Against that, the
 merged path needs the query, key and value gradients in one buffer, and copying
-the value gradient into it cost 4.9 ms (jobs 162 and 163).
+the value gradient into it cost 4.9 ms.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p3-qkv-profile.webp"
+    class="img-fluid"
+    zoomable=true
+    num=3
+    alt="Horizontal waterfall chart of the change in GPU time per step from merging the query, key and value projections. Backward matmuls minus 7.91 ms, normalization backward minus 5.73 ms, value gradient copy plus 4.85 ms, forward matmuls minus 1.05 ms, other kernels plus 0.19 ms, ending at a total of minus 9.65 ms for all GPU kernels."
+    caption="Measured change in GPU kernel time per step from merging the query, key and value projections, from two profiles of 3 steps each (job 162 with the merge, job 163 without it). Each bar starts where the one above it ends. Blue bars are matrix multiplies and vermilion bars are memory-bound kernels. The normalization backward bar covers all compiler-generated backward kernels, most of which is the normalization backward. The value gradient copy is the extra time of the merged rotary backward kernel. Other kernels is the remainder, calculated as the total minus the four bars above it. The 9.65 ms total is kernel time in these profiles, which is why it differs from the 10.3 ms of step time saved in the paired runs."
+%}
 
 Much later, when a step took about 307 ms, I folded the residual add and the
 next layer's RMSNorm into the epilogue of the down projection. RMSNorm divides
@@ -198,7 +207,17 @@ needs. It runs at the seven boundaries between layers. Averaged over two seeds, 
 this boundary are 512 wide, under a third of the MLP's 1,792, so there are
 fewer bytes to save.
 
-All three changes follow one rule. Whenever a matrix multiply's output goes
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p3-three-fusions.webp"
+    class="img-fluid"
+    zoomable=true
+    num=4
+    alt="Horizontal bar chart of step time saved. SiLU gate in the MLP 41.1 ms, with a dashed line at 33 ms labelled calculated from bytes. Merged query, key and value 10.3 ms. Residual add and RMSNorm 2.9 ms. Dots on the bar ends mark individual paired runs."
+    caption="Measured step time saved by each fusion in this post, from timing the trainer with and without it in the same job. Bars are means and dots are the individual pairs, one pair for the gate (job 155), two for the merged projection (job 163) and one per seed for the residual add and RMSNorm (jobs 387 and 388). They were measured at different points in the project, when a step took about 458, 410 and 307 ms. The dashed line is the calculated 33 ms from counting the gate's bytes."
+%}
+
+Figure 4 puts the three changes side by side. The gate fusion saved about four
+times as much step time as the next one. All three changes follow one rule. Whenever a matrix multiply's output goes
 straight into elementwise work, or into a reduction over rows the tile already
 holds, that work can happen in registers and the intermediate never touches
 memory. In training, the gated MLP still had to store $$g$$ and $$u$$ for the
