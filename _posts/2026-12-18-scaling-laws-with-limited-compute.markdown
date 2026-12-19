@@ -56,7 +56,7 @@ the fit.
     zoomable=true
     num=1
     alt="Final validation loss against training FLOPs on a log scale, from d4 to d9, for the baseline, constant LR, dropout 0.2 and LR 0.03 recipes, with two fitted curves per recipe: one fit to d4 to d7 and one fit to all six depths. The fit to all six gives α = 0.238 for the baseline, 0.158 for constant LR, 0.057 for dropout 0.2 and 0.345 for LR 0.03."
-    caption="Final validation loss from d4 to d9 against training FLOPs (6ND). Wide pale lines are fit to d4 to d7 (filled points), with d8 and d9 (hollow points) held out. Dashed lines are fit to all six depths, and the α and ε beside each recipe are from that fit. Each recipe changes only what its name says from the baseline (peak LR 0.003, linear decay, no dropout), except that constant LR also has no warmup."
+    caption="Final validation loss from d4 to d9 against training FLOPs (6ND). Shaded lines are fit to all six depths, and the α and ε beside each recipe are from that fit. Dashed lines are fit to d4 to d7 only (filled points) and extrapolated to d8 and d9 (hollow points). Each recipe changes only what its name says from the baseline (peak LR 0.003, linear decay, no dropout), except that constant LR also has no warmup."
 %}
 
 Each recipe is fit on d4 to d7 in two ways, with $\epsilon$ free and with
