@@ -59,16 +59,15 @@ the fit.
     caption="Final validation loss from d4 to d9 against training FLOPs (6ND). Shaded lines are fit to all six depths, and the α and ε beside each recipe are from that fit. Dashed lines are fit to d4 to d7 only (filled points) and extrapolated to d8 and d9 (hollow points). Each recipe changes only what its name says from the baseline (peak LR 0.003, linear decay, no dropout), except that constant LR also has no warmup."
 %}
 
-Each recipe is fit on d4 to d7 in two ways, with $\epsilon$ free and with
-$\epsilon = 0$. d20 is at 15.6 times the compute of d8.
+d20 is at 15.6 times the compute of d8.
 
 {% include figure.liquid
-    path="/assets/img/posts/scaling_laws/p2a_fit_forms.webp"
+    path="/assets/img/posts/scaling_laws/p2a_d20.webp"
     class="z-depth-1"
     zoomable=true
     num=2
-    alt="Four panels, one per recipe, of final validation loss against training FLOPs on a log scale from d4 to d20. Each panel shows the measured d4 to d9 losses and two power-law fits to d4 to d7, one with ε free and one with ε = 0, extended to d20."
-    caption="Fits of L = aC^−α + ε to d4 to d7 (filled points), with ε free (wide pale lines) and with ε = 0 (dotted lines), extended to d20. Hollow points are the held-out d8 and d9 runs. The labels beside each line end give that fit's ε, α and predicted loss at d20. For dropout 0.2 the best ε is 0, so the two fits coincide."
+    alt="Four panels, one per recipe, of final validation loss against training FLOPs on a log scale from d4 to d20. Each panel shows the measured d4 to d9 losses and two power-law fits extended to d20, one to all six depths and one to d4 to d7. The fit to all six predicts a d20 loss of 2.655 for the baseline, 2.929 for constant LR, 2.616 for dropout 0.2 and 2.835 for LR 0.03."
+    caption="The two fits of Figure 1 extended to d20. Shaded lines are fit to all six depths. Dashed lines are fit to d4 to d7 only (filled points). The numbers at the line ends are the losses each fit predicts at d20."
 %}
 
 ## Changing the slope
