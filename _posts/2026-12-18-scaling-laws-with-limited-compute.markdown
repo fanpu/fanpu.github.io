@@ -92,8 +92,8 @@ $\epsilon = 0$. d20 is at 15.6 times the compute of d8.
     class="z-depth-1 w-75"
     zoomable=true
     num=1
-    alt="Final validation loss against model size from d4 to d9 for the baseline, constant LR, dropout 0.2 and LR 0.03 recipes, with a fitted curve per recipe."
-    caption="Final validation loss from d4 to d9. Lines are fit to d4 to d7 (filled points), and d8 and d9 (hollow points) are held out."
+    alt="Final validation loss against training FLOPs on a log scale, from d4 to d9, for the baseline, constant LR, dropout 0.2 and LR 0.03 recipes, with two fitted curves per recipe: one fit to d4 to d7 and one fit to all six depths."
+    caption="Final validation loss from d4 to d9 against training FLOPs (6ND). Wide pale lines are fit to d4 to d7 (filled points), with d8 and d9 (hollow points) held out. Dashed lines are fit to all six depths."
 %}
 
 ## Changing the slope
