@@ -349,7 +349,27 @@ have decay (i.e between cosine and linear), but not between those that don't
 have decay. This aligns with earlier observations of final loss of schedulers with any
 form of decay being similar.
 
-### How does Adam $\beta_1$ affect the loss curve?
+### Adam's momentum
+
+Adam's $\beta_1$ controls the momentum of Adam's gradients:
+$$m_t = \beta_1 m_{t-1} + (1-\beta_1) g_t$$
+
+This helps with smoothing out gradient noise that comes from sampling batches. 
+A higher $\beta_1$ smooth over more batches, which is helpful
+when there is a lot of gradient noise, but also suffers from containing staler gradients. 
+
+This gives us the following intuition:
+1. When gradient noise is large, higher $\beta_1$ helps
+2. When the loss surface changes quickly (i.e has high curvature or learning rate is high) across updates, gradients would go stale faster, and lower $\beta_1$ helps
+
+Our DCLM dataset is a quality-filtered subset of Common Crawl, so we might
+expect there to only be moderate noise. The default AdamW $\beta_1$ is 0.9. At
+$\beta_1=0$ (i.e no momentum), we expect it to perform poorly since we know
+there is noise and momentum is used in all popular optimizers. $\beta_1=0.99$ is
+also likely a poor choice, since the memory of each gradient is increased 10x
+from 0.9 to 0.99.
+
+Let's see the results for $\beta_1=0,0.5,0.8,0.9,0.95,0.99$:
 
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/p5a_beta1_curves.webp"
@@ -360,6 +380,9 @@ form of decay being similar.
     caption="Validation loss (top) and training loss (bottom) during training, one line per Adam $\beta_1$, shaded light (0) to dark (0.99). Left: the whole run, with steps on a log scale. Right: from step 2,000, zoomed in on the five values other than 0.99, which is above this range. The insets zoom in on the last steps of 0.8, 0.9 and 0.95, which nearly overlap. Training loss is averaged over the 94 steps between two validation evals. All runs use the default settings apart from $\beta_1$, with one seed each, and 0.9 is the default."
 %}
 
+I was surprised that the $\beta_1=0.99$ run crashed out, whereas $\beta_1=0$ trained. 
+We can better understand the influence of $\beta_1$ by its EMA memory:
+
 {% include figure.liquid
     path="/assets/img/posts/hp_tuning/ema_timescales.webp"
     class="z-depth-1 w-75"
@@ -368,6 +391,9 @@ form of decay being similar.
     alt="Weight of a past gradient in Adam's momentum, relative to the newest gradient, against its age from 0 to 30 steps, one line each for beta1 0, 0.5, 0.8, 0.9, 0.95 and 0.99, labeled with memories of 1, 2, 5, 10, 20 and 100 steps. The lines for 0 to 0.8 fall close to zero within about 20 steps, while 0.99 is still at 74% after 30 steps."
     caption="How much a past gradient counts in the momentum relative to the newest one, $\beta_1^k$ for a gradient from $k$ steps ago, one line per $\beta_1$, shaded light (0) to dark (0.99). Under each $\beta_1$ is its memory, $1/(1-\beta_1)$ steps, roughly how many recent batches the momentum averages over. Calculated from the momentum formula, not measured in a run."
 %}
+
+From this perspective, 5-20 steps of memory (corresponding to $\beta_1=0.8-0.95$) all land pretty close together,
+whereas too few steps (1-2) or too many (100) trains poorly.
 
 ### Does smaller Adam $\beta_2$ require less warmup?
 
