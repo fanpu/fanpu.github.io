@@ -78,6 +78,9 @@ keeping it a power law, along both the model axis and the data axis.
 **Batch size 256.** The baseline with batch size 256 in place of 64, from d4 to
 d8. With the same tokens, this takes a quarter of the optimizer steps.
 
+**Weight decay 0.** The baseline with no weight decay in place of 0.1, from d4
+to d9. These runs trained on the DGX Spark, while the baselines trained on Modal.
+
 **More training tokens at d6.** d6 trained on a quarter, half, one and two times
 the default tokens, with linear decay and with a constant LR.
 
@@ -101,8 +104,8 @@ These runs look for changes that move the loss far from a power law.
     class="z-depth-1 w-75"
     zoomable=true
     num=4
-    alt="Final validation loss minus the baseline's against model size, for LR 0.1, LR 0.03 and batch size 256."
-    caption="Gap in final validation loss to the baseline at each model size, for LR 0.1, LR 0.03 and batch size 256."
+    alt="Final validation loss minus the baseline's against model size, for LR 0.1, LR 0.03, batch size 256 and weight decay 0."
+    caption="Gap in final validation loss to the baseline at each model size, for LR 0.1, LR 0.03, batch size 256 and weight decay 0. The weight decay 0 runs trained on the Spark and the baselines on Modal, so that line includes the difference between the machines, which was 0.006 at d8."
 %}
 
 **LR 0.03 with no warmup and no gradient clipping.** The LR 0.03 recipe with
