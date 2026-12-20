@@ -95,8 +95,8 @@ to d9. These runs trained on the DGX Spark, while the baselines trained on Modal
     class="z-depth-1 w-75"
     zoomable=true
     num=4
-    alt="Loss at weight decay 0 minus the baseline's against training FLOPs on a log scale, from d4 to d9. The training loss difference is 0.012, 0.018, 0.029, 0.033, 0.028 and 0.025, and the validation loss difference is 0.014, 0.019, 0.031, 0.035, 0.031 and 0.026."
-    caption="Loss without weight decay minus the loss of the baseline (weight decay 0.1) at each model size, from d4 to d9. Above zero is worse without weight decay. Training loss is the mean over the last 500 steps, and validation loss is the final value. One seed per point. The weight decay 0 runs trained on the DGX Spark and the baselines on Modal."
+    alt="How much higher the loss ends at weight decay 0 than at the baseline's 0.1, for training loss and validation loss, against training FLOPs on a log scale, from d4 to d9. The training loss difference is 0.012, 0.018, 0.029, 0.033, 0.028 and 0.025, and the validation loss difference is 0.014, 0.019, 0.031, 0.035, 0.031 and 0.026."
+    caption="How much higher the loss ends without weight decay than with the baseline's weight decay of 0.1, from d4 to d9. Each line compares like with like: training loss minus the baseline's training loss, and validation loss minus the baseline's validation loss. Above zero is worse without weight decay. Training loss is the mean over the last 500 steps, and validation loss is the final value. One seed per point. The weight decay 0 runs trained on the DGX Spark and the baselines on Modal."
 %}
 
 {% include figure.liquid
