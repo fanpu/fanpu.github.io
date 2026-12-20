@@ -31,15 +31,15 @@ non-embedding parameter count and $D$ the number of training tokens, and
 $N \approx 14.5 \times \text{depth} \times \text{width}^2$. With $D$ fixed,
 compute relative to d8 is $(\text{depth}/8)^3$.
 
-{% datatable num=1 caption="The model ladder. $N$ is the non-embedding parameter count, and the next column adds the token embedding and the output layer." %}
-| Model | Width | $N$ (mil) | $N$ with embeddings (mil) | Compute relative to d8 |
-| ----- | ----- | --------- | ------------------------- | ---------------------- |
-| d4    | 256   | 3.80      | 5.90                      | 0.125                  |
-| d5    | 320   | 7.42      | 10.05                     | 0.244                  |
-| d6    | 384   | 12.83     | 15.98                     | 0.422                  |
-| d7    | 448   | 20.37     | 24.05                     | 0.670                  |
-| d8    | 512   | 30.41     | 34.61                     | 1.000                  |
-| d9    | 576   | 43.30     | 48.03                     | 1.424                  |
+{% datatable num=1 caption="The model ladder. $N$ is the non-embedding parameter count, and the next column adds the token embedding and the output layer. Tokens/param is the 614.4M training tokens divided by $N$." %}
+| Model | Width | $N$ (mil) | $N$ with embeddings (mil) | Compute relative to d8 | Tokens/param |
+| ----- | ----- | --------- | ------------------------- | ---------------------- | ------------ |
+| d4    | 256   | 3.80      | 5.90                      | 0.125                  | 162          |
+| d5    | 320   | 7.42      | 10.05                     | 0.244                  | 83           |
+| d6    | 384   | 12.83     | 15.98                     | 0.422                  | 48           |
+| d7    | 448   | 20.37     | 24.05                     | 0.670                  | 30           |
+| d8    | 512   | 30.41     | 34.61                     | 1.000                  | 20           |
+| d9    | 576   | 43.30     | 48.03                     | 1.424                  | 14           |
 {% enddatatable %}
 
 All losses below are the validation loss at the end of training, from one seed each.
