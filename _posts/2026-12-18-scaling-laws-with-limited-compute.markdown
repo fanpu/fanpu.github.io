@@ -136,12 +136,12 @@ These runs look for changes that move the loss far from a power law.
 **LR 0.1.** The baseline with a peak LR of 0.1, from d4 to d9.
 
 {% include figure.liquid
-    path="/assets/img/posts/scaling_laws/p2_gap_to_baseline.webp"
+    path="/assets/img/posts/scaling_laws/p2_high_lr.webp"
     class="z-depth-1 w-75"
     zoomable=true
     num=8
-    alt="Final validation loss minus the baseline's against model size, for LR 0.1, LR 0.03, batch size 256 and weight decay 0."
-    caption="Gap in final validation loss to the baseline at each model size, for LR 0.1, LR 0.03, batch size 256 and weight decay 0. The weight decay 0 runs trained on the Spark and the baselines on Modal, so that line includes the difference between the machines, which was 0.006 at d8."
+    alt="Final validation loss against training FLOPs on a log scale, with one line per peak learning rate and one point per model size from d4 to d9. The loss is 3.290, 3.155, 3.056, 2.985, 2.925 and 2.883 at LR 0.003 (the baseline), 3.320, 3.202, 3.106, 3.063, 3.017 and 2.978 at LR 0.03, and 3.383, 3.306, 3.227, 3.191, 3.152 and 3.155 at LR 0.1."
+    caption="Final validation loss against training FLOPs from d4 to d9, at the baseline's LR of 0.003 and at LR 0.03 and 0.1. One seed per point."
 %}
 
 **LR 0.03 with no warmup and no gradient clipping.** The LR 0.03 recipe with
