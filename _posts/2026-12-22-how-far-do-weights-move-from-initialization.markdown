@@ -120,3 +120,21 @@ model with an initialization from another seed, and the two initializations with
     alt="Weight size and gradient size during training for five weight decays under linear learning rate decay. At weight decay 0.1 and 0.3 the weights grow, peak and then shrink. At 0.9 they shrink throughout most of training. At 0.0111 they grow until late in training. Gradients are larger for higher weight decay and rise as the weights shrink."
     caption="The same two quantities for d8 runs whose LR decays linearly from 0.003 to 0, at five weight decays. Values are logged every 100 steps and are not smoothed. One seed."
 %}
+
+{% include figure.liquid
+    path="/assets/img/posts/weight_movement/p7_groups_weight.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=6
+    alt="Weight size during training for five layer types, at four weight decays, and a summary panel. Query and key, value and output projection, MLP and output layer weights end at a lower value for higher weight decay. Embedding weights keep growing, to about 0.27 at weight decays 0.0333, 0.1 and 0.3 and to about 0.3 at 0.9. In the summary panel the first four types lie slightly below the predicted line."
+    caption="Weight RMS by layer type, for the runs in Figure 4. The first five panels are at LR 0.003. The embedding has no weight decay in this code, so the labels in its panel give the weight decay of the other layers. Bottom right: final weight RMS of all six runs for the four types that have weight decay, with the same predicted line as in Figure 4. One seed."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/weight_movement/p7_groups_gradient.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=7
+    alt="Gradient size during training for five layer types, at four weight decays, and a summary panel. In every type gradients end larger at higher weight decay. In the summary panel gradients are larger where weights are smaller, and at a given weight size they are largest in the output layer, then the value and output projections."
+    caption="Gradient RMS before clipping by layer type, for the same runs. The vertical ranges differ between panels. Bottom right: final gradient RMS against final weight RMS for all six runs. One seed."
+%}
