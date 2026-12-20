@@ -1,6 +1,6 @@
 # Unused cover photos
 
-123 photos in `assets/img/posts/` that nothing on the site references yet.
+122 photos in `assets/img/posts/` that nothing on the site references yet.
 Regenerate with `python3 _scripts/unused_cover_photos.py`.
 
 ## Added 2026-12-20
@@ -10,7 +10,6 @@ Regenerate with `python3 _scripts/unused_cover_photos.py`.
 - kawarau_gorge.webp
 - lake_tekapo_snow_mist.webp
 - lake_tekapo_snow_sun.webp
-- lake_wakatipu_sunset_pink.webp
 - mueller_lake.webp
 - mueller_lake_steps.webp
 - sealy_tarns_trail.webp
