@@ -108,15 +108,6 @@ to d9. These runs trained on the DGX Spark, while the baselines trained on Modal
     caption="Weight decay 0 (pink) and the baseline with weight decay 0.1 (blue), from d4 to d9. Left: validation loss during training from 200M tokens on, shaded light (d4) to dark (d9). Right: final validation loss against training FLOPs, with the gap to the baseline beside each point. One seed per run. The weight decay 0 runs trained on the Spark and the baselines on Modal, so the gaps include the difference between the machines, which was 0.006 at d8."
 %}
 
-{% include figure.liquid
-    path="/assets/img/posts/scaling_laws/p2_token_ladders.webp"
-    class="z-depth-1 w-75"
-    zoomable=true
-    num=6
-    alt="Final validation loss against training FLOPs on a log scale, with one line per token budget and one point per model size from d4 to d9. From d4 to d9 the loss falls from 3.483 to 3.190 at 154M tokens, from 3.290 to 2.883 at 614M tokens and from 3.221 to 2.785 at 1.23B tokens."
-    caption="Final validation loss against training FLOPs for the d4 to d9 model ladder at 154M, 614M (the baseline) and 1.23B training tokens, with everything else as in the baseline. One seed per point. The 614M runs trained on Modal and the others on the DGX Spark, a difference that was 0.006 at d8."
-%}
-
 **More training tokens at d6.** d6 trained on a quarter, half, one and two times
 the default tokens, with linear decay and with a constant LR.
 
@@ -124,9 +115,18 @@ the default tokens, with linear decay and with a constant LR.
     path="/assets/img/posts/scaling_laws/p2_data_d6.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=7
+    num=6
     alt="Final validation loss of d6 against training tokens from 154M to 1.23B, for linear decay and constant LR."
     caption="Final validation loss of d6 against training tokens, with linear decay and with a constant LR."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_token_ladders.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=7
+    alt="Final validation loss against training FLOPs on a log scale, with one line per token budget and one point per model size from d4 to d9. From d4 to d9 the loss falls from 3.483 to 3.190 at 154M tokens, from 3.290 to 2.883 at 614M tokens and from 3.221 to 2.785 at 1.23B tokens."
+    caption="Final validation loss against training FLOPs for the d4 to d9 model ladder at 154M, 614M (the baseline) and 1.23B training tokens, with everything else as in the baseline. One seed per point. The 614M runs trained on Modal and the others on the DGX Spark, a difference that was 0.006 at d8."
 %}
 
 ## Breaking the scaling law
