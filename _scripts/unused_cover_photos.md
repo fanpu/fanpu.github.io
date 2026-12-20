@@ -5,18 +5,18 @@ Regenerate with `python3 _scripts/unused_cover_photos.py`.
 
 ## Added 2026-12-20
 
-- aoraki_glacial_lake.webp
-- aoraki_glacial_lake_steps.webp
-- aoraki_snowy_trail.webp
-- aoraki_valley_overlook.webp
-- nz_autumn_grassland.webp
-- nz_lake_fish_farm.webp
-- nz_lake_sunset_orange.webp
-- nz_lake_sunset_pink.webp
-- nz_sheep_pasture.webp
-- nz_snowy_lakeshore_mist.webp
-- nz_snowy_lakeshore_sun.webp
-- nz_turquoise_river_gorge.webp
+- central_otago_grassland.webp
+- glenorchy_sheep_pasture.webp
+- hooker_valley_overlook.webp
+- kawarau_gorge.webp
+- lake_tekapo_snow_mist.webp
+- lake_tekapo_snow_sun.webp
+- lake_wakatipu_sunset_orange.webp
+- lake_wakatipu_sunset_pink.webp
+- mueller_lake.webp
+- mueller_lake_steps.webp
+- sealy_tarns_trail.webp
+- twizel_high_country_salmon_farm.webp
 
 ## Added 2026-12-15
 
