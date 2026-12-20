@@ -2,6 +2,7 @@
 title: "Training Nondeterminism"
 published: false
 layout: distill
+code_theme: slate
 tags: [machine-learning]
 cover: mt_aspiring_4_lakeside_trail.webp
 cover_preview: mt_aspiring_4_lakeside_trail_preview.webp
@@ -50,12 +51,12 @@ Deterministic mode is the following six settings. The comments give the defaults
 our other runs use:
 
 ```python
-torch.use_deterministic_algorithms(True)              # default: False
-os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"     # default: not set
-torch.backends.cudnn.benchmark = False                # default: False
-torch.backends.cudnn.deterministic = True             # default: False
-torch.backends.cuda.matmul.allow_tf32 = False         # default: False
-torch.backends.cudnn.allow_tf32 = False               # default: True
+torch.use_deterministic_algorithms(True)           # default: False
+os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"  # default: not set
+torch.backends.cudnn.benchmark = False             # default: False
+torch.backends.cudnn.deterministic = True          # default: False
+torch.backends.cuda.matmul.allow_tf32 = False      # default: False
+torch.backends.cudnn.allow_tf32 = False            # default: True
 ```
 
 - [**`use_deterministic_algorithms`**](https://docs.pytorch.org/docs/stable/generated/torch.use_deterministic_algorithms.html)
