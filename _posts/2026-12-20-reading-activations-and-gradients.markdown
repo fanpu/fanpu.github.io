@@ -125,3 +125,21 @@ $\beta_1=0.9$. Do the gradients or activations show a problem before the loss do
 
 So far we have only observed these quantities. If we understand what sets them, we should also be able to
 make them larger or smaller on purpose, either throughout training or only at the start or end.
+
+{% include figure.liquid
+    path="/assets/img/posts/activations_gradients/p6c_wd.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=8
+    alt="Gradient, activation and parameter RMS against training tokens at five weight decays from 0.0111 to 0.9. Higher weight decay gives lower activation and parameter RMS, and higher gradient RMS after the first samples."
+    caption="Gradients, activations and parameters during training at five weight decays. Parameter RMS is over all the weights in the model. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. All three are logged every 100 steps and drawn unsmoothed, with a marker at every sample. All vertical axes are logarithmic. The gradient at step 0, 0.0027 at every weight decay, is left out. One seed per setting."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/activations_gradients/p6c_warmup.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=9
+    alt="Gradient RMS and activation RMS against training tokens at five warmup lengths from 0.111% to 9% of training. The lines are far apart at the start and come together later."
+    caption="Gradients and activations during training at five warmup lengths, given as a share of training. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, 0.0027 at every warmup length, is left out. One seed per setting."
+%}
