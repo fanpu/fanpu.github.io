@@ -21,6 +21,12 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Weight decay sets how fast your weights turn"
+  url: /artifacts/rotational-equilibrium-weight-decay/
+  thumb: /assets/img/artifacts/rotational-equilibrium-weight-decay.webp
+  date: 2026-12-20
+  blurb: "In a network with normalization layers, shrinking a neuron's weights does not change what it computes, which makes it unclear what weight decay is for. This walks through a 2024 paper by Kosson, Messmer and Jaggi showing that weight decay settles each weight vector at a norm where it turns by a fixed angle per step, and that under AdamW the angle is the same for every neuron. The page derives the AdamW formula line by line, lets you run the random walk in your browser, and shows why Adam with L2 regularization ends up rotating its layers at very different speeds. (ICML 2024)"
+
 - title: "One kernel to run them all. How megakernels keep a GPU busy"
   url: /artifacts/megakernels/
   thumb: /assets/img/artifacts/megakernels.webp
