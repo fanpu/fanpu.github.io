@@ -99,6 +99,6 @@ model with an initialization from another seed, and the two initializations with
     class="z-depth-1 w-75"
     zoomable=true
     num=3
-    alt="Relative movement from initialization against training step, one line per model from d4 to d9. Every line rises steeply at first and flattens after about step 6,000. Larger models are higher throughout, ending between 2.70 for d4 and 4.18 for d9."
-    caption="Estimated distance from the initial weights during training, divided by the norm of the initial weights. The lines are estimates, because these runs saved only their final weights. They use the weight norm logged every 100 steps, $\sqrt{(\lVert W_t \rVert_F / \lVert W_0 \rVert_F)^2 - 1}$, which assumes that the updates are orthogonal to the initial weights. The dots are the exact final values from Figure 1, which the estimates exceed by 1.2% to 1.5%. Same runs as Figure 1. One seed."
+    alt="Weight norm divided by initial norm against training step, one line per model from d4 to d9. Every line starts at 1, rises steeply at first and flattens after about step 6,000. Larger models end higher, from 2.91 for d4 to 4.35 for d9."
+    caption="Norm of the attention and MLP weights during training, divided by its value at initialization, $\lVert W_t \rVert_F / \lVert W_0 \rVert_F$. It is logged every 100 steps and is not smoothed. This is the size of the weights, not their distance from initialization. Same runs as Figure 1. One seed."
 %}
