@@ -112,6 +112,15 @@ therefore shrink with batch size even if the training itself is no different.
 With $\beta_1=0.99$, the loss jumped several times and never recovered from the largest jump. We compare it against the default
 $\beta_1=0.9$. Do the gradients or activations show a problem before the loss does?
 
+{% include figure.liquid
+    path="/assets/img/posts/activations_gradients/p6b_beta1_0.99.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=7
+    alt="Training loss, gradient RMS and activation RMS for beta1 0.9 and 0.99, in two columns. At 0.9 all three are smooth. At 0.99 the loss jumps several times, the gradient RMS spikes above the clipping threshold, and the activation RMS climbs to over ten million."
+    caption="Training loss, gradient RMS and activation RMS at $\beta_1$ 0.9 and 0.99. Training loss is the raw value at every step. Gradient RMS is over all the gradients in the model, before clipping, and activation RMS is of the residual stream after the last layer. Both are logged every 100 steps (6.6 million tokens), with a marker at every sample, so the order of events between two markers cannot be read from this figure. The horizontal line is the gradient RMS at which the gradient norm is 1 and clipping starts. All vertical axes are logarithmic. One seed per setting."
+%}
+
 ## Can We Control Them?
 
 So far we have only observed these quantities. If we understand what sets them, we should also be able to
