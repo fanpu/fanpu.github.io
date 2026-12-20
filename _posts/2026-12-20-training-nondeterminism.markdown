@@ -2,7 +2,6 @@
 title: "Training Nondeterminism"
 published: false
 layout: distill
-code_theme: slate
 tags: [machine-learning]
 cover: mt_aspiring_4_lakeside_trail.webp
 cover_preview: mt_aspiring_4_lakeside_trail_preview.webp
