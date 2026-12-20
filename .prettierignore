@@ -12,6 +12,7 @@ _sass/tabler-icons/*.scss
 _scripts/search.liquid.js
 _summaries/2024-08-05-reconciling-modern-machine-learning-practice-and-the-bias-variance-trade-off.markdown
 _posts/*.markdown
+_archive/
 assets/js/*.js
 assets/css/*.css
 assets/js/distillpub/*.js
