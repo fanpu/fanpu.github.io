@@ -48,6 +48,15 @@ time with nothing changed, to check that the setup is deterministic.
     caption="Loss minus the control's at each validation, for an unedited repeat and for a run with one token edited at step 0. Training loss is averaged over the steps between validations."
 %}
 
+{% include figure.liquid
+    path="/assets/img/posts/one_token/p4a_edit_kinds.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=2
+    alt="PLACEHOLDER figure. Loss minus the control's loss against training step, with training loss on the left and validation loss on the right, for runs that replace, delete or insert one token and for an unedited rerun."
+    caption="PLACEHOLDER: the dashed lines are made up, because those runs have not finished. Loss minus the control's, for runs that replace, delete or insert one token in the first batch, and for an unedited rerun. Training loss is averaged over the steps between validations."
+%}
+
 ## Varying the size and timing of the edit
 
 Next, we vary how many tokens are replaced and when the edit happens. Each edit overwrites
@@ -64,7 +73,25 @@ There is one run for each combination.
     path="/assets/img/posts/one_token/p4b_time_magnitude.webp"
     class="z-depth-1 w-100"
     zoomable=true
-    num=2
+    num=3
     alt="Three log-log panels, one per edit time (0, 4,700 and 8,460 updates), showing the root mean square training loss gap to the control against updates since the edited batch, with one line per number of edited tokens."
     caption="Training loss gap between each edited run and the control, as a root mean square over bins of updates since the edited batch. One panel per edit time, one line per number of edited tokens."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/one_token/p4b_edit_time.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=4
+    alt="PLACEHOLDER figure. The control's training loss against step with five edit times marked, and the training loss gap to the control against updates since the edit for each edit time."
+    caption="PLACEHOLDER: the dashed lines are made up, because those runs have not finished. Left: the control's training loss, with the step of each edit and the share of the total loss drop done by then. Right: training loss gap to the control after each edit, as a root mean square over bins of updates."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/one_token/p4b_edit_size.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=5
+    alt="PLACEHOLDER figure. Training loss gap to the control against updates since the edit, for edits of 1, 8 and 64 tokens and a whole swapped batch."
+    caption="PLACEHOLDER: the dashed lines are made up, because those runs have not finished. Training loss gap to the control when the first batch has one random token replaced in 1, 8 or all 64 sequences, or has every sequence swapped for an unused one."
 %}
