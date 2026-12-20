@@ -42,6 +42,15 @@ compute relative to d8 is $(\text{depth}/8)^3$.
 | d9    | 576   | 43.30     | 48.03                     | 1.424                  | 14           |
 {% enddatatable %}
 
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_loss_vs_compute.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=1
+    alt="Training loss against training FLOPs so far on a log scale, one curve per model size from d4 to d9. Every curve starts flat near 8.8 and then falls, with larger models further right. The curves come close together below a loss of about 3.5 and end at 3.27, 3.14, 3.04, 2.97, 2.91 and 2.87 from d4 to d9."
+    caption="Training loss against the training FLOPs spent so far (6ND, with D the tokens seen so far), from d4 to d9 with the baseline recipe. Each model trains on 614.4M tokens. The loss is averaged over log-spaced groups of steps. One seed per run."
+%}
+
 All losses below are the validation loss at the end of training, from one seed each.
 
 ## Four scaling recipes
@@ -54,7 +63,7 @@ the fit.
     path="/assets/img/posts/scaling_laws/p2a_scaling.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=1
+    num=2
     alt="Final validation loss against training FLOPs on a log scale, from d4 to d9, for the baseline, constant LR, dropout 0.2 and LR 0.03 recipes, with two fitted curves per recipe: one fit to d4 to d7 and one fit to all six depths. The fit to all six gives α = 0.238 for the baseline, 0.158 for constant LR, 0.057 for dropout 0.2 and 0.345 for LR 0.03."
     caption="Final validation loss from d4 to d9 against training FLOPs (6ND). Shaded lines are fit to all six depths, and the α and ε beside each recipe are from that fit. Dashed lines are fit to d4 to d7 only (filled points) and extrapolated to d8 and d9 (hollow points). Each recipe changes only what its name says from the baseline (peak LR 0.003, linear decay, no dropout), except that constant LR also has no warmup."
 %}
@@ -65,9 +74,9 @@ d20 is at 15.6 times the compute of d8.
     path="/assets/img/posts/scaling_laws/p2a_d20.webp"
     class="z-depth-1"
     zoomable=true
-    num=2
+    num=3
     alt="Four panels, one per recipe, of final validation loss against training FLOPs on a log scale from d4 to d20. Each panel shows the measured d4 to d9 losses and two power-law fits extended to d20, one to all six depths and one to d4 to d7. The fit to all six predicts a d20 loss of 2.655 for the baseline, 2.929 for constant LR, 2.616 for dropout 0.2 and 2.835 for LR 0.03."
-    caption="The two fits of Figure 1 extended to d20. Shaded lines are fit to all six depths. Dashed lines are fit to d4 to d7 only (filled points). The numbers at the line ends are the losses each fit predicts at d20."
+    caption="The two fits of Figure 2 extended to d20. Shaded lines are fit to all six depths. Dashed lines are fit to d4 to d7 only (filled points). The numbers at the line ends are the losses each fit predicts at d20."
 %}
 
 ## Changing the slope
@@ -82,7 +91,7 @@ d8. With the same tokens, this takes a quarter of the optimizer steps.
     path="/assets/img/posts/scaling_laws/p2_bs256.webp"
     class="z-depth-1"
     zoomable=true
-    num=3
+    num=4
     alt="Two panels comparing batch size 256 with the baseline of 64 from d4 to d8. Left: validation loss against training tokens, where each batch size 256 curve ends above the baseline curve of the same size. Right: final validation loss against training FLOPs. Batch size 256 is above the baseline by 0.072, 0.076, 0.076, 0.076 and 0.095 from d4 to d8."
     caption="Batch size 256 (green) and the baseline with batch size 64 (blue), from d4 to d8. Left: validation loss during training from 200M tokens on, shaded light (d4) to dark (d8). Right: final validation loss against training FLOPs, with the gap to the baseline beside each point. One seed per run."
 %}
@@ -94,7 +103,7 @@ to d9. These runs trained on the DGX Spark, while the baselines trained on Modal
     path="/assets/img/posts/scaling_laws/p2_wd0_train_val.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=4
+    num=5
     alt="How much higher the loss ends at weight decay 0 than at the baseline's 0.1, for training loss and validation loss, against training FLOPs on a log scale, from d4 to d9. The training loss difference is 0.012, 0.018, 0.029, 0.033, 0.028 and 0.025, and the validation loss difference is 0.014, 0.019, 0.031, 0.035, 0.031 and 0.026."
     caption="How much higher the loss ends without weight decay than with the baseline's weight decay of 0.1, from d4 to d9. Each line compares like with like: training loss minus the baseline's training loss, and validation loss minus the baseline's validation loss. Above zero is worse without weight decay. Training loss is the mean over the last 500 steps, and validation loss is the final value. One seed per point. The weight decay 0 runs trained on the DGX Spark and the baselines on Modal."
 %}
@@ -103,7 +112,7 @@ to d9. These runs trained on the DGX Spark, while the baselines trained on Modal
     path="/assets/img/posts/scaling_laws/p2_wd0.webp"
     class="z-depth-1"
     zoomable=true
-    num=5
+    num=6
     alt="Two panels comparing weight decay 0 with the baseline of 0.1 from d4 to d9. Left: validation loss against training tokens, where each weight decay 0 curve starts below the baseline curve of the same size and ends above it. Right: final validation loss against training FLOPs. Weight decay 0 is above the baseline by 0.014, 0.019, 0.031, 0.035, 0.031 and 0.026 from d4 to d9."
     caption="Weight decay 0 (pink) and the baseline with weight decay 0.1 (blue), from d4 to d9. Left: validation loss during training from 200M tokens on, shaded light (d4) to dark (d9). Right: final validation loss against training FLOPs, with the gap to the baseline beside each point. One seed per run. The weight decay 0 runs trained on the Spark and the baselines on Modal, so the gaps include the difference between the machines, which was 0.006 at d8."
 %}
@@ -115,7 +124,7 @@ the default tokens, with linear decay and with a constant LR.
     path="/assets/img/posts/scaling_laws/p2_data_d6.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=6
+    num=7
     alt="Final validation loss of d6 against training tokens from 154M to 1.23B, for linear decay and constant LR."
     caption="Final validation loss of d6 against training tokens, with linear decay and with a constant LR."
 %}
@@ -124,7 +133,7 @@ the default tokens, with linear decay and with a constant LR.
     path="/assets/img/posts/scaling_laws/p2_token_ladders.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=7
+    num=8
     alt="Final validation loss against training FLOPs on a log scale, with one line per token budget and one point per model size from d4 to d9. From d4 to d9 the loss falls from 3.483 to 3.190 at 154M tokens, from 3.290 to 2.883 at 614M tokens and from 3.221 to 2.785 at 1.23B tokens."
     caption="Final validation loss against training FLOPs for the d4 to d9 model ladder at 154M, 614M (the baseline) and 1.23B training tokens, with everything else as in the baseline. One seed per point. The 614M runs trained on Modal and the others on the DGX Spark, a difference that was 0.006 at d8."
 %}
@@ -139,7 +148,7 @@ These runs look for changes that move the loss far from a power law.
     path="/assets/img/posts/scaling_laws/p2_high_lr.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=8
+    num=9
     alt="Final validation loss against training FLOPs on a log scale, with one line per peak learning rate and one point per model size from d4 to d9. The loss is 3.290, 3.155, 3.056, 2.985, 2.925 and 2.883 at LR 0.003 (the baseline), 3.320, 3.202, 3.106, 3.063, 3.017 and 2.978 at LR 0.03, and 3.383, 3.306, 3.227, 3.191, 3.152 and 3.155 at LR 0.1."
     caption="Final validation loss against training FLOPs from d4 to d9, at the baseline's LR of 0.003 and at LR 0.03 and 0.1. One seed per point."
 %}
@@ -151,7 +160,7 @@ both protections against a high LR removed, from d4 to d8.
     path="/assets/img/posts/scaling_laws/p2_unprotected.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=9
+    num=10
     alt="Final validation loss against training FLOPs on a log scale, with one line per recipe and one point per model size from d4 to d8. The loss is 3.290, 3.155, 3.056, 2.985 and 2.925 for the baseline at LR 0.003, 3.320, 3.202, 3.106, 3.063 and 3.017 at LR 0.03, and 3.326, 3.202, 3.138, 3.061 and 3.037 at LR 0.03 without warmup or gradient clipping."
     caption="Final validation loss against training FLOPs from d4 to d8: the baseline, LR 0.03, and LR 0.03 without warmup or gradient clipping. One seed per point."
 %}
@@ -160,7 +169,7 @@ both protections against a high LR removed, from d4 to d8.
     path="/assets/img/posts/scaling_laws/p2_unprotected_curves.webp"
     class="z-depth-1"
     zoomable=true
-    num=10
+    num=11
     alt="Two panels of loss against training step for d8, with the baseline at LR 0.003, LR 0.03, and LR 0.03 without warmup or gradient clipping. Left: training loss. Without warmup or clipping it peaks at 19.6 at step 4, and after the start all three runs fall smoothly. Right: validation loss, which ends at 2.925 for the baseline, 3.017 at LR 0.03 and 3.037 at LR 0.03 without warmup or clipping."
     caption="Training d8 with the baseline, LR 0.03, and LR 0.03 without warmup or gradient clipping. Left: training loss at every step (thin) and its 101-step mean (thick), with the first 200 steps in the inset. Right: validation loss, with the first 1,500 steps in the inset. Losses above 5.2 are cut off in the main panels. One seed per run."
 %}
@@ -171,7 +180,7 @@ both protections against a high LR removed, from d4 to d8.
     path="/assets/img/posts/scaling_laws/p2_sgd.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=11
+    num=12
     alt="Final validation loss against model size, for SGD at LR 0.003 at d4, d6, d8 and d9, and for the AdamW baseline from d4 to d9."
     caption="Final validation loss against model size with SGD at LR 0.003, run at d4, d6, d8 and d9, next to the AdamW baseline."
 %}
@@ -180,7 +189,7 @@ both protections against a high LR removed, from d4 to d8.
     path="/assets/img/posts/scaling_laws/p2_sgd_curves.webp"
     class="z-depth-1"
     zoomable=true
-    num=12
+    num=13
     alt="Two panels of loss against training step for SGD at d4, d6, d8 and d9 and for the AdamW baseline at d8. Left: training loss. Right: validation loss. The SGD training loss starts near 8.8. In both panels the SGD runs reach about 6.5 near step 1,200, rise, and end near 6.6, while the AdamW baseline falls steadily to about 2.9."
     caption="Training with SGD at LR 0.003 at d4, d6, d8 and d9, shaded light to dark, next to the AdamW baseline at d8. Left: training loss at every step (thin) and its 101-step mean (thick). Right: validation loss. The insets zoom in on the SGD runs. One seed per run."
 %}
@@ -193,7 +202,7 @@ optimizer steps, drawn from a thirtieth of the data.
     path="/assets/img/posts/scaling_laws/p2_repeat.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=13
+    num=14
     alt="Final validation loss against model size from d4 to d8, for 20,000 sequences repeated 30 times and for 600,000 sequences seen once."
     caption="Final validation loss against model size, for 20,000 sequences repeated for 30 epochs and for 600,000 sequences seen once."
 %}
@@ -202,7 +211,7 @@ optimizer steps, drawn from a thirtieth of the data.
     path="/assets/img/posts/scaling_laws/p2_repeat_curves.webp"
     class="z-depth-1"
     zoomable=true
-    num=14
+    num=15
     alt="Two panels of loss against training step, on the same y range, for 20,000 sequences repeated for 30 epochs at d4 to d8 and for the d8 baseline. Left: training loss, which falls throughout and ends at 3.089, 2.819, 2.533, 2.223 and 1.888 from d4 to d8, and at 2.899 for the baseline. Right: validation loss. From d5 to d8 it reaches a minimum and then rises, earlier and by more in larger models. It ends at 3.580, 3.699, 3.908, 4.194 and 4.585 from d4 to d8, and at 2.925 for the baseline."
     caption="Training on 20,000 sequences repeated for 30 epochs at d4 to d8, shaded light to dark, next to the d8 baseline, which sees 600,000 sequences once. Left: training loss, averaged over one epoch of the 20,000 sequences (313 steps). Right: validation loss, on the same y range. One seed per run."
 %}
