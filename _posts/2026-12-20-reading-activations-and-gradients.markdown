@@ -87,6 +87,15 @@ therefore shrink with batch size even if the training itself is no different.
 
 ### Learning rate schedule
 
+{% include figure.liquid
+    path="/assets/img/posts/activations_gradients/p6b_schedule.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=5
+    alt="Gradient RMS and activation RMS against training tokens under five learning rate schedules. The activation RMS ends highest with no decay and lowest with linear decay. Linear decay ends with the highest gradient RMS."
+    caption="Gradients and activations during training under five learning rate schedules, all with the same peak learning rate and warmup. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, 0.0027 under every schedule, is left out. One seed per setting."
+%}
+
 ### Momentum
 
 ### A run that went wrong
