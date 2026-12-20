@@ -129,37 +129,107 @@ other hyperparameters are.
 
 Finally, we look back at all our past runs for curves that don't look like the default's. We compared 201 runs
 against the default run of the same model size and number of tokens. Few of them have a truly different
-shape. Most settings only move the curve up or down, or stretch out the early drop. The figure below shows the default and seven of the
-exceptions. These include some where we changed several hyperparameters at once.
+shape. Most settings only move the curve up or down, or stretch out the early drop. Below, we go through the default and seven of the
+exceptions, which include some where we changed several hyperparameters at once.
 
 {% include figure.liquid
-    path="/assets/img/posts/loss_curves/p5_unusual_runs.webp"
+    path="/assets/img/posts/loss_curves/p5_unusual_default.webp"
     class="z-depth-1"
     zoomable=true
     num=6
-    alt="Eight panels of raw training loss against optimizer step on a shared log loss axis: the default d8 run, Adam beta1 0.99, learning rate 0.009 with weight decay 1 without and with warmup, learning rate 0.03 without warmup or clipping, SGD, 20,000 sequences repeated 30 times, and learning rate 0.009 with seed 10."
-    caption="Training loss of eight d8 runs, one per panel, at batch size 64 and about 9,375 steps. The loss is the raw value at every step, unsmoothed, on a log axis shared by all panels. The gray panel is the default (AdamW, learning rate 0.003, weight decay 0.1, $\beta_1=0.9$, 1% warmup, linear decay, gradient clipping at 1). Titles give what changed. The two weight decay 1 runs also hold the learning rate constant until it decays over the last 20% of training. In the repeated-data run, the last batch of each epoch has 32 sequences instead of 64. One seed per setting."
+    alt="The default run. Training and validation loss both drop quickly and then decline slowly and smoothly."
+    caption="The default recipe uses AdamW with a learning rate of 0.003, weight decay of 0.1, $\beta_1=0.9$, 1% warmup, linear decay and gradient clipping at 1. Left: the raw training loss at every step. Right: the validation loss, measured about every 94 steps. The log loss axis is the same in this figure and the seven below. All runs are d8 at batch size 64, with about 9,375 steps and one seed per setting."
 %}
 
-**A healthy run** drops quickly, then declines slowly and smoothly inside a steady band of noise. All 34 repeats of
-the default recipe look like this. The width of the band mostly reflects the batch size, so a
-noisy curve is not a bad sign by itself.
+**Default recipe.** This is what a healthy run looks like. Both losses drop quickly, then decline slowly and smoothly, and the validation
+loss ends at 2.925, close to the training loss. All 34 repeats of the default recipe have this shape. The width of the band in the training loss mostly
+reflects the batch size, so a noisy curve is not a bad sign by itself.
 
-**Jumps that last many steps** are the clearest sign of trouble. With $\beta_1=0.99$, the loss recovered from its early
-jumps, but after step 3,845 it climbed from about 3.9 to 14.4 and never got back. With a learning rate of 0.009, weight decay
-of 1 and no warmup, the loss jumped about 13 times and recovered each time. The same recipe with 3% warmup had no jumps at
-all, which suggests that warmup can matter long after it ends.
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_unusual_beta1_0.99.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=7
+    alt="Adam beta1 0.99. Both losses jump several times, and after the largest jump near step 3,850 neither returns to its earlier level."
+    caption="The default recipe with $\beta_1=0.99$."
+%}
 
-**A plateau** can have different causes. In that run with warmup, the loss barely moved from
-step 2,000 to 7,400, then fell once the learning rate started to decay. This suggests that the high learning rate and
-weight decay were holding it up. With SGD, the loss got stuck near 6.6 and stayed there to the end. We only tried SGD at one
+**Adam $\beta_1$ of 0.99, up from 0.9.** Jumps that last many steps are the clearest sign of trouble. The training loss recovered from its early
+jumps, but after step 3,845 it climbed from about 3.9 to 14.4 and never got back. The validation loss also jumped, from 3.96 to 7.88, so this
+was not just a few hard training batches. It ended at 5.17.
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_unusual_lr0.009_wd1_nowarmup.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=8
+    alt="Learning rate 0.009, weight decay 1 and no warmup. Both losses jump repeatedly and recover each time, then fall at the end."
+    caption="Learning rate 0.009, weight decay 1 and no warmup. The learning rate stays constant until it decays over the last 20% of training."
+%}
+
+**Learning rate 0.009, weight decay 1, no warmup.** The training loss jumped about 13 times and recovered each time. The validation
+loss misses some of these jumps and shows others as smaller, because it is only measured about every 94 steps. The jumps stopped around the
+time the learning rate started to decay, and the validation loss ended at 3.354.
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_unusual_lr0.009_wd1_warmup.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=9
+    alt="Learning rate 0.009, weight decay 1 and 3% warmup. Both losses are flat near 3.8 for most of training with no jumps, then fall at the end."
+    caption="The same recipe as the previous figure, with 3% warmup."
+%}
+
+**The same recipe with 3% warmup.** All the jumps are gone, which suggests that warmup can matter long after it ends. What is left is
+a plateau. The training loss barely moved from step 2,000 to 7,400, then fell once the learning rate started to decay. This suggests that the high
+learning rate and weight decay were holding it up. The validation loss ended at 3.231.
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_unusual_lr0.03_nowarmup_noclip.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=10
+    alt="Learning rate 0.03 without warmup or gradient clipping. The training loss spikes to 19.6 in the first steps, then both losses decline smoothly."
+    caption="Learning rate 0.03 with no warmup and no gradient clipping. The validation loss is first measured at step 93, after the spike."
+%}
+
+**Learning rate 0.03, no warmup, no gradient clipping.** A bad start is not always fatal. The training loss shot up to 19.6 at step 4, but the run still
+finished at a validation loss of 3.037, close to the 3.017 of the same run with both warmup and clipping. The spike is
+missing from the validation loss because it was over before the first measurement.
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_unusual_sgd.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=11
+    alt="SGD instead of AdamW. Both losses stay flat between 6 and 7 for nearly all of training."
+    caption="The default recipe with SGD instead of AdamW."
+%}
+
+**SGD instead of AdamW.** This is a plateau that never ends. Both losses got stuck near 6.6 and stayed there. We only tried SGD at one
 learning rate, so we can't say whether a better one would fix it.
 
-**Not everything that looks bad is bad.** With a learning rate of 0.03 and neither warmup nor gradient clipping, the loss shot up to
-19.6 at step 4. It still finished at a validation loss of 3.037, close to the 3.017 of the same run with both. The
-four-step spike in the last panel also did no visible harm.
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_unusual_repeated_data.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=12
+    alt="20,000 sequences repeated 30 times. The training loss keeps falling to below 2 with regular dips, while the validation loss rises from 3.5 to 4.6."
+    caption="The default recipe trained on the same 20,000 sequences 30 times. The last batch of each epoch has 32 sequences instead of 64."
+%}
 
-**Not everything that looks good is good.** When we repeat the same 20,000 sequences 30 times, the training loss falls well
-below the default's. However, the validation loss reached its lowest point of 3.50 around step 1,410 and then rose to
-4.59, because the model was memorizing its training data. The training curve alone doesn't show this. The regular dips are
-harmless, and come from a smaller batch at the end of each epoch.
+**The same 20,000 sequences repeated 30 times.** Here the training loss looks better than the default's, falling to about 1.9. However, the validation loss
+reached its lowest point of 3.50 around step 1,410 and then rose to 4.59, because the model was memorizing its training data. This is the only
+one of the eight runs where the two losses clearly part ways. The regular dips are harmless, and come from a smaller batch at the end of each epoch.
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_unusual_lr0.009_seed10.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=13
+    alt="Learning rate 0.009 with seed 10. Both losses decline smoothly, apart from one short spike near step 1,870."
+    caption="The default recipe with a learning rate of 0.009 and a different random seed."
+%}
+
+**Learning rate 0.009, seed 10.** The training loss spiked to 3.97 for four steps around step 1,870. The next validation loss rose only slightly,
+from 3.43 to 3.51, and was lower than before by the one after. The run ended at 2.948, so the spike did no visible harm.
