@@ -55,6 +55,18 @@ attention and MLP blocks within each layer.
     caption="Gradient and parameter RMS in each layer of the same run, at the same steps. Each value is over all the weight matrices of the block: the query, key, value and output projections for attention, and the gate, up and down projections for the MLP. Gradients are measured before clipping and are multiplied by 100,000 on the axis. All vertical axes are logarithmic. One seed."
 %}
 
+**Activations grow with depth.** Each layer adds its output to the residual stream, the running sum that carries
+information through the model. Near the end of training, its RMS grows from 4.5 after layer 1 to 24 after layer 8. The
+RMSNorm in front of each block undoes most of this growth, so the block inputs stay between about 0.26 and 1.5 throughout.
+
+**Gradients even out across layers.** At step 0, they are 3 times larger in the first layer than in the last for attention,
+and 6.5 times larger for the MLP. By the middle of training, all the layers are within a factor of 2 of each other. Over the
+whole model, the gradient RMS falls about 40 times in the first 100 steps. The step 0 gradient is the only logged one large
+enough to be clipped.
+
+**Activations and weights peak partway through.** The last layer's output peaks at 47 around step 2,300, and the weights peak
+around step 4,000. Both then shrink as the learning rate decays.
+
 ## How Do Hyperparameters Change the Internals?
 
 Next, we go back to the runs from the loss curves post, which change the learning rate, batch size, learning rate
@@ -71,6 +83,14 @@ schedule and momentum, and ask how each one changes the gradients and activation
     caption="Gradients and activations during training at five learning rates. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, 0.0027 at every learning rate, is left out. One seed per setting."
 %}
 
+A higher learning rate ends with larger activations and smaller gradients. From the lowest learning rate to
+the highest, the final activation RMS grows from 4.9 to 79, while the gradient RMS over the last 10% of training falls from
+$7.0 \times 10^{-5}$ to $1.4 \times 10^{-5}$. So a small gradient does not mean that the weights are barely moving, because the
+learning rate also sets the size of each update.
+
+A large activation early on doesn't mean that the run will fail either. At a learning rate of 0.027, the activation RMS
+reached 7,700 at step 100 and then came back down.
+
 ### Batch size
 
 A larger batch averages the gradient over more sequences, which cancels out some of its noise. The gradient RMS can
@@ -85,6 +105,16 @@ therefore shrink with batch size even if the training itself is no different.
     caption="Gradients and activations during training at five batch sizes. A larger batch takes fewer steps over the same tokens, so it has fewer samples. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, which falls from 0.0036 at batch size 16 to 0.0024 at 256, is left out. One seed per setting."
 %}
 
+Late in training, the gradients do shrink with batch size. From batch size 16 to 256, the gradient RMS falls 4.2 times. If the
+gradient were pure noise, averaging over 16 times more sequences would shrink it by $\sqrt{16}=4$. The match may be partly a
+coincidence, since these runs also take different numbers of steps and end up with different weights. The order is also different
+early on, when batch size 256 has the largest gradients for a while.
+
+The activations have no such simple order. Smaller batches reach a higher peak, but batch size 16 ends the lowest.
+
+The spikes probably come from the data. Batch sizes 16 and 32 both spike at about 397 million tokens, where they are reading the
+same sequences. At batch size 64, runs with different learning rates and schedules also spike together, at about 184 million tokens.
+
 ### Learning rate schedule
 
 {% include figure.liquid
@@ -96,6 +126,10 @@ therefore shrink with batch size even if the training itself is no different.
     caption="Gradients and activations during training under five learning rate schedules, all with the same peak learning rate and warmup. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, 0.0027 under every schedule, is left out. One seed per setting."
 %}
 
+Activations fall when the learning rate decays. With no decay, the activation RMS ends at 53, compared to 24 with linear decay. The
+run that decays over the last 50% of training follows the run with no decay until about halfway, then drops away from
+it. The gradients change much less, and differ by at most 1.3 times at the end.
+
 ### Momentum
 
 {% include figure.liquid
@@ -106,6 +140,9 @@ therefore shrink with batch size even if the training itself is no different.
     alt="Gradient RMS and activation RMS against training tokens at five values of beta1 from 0 to 0.95. The gradient lines mostly overlap after the first 200 million tokens. The activation RMS is highest at beta1 0, and the other four lines end close together."
     caption="Gradients and activations during training at five values of $\beta_1$. A sixth value, 0.99, is in the next section. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, 0.0029 at every value, is left out. One seed per setting."
 %}
+
+Between 0.5 and 0.95, $\beta_1$ makes little difference after the first 1,000 steps or so (about 66 million tokens). Without momentum
+($\beta_1=0$), the activations are larger throughout. They peak early at 129, and end at 33 compared to 24 for the default.
 
 ### A run that went wrong
 
@@ -121,6 +158,18 @@ $\beta_1=0.9$. Do the gradients or activations show a problem before the loss do
     caption="Training loss, gradient RMS and activation RMS at $\beta_1$ 0.9 and 0.99. Training loss is the raw value at every step. Gradient RMS is over all the gradients in the model, before clipping, and activation RMS is of the residual stream after the last layer. Both are logged every 100 steps (6.6 million tokens), with a marker at every sample, so the order of events between two markers cannot be read from this figure. The horizontal line is the gradient RMS at which the gradient norm is 1 and clipping starts. All vertical axes are logarithmic. One seed per setting."
 %}
 
+Sometimes. The first jump had a clear warning. Between steps 1,400 and 1,500, the last layer's activation RMS
+went from 587 to 7,700, while the loss stayed flat until about step 1,610. Looking at each layer separately, we can trace the growth to
+the MLP in layer 3, whose output grew about 15 times. The loss alone could not have told us that.
+
+The later jumps were harder to predict. Two of the four had no warning in the last sample before the loss rose, one was unclear, and one had a
+warning only about 10 steps ahead. There was also a false alarm around steps 2,800 to 2,900, when the gradients spiked and layer 4's
+activations grew about 22 times without a jump in the loss. Since we only log every 100 steps, we could have missed
+shorter warnings.
+
+The run also looked unhealthy long before its first jump. By step 200, its activations were already 23 to 36 times larger than
+the default's, depending on the layer. The loss was worse by then too, at about 5.0 compared to 4.3.
+
 ## Can We Control Them?
 
 So far we have only observed these quantities. If we understand what sets them, we should also be able to
@@ -135,6 +184,14 @@ make them larger or smaller on purpose, either throughout training or only at th
     caption="Gradients, activations and parameters during training at five weight decays. Parameter RMS is over all the weights in the model. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. All three are logged every 100 steps and drawn unsmoothed, with a marker at every sample. All vertical axes are logarithmic. The gradient at step 0, 0.0027 at every weight decay, is left out. One seed per setting."
 %}
 
+**Throughout training, we can use weight decay.** Raising it from 0.0111 to 0.9 makes the final weights 3 times smaller and the
+final activations about 100 times smaller, and makes the late gradients 6 times larger. It needs some time to take effect, so the
+activations are still similar at step 100. The learning rate also moves all three, and does so from early on.
+
+The gradients move in the opposite direction to the weights in both cases. A likely reason is normalization. If
+a weight matrix feeds into a normalization layer, doubling the weights leaves the output unchanged and halves the gradient. We
+haven't tested whether this explains the whole effect.
+
 {% include figure.liquid
     path="/assets/img/posts/activations_gradients/p6c_warmup.webp"
     class="z-depth-1"
@@ -143,3 +200,12 @@ make them larger or smaller on purpose, either throughout training or only at th
     alt="Gradient RMS and activation RMS against training tokens at five warmup lengths from 0.111% to 9% of training. The lines are far apart at the start and come together later."
     caption="Gradients and activations during training at five warmup lengths, given as a share of training. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, 0.0027 at every warmup length, is left out. One seed per setting."
 %}
+
+**Only at the start, we can use warmup.** At step 100, the activation RMS is 246 with the shortest warmup and 5 with the longest. By the
+end of training, all five are within 8% of each other. The gradients go the other way at step 100, and are 5.6 times larger with the longest warmup.
+
+**Only at the end, we can use the schedule.** As we saw in Figure 5, delaying the decay leaves the activations unchanged until the
+decay starts. This works less well for the gradients, which barely respond to the schedule.
+
+All of these hyperparameters can change the loss as well. We have shown that we can move these statistics, but not that moving them is
+what makes training better or worse.
