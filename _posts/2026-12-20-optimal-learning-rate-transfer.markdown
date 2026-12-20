@@ -53,16 +53,16 @@ The runs at these budgets were provided by Stanford's CS 312, the course this is
 
 ## Does the Optimal Learning Rate Change With More Tokens?
 
-We start with the three cheapest budgets, 153.6M, 307.2M and 614.4M tokens, with three peak learning
-rates at each.
+We train at six budgets from 153.6M to 2.4576B tokens, with three peak learning rates at each.
 
 My guess was that more tokens would favor a lower learning rate. A longer run
 has more gradient steps, so it can afford to take smaller ones, and smaller steps should
 mean fewer loss spikes. For the size of the effect, I guessed $\gamma$ around $-0.5$.
 
-A power law has two parameters, so fitting three points well doesn't say much. The rule is only useful if
-it can predict budgets that it has not seen. We extend it to
-1.2288B, 1.8432B and 2.4576B tokens, which gives a predicted optimal learning rate for each one.
+To test whether small budgets can predict larger ones, we fit the power law to only the three
+smallest, which gives $\gamma = 0.21$. So the optimal learning rate went up with more tokens, not down.
+It rose less from 307.2M to 614.4M than from 153.6M to 307.2M, so I expected it to flatten out, and
+predicted a smaller exponent of $0.15$ for the larger budgets.
 
 {% include figure.liquid
     path="/assets/img/posts/lr_transfer/p1_loss_vs_lr.webp"
