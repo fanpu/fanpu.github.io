@@ -26,6 +26,12 @@ d-article code.highlighter-rouge {
   border-radius: 4px;
 }
 
+d-article a code.highlighter-rouge {
+  color: var(--global-theme-color);
+  background: none;
+  padding: 0;
+}
+
 d-article div.highlighter-rouge {
   min-width: 0;
   margin-bottom: 1.25rem;
