@@ -356,8 +356,8 @@ form of decay being similar.
     class="z-depth-1"
     zoomable=true
     num=13
-    alt="Four panels of loss against optimizer step for Adam beta1 0, 0.5, 0.8, 0.9, 0.95 and 0.99. The top row is validation loss and the bottom row is training loss. The left column shows the whole run, where the 0.99 line spikes several times and ends at a validation loss of 5.17 while the other five end between 2.93 and 3.01. The right column starts at step 2,000 and zooms in on those five."
-    caption="Validation loss (top) and training loss (bottom) during training, one line per Adam $\beta_1$, shaded light (0) to dark (0.99). Left: the whole run, with steps on a log scale. Right: from step 2,000, zoomed in on the five values other than 0.99, which is above this range. Training loss is averaged over the 94 steps between two validation evals. All runs use the default settings apart from $\beta_1$, with one seed each, and 0.9 is the default."
+    alt="Four panels of loss against optimizer step for Adam beta1 0, 0.5, 0.8, 0.9, 0.95 and 0.99. The top row is validation loss and the bottom row is training loss. The left column shows the whole run, where the 0.99 line spikes several times and ends at a validation loss of 5.17 while the other five end between 2.93 and 3.01. The right column starts at step 2,000 and zooms in on those five, with an inset of the last steps for 0.8, 0.9 and 0.95."
+    caption="Validation loss (top) and training loss (bottom) during training, one line per Adam $\beta_1$, shaded light (0) to dark (0.99). Left: the whole run, with steps on a log scale. Right: from step 2,000, zoomed in on the five values other than 0.99, which is above this range. The insets zoom in on the last steps of 0.8, 0.9 and 0.95, which nearly overlap. Training loss is averaged over the 94 steps between two validation evals. All runs use the default settings apart from $\beta_1$, with one seed each, and 0.9 is the default."
 %}
 
 ### Does smaller Adam $\beta_2$ require less warmup?
