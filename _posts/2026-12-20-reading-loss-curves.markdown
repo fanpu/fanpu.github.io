@@ -114,8 +114,16 @@ compare it across the same four hyperparameters.
     zoomable=true
     num=5
     alt="Four rows of panels, for learning rate, batch size, learning rate schedule and Adam beta1. On the left, the step-to-step variation in training loss is about 0.04 at every learning rate, schedule and beta1, and falls from 0.080 at batch size 16 to 0.021 at 256, along a line proportional to one over the square root of the batch size. On the right, raw loss traces of three runs per row. The traces in the learning rate, schedule and beta1 rows have nearly the same zigzag at different heights."
-    caption="How much the training loss changes from one step to the next. Left: the standard deviation of the change in loss between consecutive steps, divided by $\sqrt{2}$, over the second half of training. If each step's loss were a slow trend plus independent noise, this would be the standard deviation of that noise. Stars mark the default, and the gray line is proportional to $1/\sqrt{\text{batch size}}$ and passes through it. Right: the raw loss of three runs per row over the same stretch of 6.6M tokens, starting three quarters of the way through training. One dot is one step, so the stretch is 100 steps at batch size 64, 400 at 16 and 25 at 256. Every panel on the right spans 0.6 in loss. One seed per setting. $\beta_1=0.99$ is left out because its loss jumps dominate the measure."
+    caption="How much the training loss changes from one step to the next. Left: the standard deviation of the change in loss between consecutive steps, divided by $\sqrt{2}$, over the second half of training. If each step's loss were a slow trend plus independent noise, this would be the standard deviation of that noise. Stars mark the default, and the gray line is proportional to $1/\sqrt{\text{batch size}}$ and passes through it. Right: the raw loss of three runs per row over the same stretch of 6.6M tokens, starting three quarters of the way through training. One dot is one step, so the stretch is 100 steps at batch size 64, 400 at 16 and 25 at 256. Every panel on the right spans 0.6 in loss. One seed per setting. $\beta_1=0.99$, which ended at a much higher loss, is left out."
 %}
+
+Among these four hyperparameters, only batch size changes how smooth the curve is. The variation falls from 0.080 at batch size 16 to
+0.021 at 256, close to the $1/\sqrt{\text{batch size}}$ we would expect from averaging independent
+sequences. At batch size 64, it stays around 0.04 for every learning rate, schedule and $\beta_1$ shown here.
+
+The close-ups show why. At batch size 64, the runs wiggle in nearly the same pattern, because they all see the
+same batches in the same order. Some batches are simply harder than others, and the loss goes up on those whatever the
+other hyperparameters are.
 
 ## What Do Good and Bad Training Look Like?
 
