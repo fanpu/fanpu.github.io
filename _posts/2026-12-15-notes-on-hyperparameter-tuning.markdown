@@ -30,6 +30,7 @@ In this post, we will explore how:
 - Learning rate decay helps significantly. The specific shape of decay (linear, cosine) does not matter as much as having any decay at all
 - Hold peak LR x weight decay x optimizer steps constant after tuning
 - Weight decay can transfer between LR schedules that have decay
+- Adam $\beta_1$ is not very sensitive for values with reasonable EMA memory length (0.8-0.95)
 - Adam $\beta_2$ does not matter as much with sufficient warmup steps
 
 ## Setup
