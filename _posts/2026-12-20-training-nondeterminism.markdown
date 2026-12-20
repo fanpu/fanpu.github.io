@@ -5,7 +5,7 @@ layout: distill
 tags: [machine-learning]
 cover: mt_aspiring_4_lakeside_trail.webp
 cover_preview: mt_aspiring_4_lakeside_trail_preview.webp
-caption: Mount Aspiring National Park, South Island, New Zealand
+caption: Routeburn Track, Otago, New Zealand
 class: post-template
 author: fanpu
 giscus_comments: true
