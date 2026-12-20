@@ -1,12 +1,11 @@
 # Unused cover photos
 
-125 photos in `assets/img/posts/` that nothing on the site references yet.
+124 photos in `assets/img/posts/` that nothing on the site references yet.
 Regenerate with `python3 _scripts/unused_cover_photos.py`.
 
 ## Added 2026-12-20
 
 - central_otago_grassland.webp
-- glenorchy_sheep_pasture.webp
 - hooker_valley_overlook.webp
 - kawarau_gorge.webp
 - lake_tekapo_snow_mist.webp
