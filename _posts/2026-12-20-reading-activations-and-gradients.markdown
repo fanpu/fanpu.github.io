@@ -55,7 +55,7 @@ therefore shrink with batch size even if the training itself is no different.
 
 ### A run that went wrong
 
-With $\beta_1=0.99$, the loss jumped several times and never recovered. We compare it against the default
+With $\beta_1=0.99$, the loss jumped several times and never recovered from the largest jump. We compare it against the default
 $\beta_1=0.9$. Do the gradients or activations show a problem before the loss does?
 
 ## Can We Control Them?
