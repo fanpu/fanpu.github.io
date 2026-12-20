@@ -365,8 +365,8 @@ form of decay being similar.
     class="z-depth-1 w-75"
     zoomable=true
     num=14
-    alt="Weight of a past gradient in Adam's momentum, relative to the newest gradient, against its age from 0 to 50 steps, one line each for beta1 0, 0.5, 0.8, 0.9, 0.95 and 0.99. The lines for 0 to 0.8 fall close to zero within about 20 steps, while 0.99 is still at 61% after 50 steps."
-    caption="How much a past gradient counts in the momentum relative to the newest one, $\beta_1^k$ for a gradient from $k$ steps ago, one line per $\beta_1$, shaded light (0) to dark (0.99). Calculated from the momentum formula, not measured in a run."
+    alt="Weight of a past gradient in Adam's momentum, relative to the newest gradient, against its age from 0 to 30 steps, one line each for beta1 0, 0.5, 0.8, 0.9, 0.95 and 0.99, labeled with memories of 1, 2, 5, 10, 20 and 100 steps. The lines for 0 to 0.8 fall close to zero within about 20 steps, while 0.99 is still at 74% after 30 steps."
+    caption="How much a past gradient counts in the momentum relative to the newest one, $\beta_1^k$ for a gradient from $k$ steps ago, one line per $\beta_1$, shaded light (0) to dark (0.99). Under each $\beta_1$ is its memory, $1/(1-\beta_1)$ steps, roughly how many recent batches the momentum averages over. Calculated from the momentum formula, not measured in a run."
 %}
 
 ### Does smaller Adam $\beta_2$ require less warmup?
