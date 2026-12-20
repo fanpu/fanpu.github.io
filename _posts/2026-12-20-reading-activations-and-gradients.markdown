@@ -76,6 +76,15 @@ schedule and momentum, and ask how each one changes the gradients and activation
 A larger batch averages the gradient over more sequences, which cancels out some of its noise. The gradient RMS can
 therefore shrink with batch size even if the training itself is no different.
 
+{% include figure.liquid
+    path="/assets/img/posts/activations_gradients/p6b_batch.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=4
+    alt="Gradient RMS and activation RMS against training tokens at five batch sizes. At the end, gradient RMS is highest at batch size 16 and lowest at 256. Activation RMS peaks highest at batch size 16, which ends the lowest."
+    caption="Gradients and activations during training at five batch sizes. A larger batch takes fewer steps over the same tokens, so it has fewer samples. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, which falls from 0.0036 at batch size 16 to 0.0024 at 256, is left out. One seed per setting."
+%}
+
 ### Learning rate schedule
 
 ### Momentum
