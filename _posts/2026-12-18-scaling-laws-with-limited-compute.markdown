@@ -156,15 +156,33 @@ both protections against a high LR removed, from d4 to d8.
     caption="Final validation loss against training FLOPs from d4 to d8: the baseline, LR 0.03, and LR 0.03 without warmup or gradient clipping. One seed per point."
 %}
 
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_unprotected_curves.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=10
+    alt="Two panels of loss against training step for d8, with the baseline at LR 0.003, LR 0.03, and LR 0.03 without warmup or gradient clipping. Left: training loss. Without warmup or clipping it peaks at 19.6 at step 4, and after the start all three runs fall smoothly. Right: validation loss, which ends at 2.925 for the baseline, 3.017 at LR 0.03 and 3.037 at LR 0.03 without warmup or clipping."
+    caption="Training d8 with the baseline, LR 0.03, and LR 0.03 without warmup or gradient clipping. Left: training loss at every step (thin) and its 101-step mean (thick), with the first 200 steps in the inset. Right: validation loss, with the first 1,500 steps in the inset. Losses above 5.2 are cut off in the main panels. One seed per run."
+%}
+
 **SGD.** SGD in place of AdamW, at the AdamW learning rate of 0.003.
 
 {% include figure.liquid
     path="/assets/img/posts/scaling_laws/p2_sgd.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=10
+    num=11
     alt="Final validation loss against model size, for SGD at LR 0.003 at d4, d6, d8 and d9, and for the AdamW baseline from d4 to d9."
     caption="Final validation loss against model size with SGD at LR 0.003, run at d4, d6, d8 and d9, next to the AdamW baseline."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_sgd_curves.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=12
+    alt="Two panels of loss against training step for SGD at d4, d6, d8 and d9 and for the AdamW baseline at d8. Left: training loss. Right: validation loss. The SGD training loss starts near 8.8. In both panels the SGD runs reach about 6.5 near step 1,200, rise, and end near 6.6, while the AdamW baseline falls steadily to about 2.9."
+    caption="Training with SGD at LR 0.003 at d4, d6, d8 and d9, shaded light to dark, next to the AdamW baseline at d8. Left: training loss at every step (thin) and its 101-step mean (thick). Right: validation loss. The insets zoom in on the SGD runs. One seed per run."
 %}
 
 **Repeating a small dataset.** 20,000 sequences repeated for 30 epochs, from d4
@@ -175,7 +193,7 @@ optimizer steps, drawn from a thirtieth of the data.
     path="/assets/img/posts/scaling_laws/p2_repeat.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=11
+    num=13
     alt="Final validation loss against model size from d4 to d8, for 20,000 sequences repeated 30 times and for 600,000 sequences seen once."
     caption="Final validation loss against model size, for 20,000 sequences repeated for 30 epochs and for 600,000 sequences seen once."
 %}
