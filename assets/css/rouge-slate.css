@@ -31,6 +31,23 @@ d-article div.highlighter-rouge {
   margin-bottom: 1.25rem;
 }
 
+/* Blocks start as wide as the text column. Longer lines widen them to the right,
+   up to 1.5rem from the window edge, and only then scroll. */
+@media (min-width: 768px) {
+  d-article > div.highlighter-rouge {
+    width: max-content;
+    min-width: 100%;
+    /* Below 1000px Distill's text column sits 61px left of center. */
+    max-width: calc(50% + 50vw + 61px - 1.5rem);
+  }
+}
+
+@media (min-width: 1000px) {
+  d-article > div.highlighter-rouge {
+    max-width: calc(50% + 50vw - 1.5rem);
+  }
+}
+
 d-article div.highlighter-rouge > .highlight {
   border: 1px solid var(--code-border);
   border-radius: 8px;
@@ -47,12 +64,12 @@ d-article pre.highlight code {
 
 d-article pre.highlight {
   margin: 0;
-  padding: 0.9rem 1rem;
+  padding: 0.9rem 0 0.9rem 1rem;
   overflow-x: auto;
   tab-size: 4;
 }
 
-/* Keep the copy control outside the horizontal scroll area. */
+/* Right padding that also keeps the copy control off the code. */
 d-article .code-display-wrapper {
   padding-right: 2.3rem;
 }
@@ -76,7 +93,7 @@ d-article .highlight .code-display-wrapper button.copy:is(:hover, :focus-visible
 
 @media (max-width: 480px) {
   d-article pre.highlight {
-    padding: 0.8rem 0.55rem;
+    padding: 0.8rem 0 0.8rem 0.55rem;
   }
 }
 
