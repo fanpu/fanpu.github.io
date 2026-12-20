@@ -37,6 +37,24 @@ To notice when something is off, we first need to know what normal looks like. W
 look at the start, middle and end of training. At each point, we compare the model's 8 layers, and the
 attention and MLP blocks within each layer.
 
+{% include figure.liquid
+    path="/assets/img/posts/activations_gradients/p6a_activations.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=1
+    alt="Activation RMS against layer at steps 0, 100, 4,700 and 9,300 of the default run, in five panels: attention input, attention output, MLP input, MLP output and the residual stream. The residual stream grows with depth at all four steps, and it is highest at step 4,700."
+    caption="Activation RMS in each of the 8 layers of the default run, at the first batch (step 0), step 100, the middle of training (step 4,700) and the last logged step (9,300 of 9,375). The inputs are measured after the RMSNorm in front of each block, and the outputs before they are added to the residual stream. Each value is over one training batch. All panels cover the same logarithmic range. One seed."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/activations_gradients/p6a_weights.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=2
+    alt="Gradient RMS and parameter RMS against layer at the same four steps, for attention and for the MLP. At step 0 the gradients are largest in the first layer and fall with depth. Parameters are nearly flat across layers at steps 0 and 100, and larger at steps 4,700 and 9,300."
+    caption="Gradient and parameter RMS in each layer of the same run, at the same steps. Each value is over all the weight matrices of the block: the query, key, value and output projections for attention, and the gate, up and down projections for the MLP. Gradients are measured before clipping and are multiplied by 100,000 on the axis. All vertical axes are logarithmic. One seed."
+%}
+
 ## How Do Hyperparameters Change the Internals?
 
 Next, we go back to the runs from the loss curves post, which change the learning rate, batch size, learning rate
