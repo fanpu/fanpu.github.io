@@ -98,6 +98,15 @@ therefore shrink with batch size even if the training itself is no different.
 
 ### Momentum
 
+{% include figure.liquid
+    path="/assets/img/posts/activations_gradients/p6b_beta1.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=6
+    alt="Gradient RMS and activation RMS against training tokens at five values of beta1 from 0 to 0.95. The gradient lines mostly overlap after the first 200 million tokens. The activation RMS is highest at beta1 0, and the other four lines end close together."
+    caption="Gradients and activations during training at five values of $\beta_1$. A sixth value, 0.99, is in the next section. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, 0.0029 at every value, is left out. One seed per setting."
+%}
+
 ### A run that went wrong
 
 With $\beta_1=0.99$, the loss jumped several times and never recovered from the largest jump. We compare it against the default
