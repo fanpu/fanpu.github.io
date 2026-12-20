@@ -93,3 +93,12 @@ model with an initialization from another seed, and the two initializations with
     alt="Four panels against model size, d4 to d9. Weight movement in the spectral norm rises from 5.6 to 11.1, and in the L2 norm from 2.7 to 4.2. Activation similarity between the trained model and its initialization stays between 0.05 and 0.06, the same as against another seed's initialization, while two initializations rise from 0.44 to 0.73. Kernel similarity to the initialization goes from 0.60 to 0.78, close to the other seed's values, while two initializations rise from 0.85 to 0.93. The linearized model's loss rises from 722 to 1,673, far above the initial loss near 8.8 and the trained loss near 3."
     caption="Top left: change in the weights divided by the initial norm, in the spectral norm and the L2 norm. Top right: linear CKA of the residual stream, averaged over blocks. Bottom left: cosine between neural tangent kernels on 64 examples. Bottom right: loss on 16 validation sequences for the initial model, the trained model, and the model linearized around initialization, on a logarithmic axis. Same runs as Figure 1. One seed."
 %}
+
+{% include figure.liquid
+    path="/assets/img/posts/weight_movement/p7_training.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=3
+    alt="Relative movement from initialization against training step, one line per model from d4 to d9. Every line rises steeply at first and flattens after about step 6,000. Larger models are higher throughout, ending between 2.70 for d4 and 4.18 for d9."
+    caption="Estimated distance from the initial weights during training, divided by the norm of the initial weights. The lines are estimates, because these runs saved only their final weights. They use the weight norm logged every 100 steps, $\sqrt{(\lVert W_t \rVert_F / \lVert W_0 \rVert_F)^2 - 1}$, which assumes that the updates are orthogonal to the initial weights. The dots are the exact final values from Figure 1, which the estimates exceed by 1.2% to 1.5%. Same runs as Figure 1. One seed."
+%}
