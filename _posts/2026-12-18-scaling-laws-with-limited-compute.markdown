@@ -78,8 +78,26 @@ keeping it a power law, along both the model axis and the data axis.
 **Batch size 256.** The baseline with batch size 256 in place of 64, from d4 to
 d8. With the same tokens, this takes a quarter of the optimizer steps.
 
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_bs256.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=3
+    alt="Two panels comparing batch size 256 with the baseline of 64 from d4 to d8. Left: validation loss against training tokens, where each batch size 256 curve ends above the baseline curve of the same size. Right: final validation loss against training FLOPs. Batch size 256 is above the baseline by 0.072, 0.076, 0.076, 0.076 and 0.095 from d4 to d8."
+    caption="Batch size 256 (green) and the baseline with batch size 64 (blue), from d4 to d8. Left: validation loss during training from 200M tokens on, shaded light (d4) to dark (d8). Right: final validation loss against training FLOPs, with the gap to the baseline beside each point. One seed per run."
+%}
+
 **Weight decay 0.** The baseline with no weight decay in place of 0.1, from d4
 to d9. These runs trained on the DGX Spark, while the baselines trained on Modal.
+
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_wd0.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=4
+    alt="Two panels comparing weight decay 0 with the baseline of 0.1 from d4 to d9. Left: validation loss against training tokens, where each weight decay 0 curve starts below the baseline curve of the same size and ends above it. Right: final validation loss against training FLOPs. Weight decay 0 is above the baseline by 0.014, 0.019, 0.031, 0.035, 0.031 and 0.026 from d4 to d9."
+    caption="Weight decay 0 (pink) and the baseline with weight decay 0.1 (blue), from d4 to d9. Left: validation loss during training from 200M tokens on, shaded light (d4) to dark (d9). Right: final validation loss against training FLOPs, with the gap to the baseline beside each point. One seed per run. The weight decay 0 runs trained on the Spark and the baselines on Modal, so the gaps include the difference between the machines, which was 0.006 at d8."
+%}
 
 **More training tokens at d6.** d6 trained on a quarter, half, one and two times
 the default tokens, with linear decay and with a constant LR.
@@ -88,7 +106,7 @@ the default tokens, with linear decay and with a constant LR.
     path="/assets/img/posts/scaling_laws/p2_data_d6.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=3
+    num=5
     alt="Final validation loss of d6 against training tokens from 154M to 1.23B, for linear decay and constant LR."
     caption="Final validation loss of d6 against training tokens, with linear decay and with a constant LR."
 %}
@@ -103,7 +121,7 @@ These runs look for changes that move the loss far from a power law.
     path="/assets/img/posts/scaling_laws/p2_gap_to_baseline.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=4
+    num=6
     alt="Final validation loss minus the baseline's against model size, for LR 0.1, LR 0.03, batch size 256 and weight decay 0."
     caption="Gap in final validation loss to the baseline at each model size, for LR 0.1, LR 0.03, batch size 256 and weight decay 0. The weight decay 0 runs trained on the Spark and the baselines on Modal, so that line includes the difference between the machines, which was 0.006 at d8."
 %}
@@ -115,7 +133,7 @@ both protections against a high LR removed, from d4 to d8.
     path="/assets/img/posts/scaling_laws/p2_unprotected.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=5
+    num=7
     alt="Final validation loss against model size from d4 to d8, for LR 0.03 with and without warmup and gradient clipping."
     caption="Final validation loss against model size at LR 0.03, with and without warmup and gradient clipping."
 %}
@@ -126,7 +144,7 @@ both protections against a high LR removed, from d4 to d8.
     path="/assets/img/posts/scaling_laws/p2_sgd.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=6
+    num=8
     alt="Final validation loss against model size, for SGD at LR 0.003 at d4, d6, d8 and d9, and for the AdamW baseline from d4 to d9."
     caption="Final validation loss against model size with SGD at LR 0.003, run at d4, d6, d8 and d9, next to the AdamW baseline."
 %}
@@ -139,7 +157,7 @@ optimizer steps, drawn from a thirtieth of the data.
     path="/assets/img/posts/scaling_laws/p2_repeat.webp"
     class="z-depth-1 w-75"
     zoomable=true
-    num=7
+    num=9
     alt="Final validation loss against model size from d4 to d8, for 20,000 sequences repeated 30 times and for 600,000 sequences seen once."
     caption="Final validation loss against model size, for 20,000 sequences repeated for 30 epochs and for 600,000 sequences seen once."
 %}
