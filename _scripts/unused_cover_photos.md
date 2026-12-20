@@ -1,6 +1,6 @@
 # Unused cover photos
 
-126 photos in `assets/img/posts/` that nothing on the site references yet.
+125 photos in `assets/img/posts/` that nothing on the site references yet.
 Regenerate with `python3 _scripts/unused_cover_photos.py`.
 
 ## Added 2026-12-20
@@ -17,10 +17,6 @@ Regenerate with `python3 _scripts/unused_cover_photos.py`.
 - mueller_lake_steps.webp
 - sealy_tarns_trail.webp
 - twizel_high_country_salmon_farm.webp
-
-## Added 2026-12-15
-
-- mt_aspiring_6_boulder_valley.webp
 
 ## Added 2026-11-19
 
