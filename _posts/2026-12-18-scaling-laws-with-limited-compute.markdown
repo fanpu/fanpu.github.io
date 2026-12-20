@@ -197,3 +197,12 @@ optimizer steps, drawn from a thirtieth of the data.
     alt="Final validation loss against model size from d4 to d8, for 20,000 sequences repeated 30 times and for 600,000 sequences seen once."
     caption="Final validation loss against model size, for 20,000 sequences repeated for 30 epochs and for 600,000 sequences seen once."
 %}
+
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_repeat_curves.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=14
+    alt="Two panels of loss against training step, on the same y range, for 20,000 sequences repeated for 30 epochs at d4 to d8 and for the d8 baseline. Left: training loss, which falls throughout and ends at 3.089, 2.819, 2.533, 2.223 and 1.888 from d4 to d8, and at 2.899 for the baseline. Right: validation loss. From d5 to d8 it reaches a minimum and then rises, earlier and by more in larger models. It ends at 3.580, 3.699, 3.908, 4.194 and 4.585 from d4 to d8, and at 2.925 for the baseline."
+    caption="Training on 20,000 sequences repeated for 30 epochs at d4 to d8, shaded light to dark, next to the d8 baseline, which sees 600,000 sequences once. Left: training loss, averaged over one epoch of the 20,000 sequences (313 steps). Right: validation loss, on the same y range. One seed per run."
+%}
