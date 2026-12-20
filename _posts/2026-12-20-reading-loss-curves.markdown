@@ -45,10 +45,46 @@ We look at four of them:
 
 We train with learning rates from 0.000333 to 0.027, each three times the previous one. The default is 0.003.
 
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_shape_lr.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=1
+    alt="Five panels of training loss against training tokens, one per learning rate from 0.000333 to 0.027. All five drop steeply at first and then decline slowly. The 0.027 curve bends down more near the end."
+    caption="Training loss during training, one panel per learning rate. Training loss is the raw value at each step, unsmoothed. The loss axis is logarithmic and the token axis is linear, and all panels share the same axes. One seed per setting."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_overlay_lr.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=2
+    alt="Training loss against training tokens for the five learning rates in one panel. For most of the run 0.027 is the highest line and 0.003 the lowest, and 0.000333 ends the highest."
+    caption="The same runs in one panel, on the same axes and in the same colors. Training loss is the raw value at each step, unsmoothed. Where runs overlap, the ones with lower final loss are drawn on top."
+%}
+
 ### Batch size
 
 We train with batch sizes from 16 to 256 sequences, doubling each time. The default is 64. Every run sees the same
 number of tokens, so a larger batch means fewer updates.
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_shape_batch.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=3
+    alt="Five panels of training loss against training tokens, one per batch size from 16 to 256. The band of step-to-step variation is widest at batch size 16 and narrowest at 256. The initial drop takes more tokens at batch sizes 128 and 256."
+    caption="Training loss during training, one panel per batch size. Training loss is the raw value at each step, unsmoothed. The loss axis is logarithmic and the token axis is linear, and all panels share the same axes. Each point is one step, so the smaller batch sizes have more points: 37,500 steps at batch size 16 and 2,344 at 256. One seed per setting."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_overlay_batch.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=4
+    alt="Training loss against training tokens for the five batch sizes in one panel. Early on, batch size 256 is the highest line and 128 the second highest. Later the bands overlap, with batch size 16 the widest."
+    caption="The same runs in one panel, on the same axes and in the same colors. Training loss is the raw value at each step, unsmoothed. The smaller, noisier batch sizes are drawn underneath."
+%}
 
 ### Learning rate schedule
 
@@ -56,19 +92,46 @@ The default schedule decays the learning rate linearly. We compare it against a 
 decay, and against schedules that hold the learning rate flat and decay it only in the last 50% of training, only in the last 10%, or
 not at all.
 
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_shape_schedule.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=5
+    alt="Five panels of training loss against training tokens, for linear decay, cosine decay, and flat schedules that decay in the last 50%, in the last 10%, or never. The run that decays in the last 10% levels off and then bends down when the decay starts. The run with no decay stays level to the end."
+    caption="Training loss during training, one panel per learning rate schedule. All five start with the same short warmup to the same peak learning rate. Training loss is the raw value at each step, unsmoothed. The loss axis is logarithmic and the token axis is linear, and all panels share the same axes. One seed per setting."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_overlay_schedule.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=6
+    alt="Training loss against training tokens for the five schedules in one panel. The lines coincide at first and then separate, and the run with no decay ends the highest."
+    caption="The same runs in one panel, on the same axes and in the same colors. Training loss is the raw value at each step, unsmoothed. Where runs overlap, the ones with lower final loss are drawn on top, so they cover the others early in training, when the runs are nearly identical."
+%}
+
 ### Momentum
 
 Adam doesn't step along the latest gradient directly. It keeps a running average of past
 gradients, and $\beta_1$ sets how slowly that average forgets. We train with $\beta_1$ from
-0, which uses only the latest gradient, up to 0.99.
+0, which uses only the latest gradient, up to 0.95.
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p5a_beta1_curves.webp"
+    path="/assets/img/posts/loss_curves/p5_shape_beta1.webp"
     class="z-depth-1"
     zoomable=true
-    num=4
-    alt="Four panels of loss against optimizer step for Adam beta1 0, 0.5, 0.8, 0.9, 0.95 and 0.99. The top row is validation loss and the bottom row is training loss. The left column shows the whole run, where the 0.99 line spikes several times and ends at a validation loss of 5.17 while the other five end between 2.93 and 3.01. The right column starts at step 2,000 and zooms in on those five, with an inset of the last steps for 0.8, 0.9 and 0.95."
-    caption="Validation loss (top) and training loss (bottom) during training, one line per Adam $\beta_1$, shaded light (0) to dark (0.99). Left: the whole run, with steps on a log scale. Right: from step 2,000, zoomed in on the five values other than 0.99, which is above this range. The insets zoom in on the last steps of 0.8, 0.9 and 0.95, which nearly overlap. Training loss is averaged over the 94 steps between two validation evals. All runs use the default settings apart from $\beta_1$, with one seed each, and 0.9 is the default."
+    num=7
+    alt="Five panels of training loss against training tokens, one per Adam beta1 value: 0, 0.5, 0.8, 0.9 and 0.95. All five drop steeply at first and then decline slowly. Beta1 0 drops more slowly and has two visible single-step spikes."
+    caption="Training loss during training, one panel per Adam $\beta_1$. Training loss is the raw value at each step, unsmoothed. The loss axis is logarithmic and the token axis is linear, and all panels share the same axes. One seed per setting. $\beta_1=0.99$ is shown in the last section."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/loss_curves/p5_overlay_beta1.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=8
+    alt="Training loss against training tokens for the five beta1 values in one panel. Beta1 0 is the highest line and 0.5 the second highest, with the largest gaps early in training. The lines for 0.8, 0.9 and 0.95 nearly overlap."
+    caption="The same runs in one panel, on the same axes and in the same colors. Training loss is the raw value at each step, unsmoothed. Where runs overlap, the ones with lower final loss are drawn on top."
 %}
 
 ## What Makes a Loss Curve Smooth?
