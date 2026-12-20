@@ -41,7 +41,20 @@ We look at four of them:
 - **Learning rate schedule:** how the learning rate changes over the run
 - **Momentum ($\beta_1$):** how many past gradients each update averages over
 
-### Learning rate, batch size and schedule
+### Learning rate
+
+We train with learning rates from 0.000333 to 0.027, each three times the previous one. The default is 0.003.
+
+### Batch size
+
+We train with batch sizes from 16 to 256 sequences, doubling each time. The default is 64. Every run sees the same
+number of tokens, so a larger batch means fewer updates.
+
+### Learning rate schedule
+
+The default schedule decays the learning rate linearly. We compare it against a cosine
+decay, and against schedules that hold the learning rate flat and decay it only in the last 50% of training, only in the last 10%, or
+not at all.
 
 ### Momentum
 
@@ -53,7 +66,7 @@ gradients, and $\beta_1$ sets how slowly that average forgets. We train with $\b
     path="/assets/img/posts/hp_tuning/p5a_beta1_curves.webp"
     class="z-depth-1"
     zoomable=true
-    num=2
+    num=4
     alt="Four panels of loss against optimizer step for Adam beta1 0, 0.5, 0.8, 0.9, 0.95 and 0.99. The top row is validation loss and the bottom row is training loss. The left column shows the whole run, where the 0.99 line spikes several times and ends at a validation loss of 5.17 while the other five end between 2.93 and 3.01. The right column starts at step 2,000 and zooms in on those five, with an inset of the last steps for 0.8, 0.9 and 0.95."
     caption="Validation loss (top) and training loss (bottom) during training, one line per Adam $\beta_1$, shaded light (0) to dark (0.99). Left: the whole run, with steps on a log scale. Right: from step 2,000, zoomed in on the five values other than 0.99, which is above this range. The insets zoom in on the last steps of 0.8, 0.9 and 0.95, which nearly overlap. Training loss is averaged over the 94 steps between two validation evals. All runs use the default settings apart from $\beta_1$, with one seed each, and 0.9 is the default."
 %}
