@@ -48,6 +48,10 @@ time with nothing changed, to check that the setup is deterministic.
     caption="Loss minus the control's at each validation, for an unedited repeat and for a run with one token edited at step 0. Training loss is averaged over the steps between validations."
 %}
 
+{% comment %}
+TODO(p4-results): PLACEHOLDER FIGURE. Replace when pasar jobs 1403, 1404 finish, then remove PLACEHOLDER
+from the alt text and caption. Checklist: a1_basics/code/notes/p4_amplification.md in the course repo.
+{% endcomment %}
 {% include figure.liquid
     path="/assets/img/posts/one_token/p4a_edit_kinds.webp"
     class="z-depth-1 w-100"
@@ -78,6 +82,10 @@ There is one run for each combination.
     caption="Training loss gap between each edited run and the control, as a root mean square over bins of updates since the edited batch. One panel per edit time, one line per number of edited tokens."
 %}
 
+{% comment %}
+TODO(p4-results): PLACEHOLDER FIGURE. Replace when pasar jobs 1412, 1414 finish, then remove PLACEHOLDER
+from the alt text and caption. Checklist: a1_basics/code/notes/p4_amplification.md in the course repo.
+{% endcomment %}
 {% include figure.liquid
     path="/assets/img/posts/one_token/p4b_edit_time.webp"
     class="z-depth-1 w-100"
@@ -87,6 +95,10 @@ There is one run for each combination.
     caption="PLACEHOLDER: the dashed lines are made up, because those runs have not finished. Left: the control's training loss, with the step of each edit and the share of the total loss drop done by then. Right: training loss gap to the control after each edit, as a root mean square over bins of updates."
 %}
 
+{% comment %}
+TODO(p4-results): PLACEHOLDER FIGURE. Replace when pasar jobs 1419 to 1422 finish, then remove PLACEHOLDER
+from the alt text and caption. Checklist: a1_basics/code/notes/p4_amplification.md in the course repo.
+{% endcomment %}
 {% include figure.liquid
     path="/assets/img/posts/one_token/p4b_edit_size.webp"
     class="z-depth-1 w-75"
