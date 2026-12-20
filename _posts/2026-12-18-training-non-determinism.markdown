@@ -29,7 +29,10 @@ difference in loss comes from the edit.
 ## Editing a single token
 
 We start with the smallest edit, which is to replace one token. After the training data is
-shuffled, the token at position 100 of the first sequence is overwritten with token ID 17.
+shuffled, the token at position 100 of the first sequence is overwritten with token ID 17,
+which is the carriage return character in this tokenizer. The original token was `that`, so the text
+changes from "I cannot agree that" to "I cannot agree" followed by a carriage return.
+Nothing is added, deleted or shifted, and all other tokens stay the same.
 That sequence is in the first batch and is only seen once, so the two runs train on the same data from
 the second step onwards.
 
@@ -47,9 +50,14 @@ time with nothing changed, to check that the setup is deterministic.
 
 ## Varying the size and timing of the edit
 
-Next, we vary how many tokens are replaced and when the edit happens. The edit replaces
-1, 8 or 64 consecutive tokens in a single sequence. That sequence is in the first batch,
-or in the batch right after 4,700 or 8,460 updates. The 8-token edit is only run on the first batch.
+Next, we vary how many tokens are replaced and when the edit happens. Each edit overwrites
+1, 8 or 64 consecutive tokens, starting at position 100 of one sequence. Every overwritten
+token becomes the same carriage return token as before. The edited sequence is the first one in its batch:
+
+- **First batch:** 1, 8 or 64 tokens, starting at `that` in "I cannot agree that". The 1-token edit is the run from the previous section.
+- **After 4,700 updates:** 1 or 64 tokens, starting at `ition` in "attrition".
+- **After 8,460 updates:** 1 or 64 tokens, starting at `ise` in "advertisement".
+
 There is one run for each combination.
 
 {% include figure.liquid
