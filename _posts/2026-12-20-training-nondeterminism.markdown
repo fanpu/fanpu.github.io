@@ -87,8 +87,8 @@ So only the first two settings should matter for our runs.
     class="z-depth-1 w-100"
     zoomable=true
     num=1
-    alt="Two panels of loss against training tokens, training loss on the left and validation loss on the right. The curves of all runs lie almost on top of each other, falling from about 9 to just under 3."
-    caption="Training loss at every step (left, not averaged) and validation loss (right) for every run at the default settings, colored by what differs between the runs. Both loss axes are logarithmic."
+    alt="Grid of loss curves with one column per group of runs: all three sources, model seed, data seed, hardware and deterministic. Training and validation loss look the same in every column. In the bottom row, zoomed in on the last 5% of training, the runs of each group can be told apart, and the two deterministic runs are one line."
+    caption="Loss curves of every run at the default settings, with one column for each thing that differs between the runs. Top: training loss at every step (light) and its average between validations (dark). Middle: validation loss. Bottom: validation loss zoomed in on the last 5% of training, with one shade per run. The top two rows have log loss axes. The two deterministic runs are identical and draw as one line."
 %}
 
 {% include figure.liquid
@@ -154,8 +154,8 @@ So only the first two settings should matter for our runs.
     class="z-depth-1 w-100"
     zoomable=true
     num=8
-    alt="Two panels of loss against training tokens for five settings, training loss on the left and validation loss on the right. The runs with twice the tokens extend to 1.2 billion tokens and end lowest."
-    caption="Training loss at every step (left, not averaged) and validation loss (right) for every run, colored by setting. Both loss axes are logarithmic."
+    alt="Grid of loss curves with one column per setting: default, learning rate 0.009, batch size 16, depth 6 and twice the tokens. Training loss is noisiest at batch size 16. In the bottom row, zoomed in on the last 5% of training, the runs at learning rate 0.009 are the most spread out."
+    caption="Loss curves of every run, with one column per setting. Top: training loss at every step (light) and its average between validations (dark). Middle: validation loss. Bottom: validation loss zoomed in on the last 5% of training, with one shade per run. The top two rows have log loss axes. Each zoomed panel is centered on its own losses, but all of them span the same range of loss."
 %}
 
 {% include figure.liquid
