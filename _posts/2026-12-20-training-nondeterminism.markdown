@@ -16,6 +16,34 @@ authors:
 toc: true
 ---
 
+## Why Do Two Identical Runs Differ?
+
+When a change to a training recipe improves the loss by 0.003, is that a real
+improvement, or would you have gotten it just by running the same recipe again?
+To answer this, we need to know how much the final loss varies between runs
+where nothing meaningful has changed.
+
+In a standard training run, there are three sources of randomness:
+
+- **Initialization**: the model seed sets the starting weights
+- **Data order**: the data seed sets the order in which training sequences are seen
+- **Hardware nondeterminism**: floating point addition is not associative, so
+  $(a + b) + c$ and $a + (b + c)$ can differ in the last few bits. Some GPU operations
+  add numbers in an order that changes from run to run, so even two runs with the same
+  seeds can drift apart
+
+In this post, we measure how much the loss varies when all three change together,
+how much each one contributes on its own, and whether the choice of
+hyperparameters makes runs more or less noisy.
+
+## Setup
+
+We use the same default d8 recipe as the
+[hyperparameter tuning post](/blog/2026/notes-on-hyperparameter-tuning/), trained on 614.4M tokens.
+To vary one source at a time, we change only the model seed, only the data seed, or
+neither. As a control, we also train two runs with PyTorch's deterministic mode turned on,
+which forces GPU operations to give the same result every time.
+
 {% include figure.liquid
     path="/assets/img/posts/nondeterminism/p3_variation.webp"
     class="z-depth-1 w-100"
