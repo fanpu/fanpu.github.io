@@ -102,39 +102,3 @@ model with an initialization from another seed, and the two initializations with
     alt="Weight norm divided by initial norm against training step, one line per model from d4 to d9. Every line starts at 1, rises steeply at first and flattens after about step 6,000. Larger models end higher, from 2.91 for d4 to 4.35 for d9."
     caption="Norm of the attention and MLP weights during training, divided by its value at initialization, $\lVert W_t \rVert_F / \lVert W_0 \rVert_F$. It is logged every 100 steps and is not smoothed. This is the size of the weights, not their distance from initialization. Same runs as Figure 1. One seed."
 %}
-
-{% include figure.liquid
-    path="/assets/img/posts/weight_movement/p7_equilibrium.webp"
-    class="z-depth-1"
-    zoomable=true
-    num=4
-    alt="Four panels from d8 runs at a constant learning rate. Weight size levels off at a lower value for higher weight decay, from 0.186 at weight decay 0.0333 to 0.035 at 0.9. Final weight size follows the square root of learning rate over twice the weight decay, slightly below the line. Gradient size is larger for higher weight decay. For query and key matrices, gradient size falls in proportion to one over weight size."
-    caption="d8 runs at a constant learning rate (LR). Left: root mean square (RMS) of the attention and MLP weights, and of their gradients before clipping, at LR 0.003 and four weight decays (WD). Top right: final weight RMS of six runs. The dashed line is the predicted equilibrium, where the shrinkage from weight decay balances the growth from Adam updates. It is not fitted, and assumes that each update has RMS equal to the LR and is perpendicular to the weights. Bottom right: the query and key matrices only. Their dashed line has the slope of 1 / weight RMS, with its height fitted. Final values average the last 10 logged points, taken every 100 steps. One seed."
-%}
-
-{% include figure.liquid
-    path="/assets/img/posts/weight_movement/p7_decay.webp"
-    class="z-depth-1"
-    zoomable=true
-    num=5
-    alt="Weight size and gradient size during training for five weight decays under linear learning rate decay. At weight decay 0.1 and 0.3 the weights grow, peak and then shrink. At 0.9 they shrink throughout most of training. At 0.0111 they grow until late in training. Gradients are larger for higher weight decay and rise as the weights shrink."
-    caption="The same two quantities for d8 runs whose LR decays linearly from 0.003 to 0, at five weight decays. Values are logged every 100 steps and are not smoothed. One seed."
-%}
-
-{% include figure.liquid
-    path="/assets/img/posts/weight_movement/p7_groups_weight.webp"
-    class="z-depth-1"
-    zoomable=true
-    num=6
-    alt="Weight size during training for five layer types, at four weight decays, and a summary panel. Query and key, value and output projection, MLP and output layer weights end at a lower value for higher weight decay. Embedding weights keep growing, to about 0.27 at weight decays 0.0333, 0.1 and 0.3 and to about 0.3 at 0.9. In the summary panel the first four types lie slightly below the predicted line."
-    caption="Weight RMS by layer type, for the runs in Figure 4. The first five panels are at LR 0.003. The embedding has no weight decay in this code, so the labels in its panel give the weight decay of the other layers. Bottom right: final weight RMS of all six runs for the four types that have weight decay, with the same predicted line as in Figure 4. One seed."
-%}
-
-{% include figure.liquid
-    path="/assets/img/posts/weight_movement/p7_groups_gradient.webp"
-    class="z-depth-1"
-    zoomable=true
-    num=7
-    alt="Gradient size during training for five layer types, at four weight decays, and a summary panel. In every type gradients end larger at higher weight decay. In the summary panel gradients are larger where weights are smaller, and at a given weight size they are largest in the output layer, then the value and output projections."
-    caption="Gradient RMS before clipping by layer type, for the same runs. The vertical ranges differ between panels. Bottom right: final gradient RMS against final weight RMS for all six runs. One seed."
-%}
