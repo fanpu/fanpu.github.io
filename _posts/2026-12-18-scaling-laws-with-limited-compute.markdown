@@ -152,8 +152,8 @@ both protections against a high LR removed, from d4 to d8.
     class="z-depth-1 w-75"
     zoomable=true
     num=9
-    alt="Final validation loss against model size from d4 to d8, for LR 0.03 with and without warmup and gradient clipping."
-    caption="Final validation loss against model size at LR 0.03, with and without warmup and gradient clipping."
+    alt="Final validation loss against training FLOPs on a log scale, with one line per recipe and one point per model size from d4 to d8. The loss is 3.290, 3.155, 3.056, 2.985 and 2.925 for the baseline at LR 0.003, 3.320, 3.202, 3.106, 3.063 and 3.017 at LR 0.03, and 3.326, 3.202, 3.138, 3.061 and 3.037 at LR 0.03 without warmup or gradient clipping."
+    caption="Final validation loss against training FLOPs from d4 to d8: the baseline, LR 0.03, and LR 0.03 without warmup or gradient clipping. One seed per point."
 %}
 
 **SGD.** SGD in place of AdamW, at the AdamW learning rate of 0.003.
