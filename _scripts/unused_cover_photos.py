@@ -23,7 +23,7 @@ for d in SEARCH:
 # date each photo was first committed
 added = {}
 log = subprocess.run(
-    ["git", "log", "--diff-filter=A", "--name-only", "--format=@%ad", "--date=short", "--", "assets/img/posts"],
+    ["git", "log", "--no-renames", "--diff-filter=A", "--name-only", "--format=@%ad", "--date=short", "--", "assets/img/posts"],
     cwd=ROOT, capture_output=True, text=True).stdout
 date = None
 for line in log.splitlines():
