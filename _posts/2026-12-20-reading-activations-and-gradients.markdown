@@ -62,6 +62,15 @@ schedule and momentum, and ask how each one changes the gradients and activation
 
 ### Learning rate
 
+{% include figure.liquid
+    path="/assets/img/posts/activations_gradients/p6b_lr.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=3
+    alt="Gradient RMS and activation RMS against training tokens at five learning rates. After the first few samples, higher learning rates mostly have lower gradient RMS, and they have higher activation RMS. The activation RMS at 0.027 starts above 7,000 and ends near 80."
+    caption="Gradients and activations during training at five learning rates. Gradient RMS is over all the gradients in the model, before clipping, and is multiplied by 100,000 on the axis. Activation RMS is of the residual stream after the last layer, on one training batch. Both are logged every 100 steps and drawn unsmoothed, with a marker at every sample. Both vertical axes are logarithmic. The gradient at step 0, 0.0027 at every learning rate, is left out. One seed per setting."
+%}
+
 ### Batch size
 
 A larger batch averages the gradient over more sequences, which cancels out some of its noise. The gradient RMS can
