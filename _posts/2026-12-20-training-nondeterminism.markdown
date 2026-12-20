@@ -80,13 +80,15 @@ torch.backends.cudnn.allow_tf32 = False            # default: True
 
 So only the first two settings should matter for our runs.
 
+## How Much Does the Loss Vary?
+
 {% include figure.liquid
-    path="/assets/img/posts/nondeterminism/p3_variation.webp"
+    path="/assets/img/posts/nondeterminism/p3_full_curves_sources.webp"
     class="z-depth-1 w-100"
     zoomable=true
     num=1
-    alt="Two dot plots of final validation loss with one dot per run. Left: runs grouped by what differs between them. Varying all three sources, only the model seed, only the data seed or only the hardware each scatters the loss by a few thousandths, and the two deterministic runs are level. Right: runs grouped by setting, as loss minus the mean of the setting. The spread is widest at learning rate 0.009."
-    caption="Final validation loss of repeated d8 runs, one dot per run. Left: default settings, grouped by what differs between the runs. The star is the default run, which shares its other seeds with the runs in those groups. Right: loss minus the mean of each setting, with the model and data seeds varied together."
+    alt="Two panels of loss against training tokens, training loss on the left and validation loss on the right. The curves of all runs lie almost on top of each other, falling from about 9 to just under 3."
+    caption="Training loss at every step (left, not averaged) and validation loss (right) for every run at the default settings, colored by what differs between the runs. Both loss axes are logarithmic."
 %}
 
 {% include figure.liquid
@@ -96,4 +98,89 @@ So only the first two settings should matter for our runs.
     num=2
     alt="Left: validation loss minus the mean of ten runs against training tokens, with the runs that end highest and lowest highlighted. Right: standard deviation across the ten runs against training tokens on log axes, for training and validation loss. Both fall from above 0.01 early in training to below 0.005 at the end."
     caption="Loss during training for ten default d8 runs with different model and data seeds. Left: validation loss minus the mean of the ten runs. Right: standard deviation across the ten runs. Training loss is averaged over the steps between validations."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/nondeterminism/p3_final_distribution.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=3
+    alt="Normal quantile plot of final validation loss with ten points for the default and ten for learning rate 0.009. Nearly all points lie inside the gray band around the diagonal line."
+    caption="The ten final validation losses at the default settings and at learning rate 0.009, standardized within each setting, against the quantiles of a normal distribution. The line is a perfect match, and the band holds 95% of simulated normal samples of ten at each position."
+%}
+
+## Where Does the Variation Come From?
+
+{% include figure.liquid
+    path="/assets/img/posts/nondeterminism/p3_variation_sources.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=4
+    alt="Dot plot of final validation loss for five groups of runs. All three sources: 2.926 to 2.933. Model seed only: 2.924 to 2.930. Data seed only: 2.925 to 2.928. Hardware only: 2.925 to 2.927. The two deterministic runs are level at 2.928."
+    caption="Final validation loss of each run at the default settings, grouped by what differs between the runs. The star is the default run, which belongs to the three middle groups. Dots are moved sideways only so they don't overlap."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/nondeterminism/p3_diff_default.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=5
+    alt="Grid of ten panels of loss minus the default run's loss over training, one column per source of variation, with training loss on top and validation loss below. Differences are largest at the start of training in every column."
+    caption="Each run's loss minus the default run's loss at the same step. Training loss (top) is averaged over the steps between validations. The vertical axis is linear within ±0.01 and logarithmic beyond. The two deterministic runs are identical and draw as one line."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/nondeterminism/p3_variance_sources.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=6
+    alt="Left: standard deviation of validation loss against training tokens for each source, falling over training. Right: final variance per source with interval bars that overlap heavily. The additive prediction and the measured variance of all three sources are both about 7 millionths."
+    caption="Left: standard deviation of validation loss across runs during training. Right: variance of the final validation loss with 95% intervals. The additive prediction is model seed plus data seed minus hardware variance, because the seed runs also contain hardware noise. Its interval extends below zero, and its line has gaps where the prediction is negative."
+%}
+
+## Do Hyperparameters Change the Variation?
+
+{% include figure.liquid
+    path="/assets/img/posts/nondeterminism/p3_variation_settings.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=7
+    alt="Dot plot of final validation loss around the mean of each setting. The standard deviations are 0.0024 for the default, 0.0054 for learning rate 0.009, 0.0019 for batch size 16, 0.0009 for depth 6 and 0.0010 for twice the tokens."
+    caption="Final validation loss of each run minus the mean of its setting, with the number of runs and standard deviation (SD) of each setting. The model and data seeds change together. Dots are moved sideways only so they don't overlap."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/nondeterminism/p3_full_curves_settings.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=8
+    alt="Two panels of loss against training tokens for five settings, training loss on the left and validation loss on the right. The runs with twice the tokens extend to 1.2 billion tokens and end lowest."
+    caption="Training loss at every step (left, not averaged) and validation loss (right) for every run, colored by setting. Both loss axes are logarithmic."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/nondeterminism/p3_diff_settings.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=9
+    alt="Grid of ten panels of loss minus the mean of the setting's runs over training, one column per setting, with training loss on top and validation loss below. The validation differences narrow during training, and stay widest at learning rate 0.009."
+    caption="Each run's loss minus the mean of its setting's runs at the same step. Training loss (top) is averaged over the steps between validations. The vertical axis is linear within ±0.01 and logarithmic beyond."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/nondeterminism/p3_variance_settings.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=10
+    alt="Left: standard deviation of validation loss against share of training for five settings. Right: standard deviation of the final loss against its mean, with interval bars. The bars for settings with two or three runs are much longer than those with ten."
+    caption="Left: standard deviation of validation loss across runs during training. Right: standard deviation of the final validation loss against its mean, with 95% intervals. The default and batch size 16 have nearly the same mean, so they are drawn 0.003 to either side of it."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/nondeterminism/p3_variation_vs_final.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=11
+    alt="Line plot of correlation with the final loss against share of training for the default and learning rate 0.009. Both start near zero, rise unevenly, and approach 1 by the end."
+    caption="Correlation across ten seeds between the validation loss at each point in training and the final validation loss. The gray band is the 95% range for ten unrelated runs."
 %}
