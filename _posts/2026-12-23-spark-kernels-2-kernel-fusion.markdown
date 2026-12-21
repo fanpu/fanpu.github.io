@@ -96,14 +96,14 @@ goes through the same pair.
     class="img-fluid arch-figure"
     zoomable=true
     num=1
-    alt="Two stacks of kernels for one query tensor on a shared time axis, read from bottom to top. In the forward pass, the first kernel reads q (64 MiB), applies RoPE and finds the norm's scale in 0.86 ms. The rotated q (128 MiB) goes through memory to a second kernel, which applies the scale and casts to bf16 in 0.82 ms, for 1.67 ms in total. In the backward pass, the RMSNorm kernel reads the gradient of the output (64 MiB) and the rotated q saved from the forward pass (128 MiB) and takes 1.59 ms. The gradient of the rotated q (128 MiB) goes through memory to the RoPE backward kernel, which takes 0.82 ms, for 2.40 ms in total."
-    caption="The kernels torch.compile made for one query tensor in layers 1 to 7, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of the stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The normalized query is q′, and d marks a gradient, so rotated dq is the gradient of the rotated query. Tensors of 64 MiB are bf16 and tensors of 128 MiB are float32. The boxes inside a panel aren't drawn to time. The norm's scale, about 2 MiB per tensor, is left out. Times are measured, as the mean per call in a profiled training step, and sizes and types are from the generated code (job 96)."
+    alt="Two stacks of kernels for one query tensor on a shared time axis, read from bottom to top. In the forward pass, the first kernel reads q (64 MiB), applies RoPE and finds 1/RMS, the first half of QK norm, in 0.86 ms. The rotated q (128 MiB) goes through memory to a second kernel, which multiplies by 1/RMS, the second half of QK norm, and casts to bf16 in 0.82 ms, for 1.67 ms in total. In the backward pass, the QK norm kernel reads the gradient of the output (64 MiB) and the rotated q saved from the forward pass (128 MiB) and takes 1.59 ms. The gradient of the rotated q (128 MiB) goes through memory to the RoPE backward kernel, which takes 0.82 ms, for 2.40 ms in total."
+    caption="The kernels torch.compile made for one query tensor in layers 1 to 7, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of the stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. QK norm divides each head vector by its root mean square (RMS), and here half of it runs in each forward kernel. The normalized query is q′, and d marks a gradient, so rotated dq is the gradient of the rotated query. Tensors of 64 MiB are bf16 and tensors of 128 MiB are float32. The boxes inside a panel aren't drawn to time. The values of 1/RMS, about 2 MiB per tensor, also pass between the two forward kernels but aren't drawn. Times are measured, as the mean per call in a profiled training step, and sizes and types are from the generated code (job 96)."
 %}
 
 The split falls in the middle of the norm. In the forward pass, the first
 kernel does the whole rotation and the first half of the norm, which is finding
-the scale $$1/\sqrt{\mathrm{mean}(x^2) + \epsilon}$$ for each head vector. The
-second kernel only multiplies by that scale and the weight and casts to bf16,
+the scale $$1/\sqrt{\mathrm{mean}(x^2) + \epsilon}$$ for each head vector,
+written 1/RMS in the figure. The second kernel only multiplies by that scale and the weight and casts to bf16,
 but to do so it has to read back the whole float32 tensor that the first one
 just wrote. In the backward pass, the same thing happens to the gradient of the
 rotated query, and the norm kernel also reads the rotated query that the
@@ -160,8 +160,8 @@ Figure 3 shows both.
     class="img-fluid arch-figure"
     zoomable=true
     num=3
-    alt="Kernels for one layer's queries and keys on a shared time axis, read from bottom to top. Torch compiled, four kernels run one after another. RoPE and finding the norm's scale take 0.86 ms for q and 0.86 ms for k, then applying the scale takes 0.82 ms for q and 0.82 ms for k, 3.34 ms in total. Fused, one kernel does all three operations for both q and k in 1.20 ms."
-    caption="The forward kernels for one layer's queries and keys, before and after the fusion, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The normalized query and key are q′ and k′. The norm scales, about 2 MiB per tensor, are left out. Times are measured, as the mean per call in a profiled training step. The torch compiled ones are from layers 1 to 7 (job 96) and the fused one is from job 160."
+    alt="Kernels for one layer's queries and keys on a shared time axis, read from bottom to top. Torch compiled, four kernels run one after another. RoPE and the first half of QK norm, finding 1/RMS, take 0.86 ms for q and 0.86 ms for k. The second half, multiplying by 1/RMS, takes 0.82 ms for q and 0.82 ms for k, 3.34 ms in total. Fused, one kernel does RoPE and all of QK norm for both q and k in 1.20 ms."
+    caption="The forward kernels for one layer's queries and keys, before and after the fusion, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. QK norm finds 1/RMS for each head vector and multiplies by it. Torch.compile splits those two steps between kernels, and the fused kernel does both. The normalized query and key are q′ and k′. The values of 1/RMS, about 2 MiB per tensor, aren't drawn. Times are measured, as the mean per call in a profiled training step. The torch compiled ones are from layers 1 to 7 (job 96) and the fused one is from job 160."
 %}
 
 My first version was slower than it should have been, at 1.68 ms and about
@@ -179,7 +179,7 @@ became one that takes 1.78 ms (Figure 4).
     class="img-fluid arch-figure"
     zoomable=true
     num=4
-    alt="Kernels for the backward pass of one layer's queries and keys on a shared time axis, read from bottom to top. Torch compiled, the RMSNorm backward takes 1.59 ms for k and 1.59 ms for q, then the RoPE backward takes 0.82 ms for k and 0.82 ms for q, 4.81 ms in total. Fused, one kernel does both operations for q and k in 1.78 ms."
+    alt="Kernels for the backward pass of one layer's queries and keys on a shared time axis, read from bottom to top. Torch compiled, the QK norm backward takes 1.59 ms for k and 1.59 ms for q, then the RoPE backward takes 0.82 ms for k and 0.82 ms for q, 4.81 ms in total. Fused, one kernel does both operations for q and k in 1.78 ms."
     caption="The backward kernels for one layer's queries and keys, read like Figure 3. d marks a gradient, so dq′ is the gradient of the normalized query. Each norm's backward also reads a tensor saved in the forward pass, which isn't drawn. The torch compiled kernels read the 128 MiB rotated tensors and the fused one reads the 64 MiB bf16 inputs. The norm scales are left out too. Times are measured, as the mean per call in a profiled training step (job 96 for torch compiled, layers 1 to 7, and job 160 for fused)."
 %}
 
