@@ -2,7 +2,7 @@
 layout: about
 title: About
 permalink: /
-subtitle: ML Research Engineer, based in New York
+subtitle: ML Researcher, based in San Francisco
 
 profile:
   align: left
