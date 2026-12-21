@@ -21,6 +21,12 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Which optimizer tricks matter at which batch size"
+  url: /artifacts/batch-size-noisy-quadratic-model/
+  thumb: /assets/img/artifacts/batch-size-noisy-quadratic-model.webp
+  date: 2026-12-21
+  blurb: "Doubling the batch size halves the number of training steps, but only up to a point, and where that point sits depends on the optimizer. This walks through a 2019 paper by Zhang and coauthors that explains why with a noisy quadratic model small enough to solve by hand. Momentum and preconditioning turn out to help when batches are large, while weight averaging and learning rate decay help when they are small. The page derives each formula line by line and recomputes the paper's figures in your browser, so you can tune the learning rate yourself and watch the two regimes appear. (NeurIPS 2019)"
+
 - title: "Weight decay sets how fast your weights turn"
   url: /artifacts/rotational-equilibrium-weight-decay/
   thumb: /assets/img/artifacts/rotational-equilibrium-weight-decay.webp
