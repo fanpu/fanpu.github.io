@@ -669,3 +669,10 @@ d-article p.table-caption {
   color: var(--global-theme-color);
   background-color: transparent;
 }
+
+// Architecture figures are drawn for a phone-width column. Distill stretches
+// every figure image to the full text width, which makes them far too large.
+figure img.arch-figure {
+  width: 420px;
+  max-width: 100%;
+}

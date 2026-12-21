@@ -3,6 +3,8 @@
 Data: spark-llm-kernels RESULTS.md "What the compiler generates for a step (job 96)" and
 results/compiled_kernels/kernels.json for the compiled kernels, results/rotary_v2.md (job 160)
 for the fused kernel.
+
+Figure 1 is drawn in architecture.html.
 """
 import io
 
@@ -266,81 +268,5 @@ def liger_extra_kernels():
     plt.close(fig)
 
 
-def split_kernels():
-    """Figure 1: the two kernels Inductor made per tensor in layers 1 to 7, forward and backward.
-
-    Tensor sizes, dtypes and times are from results/compiled_kernels/kernels.json (job 96). Times are the mean
-    per call, over 14 calls per step for each kernel except the backward rotary one, which has 15.
-    The 2 MiB of norm scales is left out.
-    """
-    first, second = 11.988 / 14, 11.4164 / 14
-    norm_bwd, rot_bwd = 22.1968 / 14, 12.2668 / 15
-    x0, x1, gap = 0.45, 9.55, 0.2
-    u = 1.36                                          # axes units per 64 MiB
-    ms_w = (x1 - x0 - gap) / (norm_bwd + rot_bwd)     # axes units per millisecond, shared by both panels
-    f_end = x0 + ms_w * (first + second) + gap
-    g_f, g_b = (f_end - x0 - 4 * u) / 2, (x1 - x0 - 6 * u) / 3
-    rq_f, rg_b = x0 + u + g_f, x0 + u + g_b
-    sv_b = rg_b + 2 * u + g_b
-    panels = [
-        dict(top=97, name="Forward pass", total=f"384 MiB moved in {first + second:.2f} ms", end=f_end,
-             blocks=[(x0, 1, "q in", False), (rq_f, 2, "rotated q", True), (f_end - u, 1, "q out", False)],
-             boxes=[(x0, first, "First kernel", "rotate q,\nfind the norm's scale"),
-                    (x0 + ms_w * first + gap, second, "Second kernel", "multiply by scale and\nweight, cast to bf16")],
-             arrows=[(x0 + u / 2, "read", False), (rq_f + u / 2, "write", True),
-                     (rq_f + 1.5 * u, "read", True), (f_end - u / 2, "write", False)]),
-        dict(top=46, name="Backward pass", total=f"512 MiB moved in {norm_bwd + rot_bwd:.2f} ms", end=x1,
-             blocks=[(x0, 1, "q in\ngradient", False), (rg_b, 2, "rotated q\ngradient", True),
-                     (sv_b, 2, "rotated q,\nsaved from forward", True), (x1 - u, 1, "q out\ngradient", False)],
-             boxes=[(x0, rot_bwd, "Rotary kernel", "undo the rotation,\ncast to bf16"),
-                    (x0 + ms_w * rot_bwd + gap, norm_bwd, "Norm kernel",
-                     "turn the gradient of q out\ninto the gradient of rotated q")],
-             arrows=[(x0 + u / 2, "write", False), (rg_b + u / 2, "read", True), (rg_b + 1.5 * u, "write", True),
-                     (sv_b + u, "read", True), (x1 - u / 2, "read", False)]),
-    ]
-    fig = plt.figure(figsize=(4.8, 4.5))
-    ax = fig.add_axes([0, 0, 1, 0.89])
-    ax.set_xlim(0, 10)
-    ax.set_ylim(0, 100)
-    ax.axis("off")
-    fig.text(0.5, 0.98, "The split sends float32 tensors out and back", ha="center", va="top", fontsize=11.5,
-             fontweight="bold", color=INK)
-    fig.text(0.5, 0.932, "One query tensor. Tensors are drawn to size, and kernels to the time they take.",
-             ha="center", va="top", fontsize=8, color=INK2)
-    for p in panels:
-        top = p["top"]
-        strip, box = top - 17, top - 41
-        ax.text(x0 - 0.2, top, p["name"], ha="left", va="center", fontsize=9, fontweight="bold", color=INK)
-        ax.text(x1 + 0.2, top, p["total"], ha="right", va="center", fontsize=9, color=INK)
-        ax.add_patch(FancyBboxPatch((x0 - 0.2, strip), p["end"] - x0 + 0.4, 13,
-                                    boxstyle="round,pad=0,rounding_size=0.15",
-                                    facecolor="#f2f3f5", edgecolor=INK3, lw=0.7, zorder=1))
-        if p["end"] < x1:
-            ax.text(p["end"] + 0.4, strip + 6.5, "Memory", ha="left", va="center", fontsize=8, color=INK2)
-            ax.text(p["end"] + 0.4, box + 6.5, "Kernels", ha="left", va="center", fontsize=8, color=INK2)
-        for x, n, label, hot in p["blocks"]:
-            ax.add_patch(Rectangle((x, strip + 1.8), n * u, 9.4, facecolor="white", edgecolor=MEMORY if hot else INK2,
-                                   lw=1.4 if hot else 0.8, zorder=3))
-            ax.text(x + n * u / 2, strip + 6.5, label, ha="center", va="center", fontsize=7, color=INK,
-                    linespacing=1.15, zorder=4)
-        for x, t, name, what in p["boxes"]:
-            w = ms_w * t
-            ax.add_patch(FancyBboxPatch((x, box), w, 13, boxstyle="round,pad=0,rounding_size=0.15",
-                                        facecolor="white", edgecolor=INK, lw=0.9, zorder=1))
-            ax.text(x + w / 2, box + 10.4, f"{name}, {t:.2f} ms", ha="center", va="center", fontsize=7.5,
-                    fontweight="bold", color=INK)
-            ax.text(x + w / 2, box + 4.7, what, ha="center", va="center", fontsize=7, color=INK, linespacing=1.15)
-        for x, kind, hot in p["arrows"]:
-            ends = [(x, strip + 1.4), (x, box + 13.3)]
-            tail, head = ends if kind == "read" else ends[::-1]
-            col = MEMORY if hot else INK2
-            ax.annotate("", head, tail, zorder=5, arrowprops=dict(arrowstyle="-|>", color=col, lw=1.6 if hot else 1.0,
-                                                                  shrinkA=0, shrinkB=0, mutation_scale=9))
-            ax.text(x + 0.13, (strip + box + 13) / 2, kind, ha="left", va="center", fontsize=7, color=col)
-    save(fig, "p2-split-kernels")
-    plt.close(fig)
-
-
 liger_alone_vs_step()
 liger_extra_kernels()
-split_kernels()
