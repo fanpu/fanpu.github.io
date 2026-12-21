@@ -76,14 +76,23 @@ up pre-activations. The down projection then maps $$h$$ back to width 512.
 
 Each of $$g$$, $$u$$ and $$h$$ holds 65,536 × 1,792 bf16 values, which is
 $$65536 \times 1792 \times 2 = 234{,}881{,}024$$ bytes, or 224 MiB. That's 3.5
-times the size of $$x$$. The compiled trainer computes $$h$$ with three
-kernels. One cuBLAS matrix multiply writes $$g$$, a second writes $$u$$, and
-then a compiler-generated kernel reads both back and writes $$h$$. That third
-kernel moves three 224 MiB tensors, about 705 MB. In Part 1's profile it took
-23.4 ms over its 8 calls per step, so 2.93 ms per call, which works out to
-241 GB/s. That is copy speed, within the 176 to 267 GB/s that Part 1 found for
-every large elementwise kernel. The kernel was already as fast as the memory
-allows, so the only way to make it faster was to get rid of the round trip.
+times the size of $$x$$. The compiled trainer runs the MLP's forward as the four
+kernels in Figure 2.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p3-swiglu.webp"
+    class="img-fluid"
+    zoomable=true
+    num=2
+    alt="Diagram of the MLP, read from bottom to top. The input x, 64 MiB, goes to two matrix multiplies side by side, x W_gate and x W_up, 2.01 ms each. Their outputs g and u, 224 MiB each, go into the SiLU gate, 2.92 ms, which writes h, 224 MiB. The down projection, 1.83 ms, turns h into the 64 MiB output. A dashed box around the first three kernels says this post makes them one kernel."
+    caption="The forward pass of one MLP, from bottom to top. Each box is one kernel and its height is the time it took, the mean per call in a profiled step (job 96). Each arrow is a tensor written to memory and read back. Blue boxes are matrix multiplies and the orange one is elementwise. The gate and up multiplies are drawn side by side, but the GPU runs them one after the other. The casts of the weights to bf16, about 0.03 ms each, are left out."
+%}
+
+The SiLU gate does the least arithmetic of the four and takes the longest. It
+reads $$g$$ and $$u$$ back from memory and writes $$h$$, about 705 MB in total,
+in 2.92 ms. That works out to 241 GB/s, which is copy speed. The kernel was
+already as fast as the memory allows, so the only way to make it faster was to
+get rid of the round trip.
 
 ## Fusing the gate into the epilogue
 
@@ -100,7 +109,7 @@ $$65536 / 128 = 512$$ and $$1792 / 64 = 28$$.
     path="/assets/img/posts/spark-kernels/p3-epilogue.gif"
     class="img-fluid"
     zoomable=true
-    num=2
+    num=3
     alt="Animation of one program of the fused kernel. A row strip of x and column strips of W_gate and W_up are each split into 16 slices along K. Step by step, one slice of each is highlighted and two tiles labelled g and u, inside a dashed box labelled Registers, get darker. Then arrows from g and u point to a new tile h between them, and an orange arrow carries h down into a band labelled Memory."
     caption="One program of the fused gate and up kernel. Over the 16 steps of the K loop (K = 512 in steps of 32, as in the real kernel), a slice of x and a slice of each weight are multiplied into two tiles held in registers, drawn darker as they accumulate. The epilogue computes h = silu(g) · u, and only h is written to memory. The drawn sizes are illustrative. This is the kernel without gradients. In training it also stored g and u, as explained below."
 %}
@@ -145,7 +154,7 @@ reads $$\mathrm{d}h$$, so it moves four.
     path="/assets/img/posts/spark-kernels/p3-bytes.webp"
     class="img-fluid"
     zoomable=true
-    num=3
+    num=4
     alt="Grouped horizontal bar chart of MiB read plus written per MLP layer. Forward in training, separate kernels 1,120 and fused 672. Forward in evaluation, separate 1,120 and fused 224. Backward, separate 1,344 and fused 896."
     caption="Calculated memory traffic on the 224 MiB tensors (g, u, h and their gradients) for one MLP layer, with separate kernels (grey) and the fused kernels (green). Each bar is a whole number of 224 MiB tensors. Reads of x and of the weights are not counted. The evaluation row assumes the separate path runs the same three kernels as in training."
 %}
@@ -194,7 +203,7 @@ $$
 With the merged weight this is a single matrix multiply with $$K = 1{,}536$$,
 so the three products are added inside the K loop. The step got 10.3 ms
 faster, averaged over two pairs of runs (job 163), and the projected run time
-dropped 2.7%. Figure 4 shows where the profile changed. Most of the saving was
+dropped 2.7%. Figure 5 shows where the profile changed. Most of the saving was
 in the backward matrix multiplies and in the normalization backward that
 receives $$\mathrm{d}x$$, which now reads a single gradient. Against that, the
 merged path needs the query, key and value gradients in one buffer, and copying
@@ -204,7 +213,7 @@ the value gradient into it cost 4.9 ms.
     path="/assets/img/posts/spark-kernels/p3-qkv-profile.webp"
     class="img-fluid"
     zoomable=true
-    num=4
+    num=5
     alt="Horizontal waterfall chart of the change in GPU time per step from merging the query, key and value projections. Backward matmuls minus 7.91 ms, normalization backward minus 5.73 ms, value gradient copy plus 4.85 ms, forward matmuls minus 1.05 ms, other kernels plus 0.19 ms, ending at a total of minus 9.65 ms for all GPU kernels."
     caption="Measured change in GPU kernel time per step from merging the query, key and value projections, from two profiles of 3 steps each (job 162 with the merge, job 163 without it). Each bar starts where the one above it ends. Blue bars are matrix multiplies and vermilion bars are memory-bound kernels. The normalization backward bar covers all compiler-generated backward kernels, most of which is the normalization backward. The value gradient copy is the extra time of the merged rotary backward kernel. Other kernels is the remainder, calculated as the total minus the four bars above it. The 9.65 ms total is kernel time in these profiles, which is why it differs from the 10.3 ms of step time saved in the paired runs."
 %}
@@ -224,12 +233,12 @@ fewer bytes to save.
     path="/assets/img/posts/spark-kernels/p3-three-fusions.webp"
     class="img-fluid"
     zoomable=true
-    num=5
+    num=6
     alt="Horizontal bar chart of step time saved. SiLU gate in the MLP 41.1 ms, with a dashed line at 33 ms labelled calculated from bytes. Merged query, key and value 10.3 ms. Residual add and RMSNorm 2.9 ms. Dots on the bar ends mark individual paired runs."
     caption="Measured step time saved by each fusion in this post, from timing the trainer with and without it in the same job. Bars are means and dots are the individual pairs, one pair for the gate (job 155), two for the merged projection (job 163) and one per seed for the residual add and RMSNorm (jobs 387 and 388). They were measured at different points in the project, when a step took about 458, 410 and 307 ms. The dashed line is the calculated 33 ms from counting the gate's bytes."
 %}
 
-Figure 5 puts the three changes side by side. The gate fusion saved about four
+Figure 6 puts the three changes side by side. The gate fusion saved about four
 times as much step time as the next one. All three changes follow one rule. Whenever a matrix multiply's output goes
 straight into elementwise work, or into a reduction over rows the tile already
 holds, that work can happen in registers and the intermediate never touches

@@ -160,7 +160,64 @@ matmul_frames = ([matmul_frame("start")] + [matmul_frame("loop", k) for k in ste
 save_gif(matmul_frames, [2200] + [500] * 7 + [900, 2200, 2000, 2600], "p3-matmul")
 
 
-# ---- Figure 2: GIF of one output tile through the K loop and the epilogue ------------------
+# ---- Figure 2: the SwiGLU MLP as compiled, boxes drawn to time (job 96) ----------------------
+def swiglu():
+    gate, silu, down = 32.10 / 16, 23.352 / 8, 14.65 / 8    # ms per call, results/compiled_kernels (job 96)
+    ms_h, gap = 7.6, 9.5                                     # axes units per ms, arrow length
+    print(f"swiglu ms per call: gate and up {gate:.2f}, silu {silu:.2f}, down {down:.2f}")
+    y1 = 13.5
+    y2 = y1 + gate * ms_h + gap
+    y3 = y2 + silu * ms_h + gap
+    top = y3 + down * ms_h
+    height = top + gap + 1
+    fig = plt.figure(figsize=(W_IN, W_IN * height / 100 + 0.35))
+    ax = fig.add_axes([0, 0, 1, W_IN * height / 100 / (W_IN * height / 100 + 0.35)])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, height)
+    ax.axis("off")
+    fig.text(0.5, 0.985, "The SiLU gate is the slowest kernel in the MLP", fontsize=10.5, fontweight="bold",
+             color=INK, ha="center", va="top")
+
+    def box(xc, y, w, t, name, colour):
+        h = t * ms_h
+        ax.add_patch(FancyBboxPatch((xc - w / 2, y), w, h, boxstyle="round,pad=0,rounding_size=1.2",
+                                    fc=mix(colour, 0.25), ec=INK, lw=1.2))
+        ax.text(xc, y + h / 2, f"{name}\n{t:.2f} ms", ha="center", va="center", fontsize=8.5, color=INK, linespacing=1.4)
+
+    def label(x, y, text, ha="left"):
+        ax.text(x, y, text, ha=ha, va="center", fontsize=8, color=INK2)
+
+    cx, lx, rx, w = 50, 32, 68, 32
+    ax.add_patch(FancyBboxPatch((8, y1 - 2.5), 84, y2 + silu * ms_h - y1 + 5, zorder=0,
+                                boxstyle="round,pad=0,rounding_size=2", fc=mix(INK3, 0.12), ec=INK2, lw=0.9,
+                                ls=(0, (4, 2))))
+    ax.text(10.5, y2 + silu * ms_h - 0.5, "This post\nmakes these\none kernel", ha="left", va="top", fontsize=7.5,
+            color=INK2, linespacing=1.25)
+    box(lx, y1, w, gate, r"$g = x\,W_{\mathrm{gate}}$", MATMUL)
+    box(rx, y1, w, gate, r"$u = x\,W_{\mathrm{up}}$", MATMUL)
+    box(cx, y2, 40, silu, r"$h = \mathrm{silu}(g) \odot u$", MEMORY)
+    box(cx, y3, 40, down, r"$h\,W_{\mathrm{down}}$", MATMUL)
+
+    ax.plot([cx, cx], [3.5, 7], color=INK, lw=1.2)
+    ax.plot([lx, rx], [7, 7], color=INK, lw=1.2)
+    label(cx + 2, 3.6, "$x$, 64 MiB")
+    for x in (lx, rx):
+        arrow(ax, (x, 7), (x, y1 - 0.2), INK)
+    arrow(ax, (38, y1 + gate * ms_h), (38, y2 - 0.2), INK)
+    arrow(ax, (62, y1 + gate * ms_h), (62, y2 - 0.2), INK)
+    label(36, y2 - gap / 2, "$g$, 224 MiB", "right")
+    label(64, y2 - gap / 2, "$u$, 224 MiB")
+    arrow(ax, (cx, y2 + silu * ms_h), (cx, y3 - 0.2), INK)
+    label(cx + 2, y3 - gap / 2 + 1.2, "$h$, 224 MiB")
+    arrow(ax, (cx, top), (cx, top + gap - 1), INK)
+    label(cx + 2, top + gap / 2, "output, 64 MiB")
+    save(fig, "p3-swiglu")
+    plt.close(fig)
+
+
+swiglu()
+
+# ---- Figure 3: GIF of one output tile through the K loop and the epilogue ------------------
 GX, HX, UX, TW = 46, 57.5, 69, 6     # gate tile, h tile, up tile x positions, tile width
 TY, TH = 19, 8                       # tile row y and height
 SY, SH = 31, 21                      # weight strips y and height
@@ -239,7 +296,7 @@ durations.append(2600)
 save_gif(frames, durations, "p3-epilogue")
 frames[-1].save(OUT / "p3-epilogue-final.webp", lossless=True)
 
-# ---- Figure 3: bytes of the 224 MiB intermediates per MLP layer (calculated) ----------------
+# ---- Figure 4: bytes of the 224 MiB intermediates per MLP layer (calculated) ----------------
 T = 65536 * 1792 * 2 / 2**20      # MiB per (65,536 x 1,792) bf16 tensor = 224
 rows = [  # (label, tensors moved with separate kernels, with the fused kernel)
     # separate: matmuls write g, u, gate kernel reads g, u, writes h. Fused: writes g, u, h.
@@ -271,7 +328,7 @@ save(fig, "p3-bytes")
 plt.close(fig)
 
 
-# ---- Figure 4: where the merged QKV saving shows up in the profile (measured) ----------------
+# ---- Figure 5: where the merged QKV saving shows up in the profile (measured) ----------------
 def qkv_waterfall():
     """GPU time per step, all on (job 162 dump) minus merged-qkv switched back (job 163 dump),
     from results/adopt_merged_qkv.md, "Where the time goes"."""
@@ -310,7 +367,7 @@ def qkv_waterfall():
     plt.close(fig)
 
 
-# ---- Figure 5: step time saved by the three fusions in this post (measured) -----------------
+# ---- Figure 6: step time saved by the three fusions in this post (measured) -----------------
 def three_fusions():
     """Paired step-time savings in ms. Gate: job 155 (adopt_gated_mlp.md), one pair.
     Merged QKV: job 163 (adopt_merged_qkv.md), two pairs. Residual and RMSNorm in the down
