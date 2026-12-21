@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecture figures for the Spark kernels series</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;1,400&display=swap">
+<style>
+body{margin:0;background:#fff}
+main{max-width:460px;margin:auto;padding:14px}
+svg{display:block;width:100%;height:auto;margin:0 0 40px;font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:300}
+</style></head><body><main id="out"></main><script>
+// ---------- Kit. Coordinates are in a 360-wide viewBox, about one phone screen. ----------
+const FILL = {matmul:'#BFDBEB', elementwise:'#F5D7BF', attention:'#EFD3E2', panel:'#F2F3F5'};
+const LINE = 2.6;
+const text = (x, y, s, {anchor='middle', size=15, weight=300, color='#000'} = {}) =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${color}">${s}</text>`;
+const tensor = s => `<tspan font-style="italic" font-weight="400">${s}</tspan>`;
+const rect = (x, y, w, h, r, fill) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="#000" stroke-width="${LINE}"/>`;
+const panel = (x, y, w, h, r = 11) => rect(x, y, w, h, r, FILL.panel);
+// (xc, yc) is the centre. The first line is the operation, the rest say which one it is.
+const box = (xc, yc, w, h, lines, fill, size = 13) => rect(xc - w/2, yc - h/2, w, h, 5, FILL[fill]) +
+  lines.map((l, i) => text(xc, yc + size*.35 + (i - (lines.length-1)/2)*(size+2), l, {size: i ? size-1 : size})).join('');
+const circle = (x, y) => `<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#000" stroke-width="2.2"/>`;
+const times = (x, y) => circle(x, y) + `<circle cx="${x}" cy="${y}" r="2.4"/>`;
+const plus = (x, y) => circle(x, y) + `<path d="M${x-5},${y}h10M${x},${y-5}v10" stroke="#000" stroke-width="2"/>`;
+// A line through the points with rounded corners. The arrow's tip lands exactly on the last point.
+function wire(p, {head = true, r = 9} = {}) {
+  const n = p.length, e = p[n-1], q = p[n-2], L = Math.hypot(e[0]-q[0], e[1]-q[1]);
+  const ux = (e[0]-q[0])/L, uy = (e[1]-q[1])/L;
+  let d = `M${p[0]}`;
+  for (let i = 1; i < n-1; i++) {
+    const [a, b, c] = [p[i-1], p[i], p[i+1]];
+    const l1 = Math.hypot(b[0]-a[0], b[1]-a[1]), l2 = Math.hypot(c[0]-b[0], c[1]-b[1]), k = Math.min(r, l1/2, l2/2);
+    d += ` L${b[0]-(b[0]-a[0])/l1*k},${b[1]-(b[1]-a[1])/l1*k} Q${b} ${b[0]+(c[0]-b[0])/l2*k},${b[1]+(c[1]-b[1])/l2*k}`;
+  }
+  d += ` L${head ? [e[0]-ux*6, e[1]-uy*6] : e}`;
+  const at = (l, w) => `${e[0]-ux*l-uy*w},${e[1]-uy*l+ux*w}`;
+  return `<path d="${d}" fill="none" stroke="#000" stroke-width="${LINE}"/>` +
+    (head ? `<polygon points="${e} ${at(11, 4.8)} ${at(8, 0)} ${at(11, -4.8)}"/>` : '');
+}
+const arrow = (x, y0, y1) => wire([[x, y0], [x, y1]]);
+// Text on white, for a name that sits on a gridline, a wire or a panel's edge.
+const label = (x, y, s, size = 14) => {
+  const w = s.replace(/<[^>]*>/g, '').length*size*.5 + 4;
+  return `<rect x="${x-w/2}" y="${y-size*.86}" width="${w}" height="${size*1.16}" rx="3" fill="#fff"/>` + text(x, y, s, {size});
+};
+const svg = (h, body, alt) => `<svg viewBox="0 0 360 ${h}" role="img" aria-label="${alt}">${body}</svg>`;
+
+// Two columns of kernels on one time axis. pxPerMs sets the scale and step sets the gridlines, in ms.
+// Each column is {title, times: [ms, in launch order], draw}. draw gets
+//   c        x of the column's centre. A full-width panel runs from -76 to 76 around it.
+//   y(ms)    y of a time
+//   edge[i]  the time at which kernel i starts. edge[i+1] is when it ends.
+//   inY      where input arrows start
+//   outY     where output arrows end
+//   kernel(i, x, w, {timeX, showTime})  the panel of kernel i, x relative to c, or a black sliver if it is too short
+//   input(x, name, size)   the name below an input arrow, with an optional second line
+//   output(x, name)        the name above an output arrow
+//   memory(x, i, name, size)   beside the line at x, just after it leaves kernel i through memory
+function timeFigure({alt, pxPerMs, step = 1, columns}) {
+  const totals = columns.map(col => col.times.reduce((a, b) => a + b, 0));
+  const base = 78 + Math.max(...totals)*pxPerMs, y = t => base - t*pxPerMs;
+  let o = '', rows = 1;
+  for (let t = 0; t <= Math.max(...totals) + .02*step; t += step)
+    o += `<line x1="24" x2="354" y1="${y(t)}" y2="${y(t)}" stroke="#ddd"/>` + text(19, y(t)+4, +t.toFixed(2), {anchor:'end', size:12});
+  o += text(19, base+18, 'ms', {anchor:'end', size:12});
+  columns.forEach((col, j) => {
+    const c = [108, 276][j], edge = [0];
+    col.times.forEach(t => edge.push(edge[edge.length-1] + t));
+    const outY = y(totals[j]) - 16;
+    const time = (x, yy, i, size = 13) => text(x, yy, col.times[i].toFixed(2), {anchor:'start', size, weight:500});
+    const kernel = (i, x, w, {timeX = x + (w < 80 ? 4 : 5), showTime = true} = {}) => {
+      const h = col.times[i]*pxPerMs;
+      if (h < 12) return `<rect x="${c+x}" y="${y(edge[i+1])}" width="${w}" height="${Math.max(h, 2)}"/>` +
+        (showTime ? time(c+x+w+4, y(edge[i])+3, i) : '');
+      return panel(c+x, y(edge[i+1]), w, h, Math.min(11, h/3)) +
+        (showTime ? time(c+timeX, y(edge[i])-7, i, w < 50 ? 10 : w < 80 ? 12 : 13) : '');
+    };
+    o += col.draw({c, y, edge, inY: base+34, outY, kernel,
+      input: (x, ...lines) => { rows = Math.max(rows, lines.length); return lines.map((l, i) => label(c+x, base+48+i*16, l, i ? 12 : 14)).join(''); }, output: (x, s) => label(c+x, outY-6, s),
+      memory: (x, i, ...lines) => lines.map((l, k) => text(c+x+8, y(edge[i+1])-8-(lines.length-1-k)*14, l, {anchor:'start', size:12})).join('')});
+    o += text(c, 16, col.title, {size:16, weight:500}) + text(c, 34, totals[j].toFixed(2)+' ms', {size:13});
+  });
+  return svg(base+56+(rows-1)*16, o, alt);
+}
+
+// ---------- Figures ----------
+const FIGURES = {
+  // Part 2, Figure 1. Times and tensor sizes are from results/compiled_kernels/kernels.json (job 96) in
+  // spark-llm-kernels. Times are the mean per call, over 14 calls per step for each kernel except the
+  // backward rotary one, which has 15. The 2 MiB of norm scales is left out.
+  'p2-split-kernels': () => timeFigure({
+    alt: 'The kernels for one query tensor on a time axis. Forward takes 1.67 ms and backward takes 2.40 ms.', pxPerMs: 150, step: .5,
+    columns: [
+      {title: 'Forward', times: [11.988/14, 11.4164/14], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
+        const rope = y(0)-44, rms = rope-46, scale = y((edge[1]+edge[2])/2)-2;
+        return kernel(0, -76, 152) + kernel(1, -76, 152)
+          + arrow(c, inY, rope+14) + box(c, rope, 104, 28, ['RoPE'], 'elementwise')
+          + arrow(c, rope-14, rms+14) + box(c, rms, 104, 28, ['Find scale'], 'elementwise')
+          + arrow(c, rms-14, scale+19) + box(c, scale, 104, 38, ['Apply scale', 'cast to bf16'], 'elementwise') + arrow(c, scale-19, outY)
+          + input(0, tensor('q'), '64 MiB') + memory(0, 0, 'rotated '+tensor('q'), '128 MiB') + output(0, tensor('q′')+', 64 MiB');
+      }},
+      {title: 'Backward', times: [22.1968/14, 12.2668/15], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
+        const norm = y(edge[1]/2), rope = y((edge[1]+edge[2])/2)-2;
+        return kernel(0, -76, 152) + kernel(1, -76, 152)
+          + arrow(c-40, inY, norm+22) + arrow(c+36, inY, norm+22) + box(c, norm, 140, 44, ['RMSNorm', 'backward'], 'elementwise', 14)
+          + arrow(c, norm-22, rope+19) + box(c, rope, 104, 38, ['RoPE backward', 'cast to bf16'], 'elementwise') + arrow(c, rope-19, outY)
+          + input(-46, tensor('dq′'), '64 MiB') + input(36, 'rotated '+tensor('q'), '128 MiB, saved')
+          + memory(0, 0, 'rotated '+tensor('dq'), '128 MiB') + output(0, tensor('dq')+', 64 MiB');
+      }},
+    ]}),
+};
+const only = new URLSearchParams(location.search).get('fig');
+document.getElementById('out').innerHTML = (only ? [only] : Object.keys(FIGURES)).map(k => FIGURES[k]()).join('');
+</script></body></html>
