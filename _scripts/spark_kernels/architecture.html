@@ -107,17 +107,17 @@ const FIGURES = {
     alt: 'The kernels for one query tensor on a time axis. Forward takes 1.67 ms and backward takes 2.40 ms.', pxPerMs: 150, step: .5,
     columns: [
       {title: 'Forward', times: [11.988/14, 11.4164/14], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
-        const rope = y(0)-44, rms = rope-46, scale = y((edge[1]+edge[2])/2)-2;
+        const rope = y(0)-39, rms = rope-49, scale = y((edge[1]+edge[2])/2)-2;
         return kernel(0, -76, 152) + kernel(1, -76, 152)
           + arrow(c, inY, rope+14) + box(c, rope, 104, 28, ['RoPE'], 'elementwise')
-          + arrow(c, rope-14, rms+14) + box(c, rms, 104, 28, ['Find scale'], 'elementwise')
-          + arrow(c, rms-14, scale+19) + box(c, scale, 104, 38, ['Apply scale', 'cast to bf16'], 'elementwise') + arrow(c, scale-19, outY)
+          + arrow(c, rope-14, rms+19) + box(c, rms, 104, 38, ['QK norm', 'find 1/RMS'], 'elementwise')
+          + arrow(c, rms-19, scale+19) + box(c, scale, 104, 38, ['QK norm', '× 1/RMS'], 'elementwise') + arrow(c, scale-19, outY)
           + input(0, tensor('q'), '64 MiB') + memory(0, 0, 'rotated '+tensor('q'), '128 MiB') + output(0, tensor('q′')+', 64 MiB');
       }},
       {title: 'Backward', times: [22.1968/14, 12.2668/15], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
         const norm = y(edge[1]/2), rope = y((edge[1]+edge[2])/2)-2;
         return kernel(0, -76, 152) + kernel(1, -76, 152)
-          + arrow(c-40, inY, norm+22) + arrow(c+36, inY, norm+22) + box(c, norm, 140, 44, ['RMSNorm', 'backward'], 'elementwise', 14)
+          + arrow(c-40, inY, norm+22) + arrow(c+36, inY, norm+22) + box(c, norm, 140, 44, ['QK norm', 'backward'], 'elementwise', 14)
           + arrow(c, norm-22, rope+19) + box(c, rope, 104, 38, ['RoPE backward', 'cast to bf16'], 'elementwise') + arrow(c, rope-19, outY)
           + input(-46, tensor('dq′'), '64 MiB') + input(36, 'rotated '+tensor('q'), '128 MiB, saved')
           + memory(0, 0, 'rotated '+tensor('dq'), '128 MiB') + output(0, tensor('dq')+', 64 MiB');
@@ -136,19 +136,19 @@ const FIGURES = {
           const {c, y, edge, inY, outY, kernel} = q;
           return kernel(0, -76, 72) + kernel(1, 4, 72) + kernel(2, -76, 72) + kernel(3, 4, 72) + [[c-40, 0, 2], [c+40, 1, 3]].map(([x, i, j]) => {
             const a = y(edge[i]), d = y(edge[j])-46;
-            return arrow(x, inY, a-22) + box(x, a-34, 58, 24, ['RoPE'], E) + arrow(x, a-46, a-60) + box(x, a-72, 58, 24, ['Find scale'], E, 11)
-              + arrow(x, a-84, d+13) + box(x, d, 62, 26, ['Apply scale'], E, 11) + arrow(x, d-13, outY);
+            return arrow(x, inY, a-20) + box(x, a-31, 60, 22, ['RoPE'], E, 12) + arrow(x, a-42, a-55) + box(x, a-72, 60, 34, ['QK norm', 'find 1/RMS'], E, 11)
+              + arrow(x, a-89, d+17) + box(x, d, 60, 34, ['QK norm', '× 1/RMS'], E, 11) + arrow(x, d-17, outY);
           }).join('') + ends(q);
         }},
         {title: 'Fused', times: [9.63/8], draw: q => {
           const {c, y, inY, outY, kernel} = q, a = y(0);
-          return kernel(0, -76, 152) + [c-40, c+40].map(x => arrow(x, inY, a-22) + box(x, a-34, 58, 24, ['RoPE'], E) + arrow(x, a-46, a-60)
-            + box(x, a-72, 58, 24, ['Find scale'], E, 11) + arrow(x, a-84, a-97) + box(x, a-110, 62, 26, ['Apply scale'], E, 11) + arrow(x, a-123, outY)).join('') + ends(q);
+          return kernel(0, -76, 152) + [c-40, c+40].map(x => arrow(x, inY, a-28) + box(x, a-41, 60, 26, ['RoPE'], E, 12) + arrow(x, a-54, a-78)
+            + box(x, a-91, 60, 26, ['QK norm'], E, 12) + arrow(x, a-104, outY)).join('') + ends(q);
         }},
       ]});
   },
   'p2-rope-backward': () => {
-    const E = 'elementwise', stage = (x, a, d) => box(x, a, 60, 38, ['RMSNorm', 'backward'], E, 12) + arrow(x, a-19, d+19) + box(x, d, 60, 38, ['RoPE', 'backward'], E, 12);
+    const E = 'elementwise', stage = (x, a, d) => box(x, a, 60, 38, ['QK norm', 'backward'], E, 12) + arrow(x, a-19, d+19) + box(x, d, 60, 38, ['RoPE', 'backward'], E, 12);
     const ends = ({input, output}) =>
       input(-40, tensor('dq′'), '64 MiB') + input(40, tensor('dk′'), '64 MiB') + output(-40, tensor('dq')) + output(40, tensor('dk'));
     return timeFigure({
