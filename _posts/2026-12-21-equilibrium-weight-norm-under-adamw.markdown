@@ -217,7 +217,7 @@ The formula could come out nearly right for the wrong reasons, so we also want t
 
 ### Do the Updates Grow the Weights as Fast as the Toy Model Says?
 
-In Equation 1, the updates add $$\eta^2$$ to the mean squared weight at every step. We can measure what they add in a real run. Let $$u_t$$ now be the update that AdamW actually makes, with momentum. The formula for the squared norm after one step says that the updates add $$\eta^2$$ times
+In Equation 1, the updates add $$\eta^2$$ to the mean squared weight at every step. We can measure what they add in a real run. We continued the four runs at learning rate 0.003 for 300 more steps, on data they had not seen, and logged every update. Let $$u_t$$ now be the update that AdamW actually makes, with momentum. The formula for the squared norm after one step says that the updates add $$\eta^2$$ times
 
 $$
 \underbrace{\frac{1}{n} \lVert u_t \rVert^2}_{\text{size}} \; \underbrace{- \; \frac{2(1 - \eta\lambda)}{\eta} \cdot \frac{1}{n}\, w_t \cdot u_t}_{\text{alignment}}.
@@ -230,28 +230,56 @@ The first part is the size of the update. The second is positive when the step $
     class="z-depth-1"
     zoomable=true
     num=5
-    alt="Stacked bars at four weight decays, with a line for the toy model just below or at 1 above each bar. The alignment part falls from 0.92 at weight decay 0.0333 to 0.89, 0.84 and 0.71 at 0.9. The size part stays between 0.04 and 0.05. The gap to the toy model is widest at weight decay 0.9."
-    caption="What one update adds to the mean squared weight, in units of LR², split into the two parts above. Attention and MLP weights at the last step of the four runs at LR 0.003. The black lines are the toy model with momentum. One step of one seed."
+    alt="Stacked bars at four weight decays, with a line for the toy model just below or at 1 above each bar. The alignment part falls from 0.90 at weight decay 0.0333 to 0.88, 0.84 and 0.71 at 0.9. The size part stays between 0.04 and 0.05. The gap to the toy model is widest at weight decay 0.9."
+    caption="What one update adds to the mean squared weight, in units of LR², split into the two parts above. Attention and MLP weights, averaged over 300 steps continued from the end of each run at LR 0.003. The black lines are the toy model with momentum. One seed."
 %}
 
 The updates grow the weights more slowly than the toy model says, and almost all of the difference is in the alignment. The difference is also larger at higher weight decay. At weight decay 0.9 the two parts add up to 0.75, where the toy model gives 0.98.
 
 This is the 13% gap seen from another side. At equilibrium, weight decay removes exactly what the updates add, so the weights settle at $$\sqrt{0.75} \approx 0.87$$ of the formula. The split tells us which part falls short, but not yet why.
 
-### Is It Because Adam Has to Estimate the Gradient Size?
+### Which Assumption Is to Blame?
 
-This would be a failure of (A2). Adam divides by a running estimate of the gradient size, and with $$\beta_2 = 0.95$$ that estimate averages over only about 20 steps. It also includes the current gradient, so an unusually large gradient is divided by an unusually large estimate.
+To tell (A1) and (A2) apart, we look at single gradients instead of updates. Let $$x_t$$ be the gradient after Adam divides it by its running estimate of the gradient size. Momentum spreads each $$x_t$$ over several steps, so part of the effect of the earlier gradients is still to come. Let $$z_t$$ be the weights with that part already added,
 
-We can test this without training anything, by simulating the toy model with Adam's estimate in place of $$\sigma$$ and with $$\beta_1 = 0.9$$. The weights then settle 1.3% below the formula at weight decay 0.1 and 2.1% below at 0.9. If we draw the gradients from a distribution with heavier tails (Student's t with 5 degrees of freedom), the gaps become 2.7% and 3.4%.
+$$
+z_t = w_t - \frac{\eta \beta_1}{1 - \beta_1}\, u_{t-1}.
+$$
 
-So (A2) and (A3) together could explain a good part of the 4% gap at weight decay 0.1, but only a small part of the 13% gap at 0.9.
+Each new gradient then adds to the mean square of $$z_t$$ about $$\eta^2$$ times
 
-### Are the Gradients Really Independent?
+$$
+\frac{1}{n} \lVert x_t \rVert^2 - \frac{2}{\eta} \cdot \frac{1}{n}\, z_t \cdot x_t.
+$$
 
-What remains at weight decay 0.9 points to (A1). If each gradient tended to undo part of the earlier updates, the updates would line up less with the weights, which is what we see. This is our best guess and we have not tested it directly. That would take the gradients of many consecutive steps, and we only have the state at the end of each run.
+This leaves out corrections that add between 0.01 and 0.05 in our runs. In the toy model without momentum it is 1, and each assumption fixes one term.
+
+- If Adam knew the gradient size (A2), the first term would be 1.
+- If the gradients were pure noise (A1), a new gradient would have nothing to do with the weights, and the second term would average to 0.
+
+{% include figure.liquid
+    path="/assets/img/posts/equilibrium_norm/p7_independence.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=6
+    alt="Left: the growth lost to assumption A2 is 0.05 at every weight decay, while the growth lost to A1 rises from 0.02 at weight decay 0.0333 to 0.04, 0.08 and 0.19 at 0.9. Right: the correlation between gradients is about 0.03 to 0.04 one step apart, turns negative by 3 steps apart, reaches about -0.02 between 5 and 10 steps, and fades to about zero by 60 steps. The four weight decays look alike."
+    caption="Left: how far each term falls below its toy model value. Right: the average correlation between the normalized gradients of two steps, against the number of steps between them. The toy model gives 0 everywhere. Same runs and weights as Figure 5. One seed."
+%}
+
+Estimating the gradient size costs 0.05 at every weight decay. This is close to what we would expect from Adam alone. If we simulate the toy model with Adam's estimate in place of $$\sigma$$, the first term is 0.956. The estimate averages over only about 20 steps at $$\beta_2 = 0.95$$ and includes the current gradient, so an unusually large gradient is divided by an unusually large estimate.
+
+The dependence between gradients costs 0.02 at weight decay 0.0333 and 0.19 at 0.9. So the 13% gap at weight decay 0.9 is mostly a failure of (A1). At weight decay 0.1 and below, (A2) costs more. Both costs show up mainly as alignment in Figure 5, because with momentum most of the effect of a gradient comes through the later updates that it takes part in.
+
+### How Do the Gradients Depend on Each Other?
+
+The right panel of Figure 6 compares each gradient with the ones before it. Gradients one step apart are slightly similar. From about 3 to 50 steps apart they tend to point in opposite directions, so each gradient undoes a little of what the earlier ones did. The correlations are at most 0.04 in size, but there are many of them and they add up.
+
+Since the gap is largest at weight decay 0.9, we expected this effect to be strongest there, and it is not. The weights are roughly $$-\eta$$ times the sum of the earlier gradients, so the cost of (A1) is about twice the sum of the negated correlations. Over the last 100 gradients this comes to between 0.46 and 0.50 at every weight decay. The total cost is much smaller than that. By subtraction, gradients from more than 100 steps ago must push the other way and make the weights grow, although we did not measure them directly. The two effects nearly cancel at low weight decay. A likely reason that less is cancelled at 0.9 is that weight decay erases old gradients from the weights, over about $$1/(\eta\lambda)$$ steps. That is 370 steps at weight decay 0.9 and 3,333 at 0.1.
+
+So even at low weight decay, where the formula works well, the gradients are not independent. The formula works there because the effects of their correlations nearly cancel, and we do not know why they do. Part of the reason could be the normalization of queries and keys, which makes the raw gradient of those matrices perpendicular to the weights.
 
 ### Does the Toy Model Know When Training Breaks?
 
-It does not, because it has no loss. We varied $$\beta_1$$ in d8 runs with linear learning rate decay and weight decay 0.1, where the toy model predicts a final weight RMS of 0.084. For $$\beta_1$$ from 0 to 0.95, the final RMS is between 0.080 and 0.085, so momentum matters as little as the toy model says. At $$\beta_1 = 0.99$$ training broke down. The loss ended at 5.17, against 2.93 at $$\beta_1 = 0.9$$, and the weight RMS reached 1.2.
+It does not, because it has no loss. We varied $$\beta_1$$ in d8 runs with linear learning rate decay and weight decay 0.1, where the toy model predicts a final weight RMS of 0.084. For $$\beta_1$$ from 0 to 0.95, the final RMS is between 0.080 and 0.085, so momentum makes little difference there. At $$\beta_1 = 0.99$$ training broke down. The loss ended at 5.17, against 2.93 at $$\beta_1 = 0.9$$, and the weight RMS reached 1.2.
 
-Every setting in this post was run with one seed, and the split in Figure 5 comes from a single step of each run.
+Every setting in this post was run with one seed.
