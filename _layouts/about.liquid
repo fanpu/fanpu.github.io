@@ -50,16 +50,6 @@ layout: default
       </section>
     {% endif %}
 
-    <!-- Latest posts -->
-    {% if site.latest_posts.enabled %}
-      <section class="home-section" id="latest-posts">
-        <div class="home-section-side">
-          {% include home_section_head.liquid title="Latest posts" more_url="/blog/" more_label="Blog" %}
-        </div>
-        <div class="home-section-body">{% include latest_posts.liquid %}</div>
-      </section>
-    {% endif %}
-
     <!-- Selected papers -->
     {% if page.selected_papers %}
       <h2>

@@ -68,6 +68,17 @@ forms since then. All banner pictures on the blog are taken by yours truly!
 </div>
 </section>
 
+{% if site.latest_posts.enabled %}
+<section class="home-section" id="latest-posts">
+<div class="home-section-side">
+{% include home_section_head.liquid title="Latest posts" more_url="/blog/" more_label="Blog" %}
+</div>
+<div class="home-section-body">
+{% include latest_posts.liquid %}
+</div>
+</section>
+{% endif %}
+
 <section class="home-section" id="starred">
 <div class="home-section-side">
 {% include home_section_head.liquid title="Starred posts" note="Some of my more popular posts." more_url="/blog/" more_label="All posts" %}
