@@ -215,3 +215,39 @@ optimizer steps, drawn from a thirtieth of the data.
     alt="Two panels of loss against training step, on the same y range, for 20,000 sequences repeated for 30 epochs at d4 to d8 and for the d8 baseline. Left: training loss, which falls throughout and ends at 3.089, 2.819, 2.533, 2.223 and 1.888 from d4 to d8, and at 2.899 for the baseline. Right: validation loss. From d5 to d8 it reaches a minimum and then rises, earlier and by more in larger models. It ends at 3.580, 3.699, 3.908, 4.194 and 4.585 from d4 to d8, and at 2.925 for the baseline."
     caption="Training on 20,000 sequences repeated for 30 epochs at d4 to d8, shaded light to dark, next to the d8 baseline, which sees 600,000 sequences once. Left: training loss, averaged over one epoch of the 20,000 sequences (313 steps). Right: validation loss, on the same y range. One seed per run."
 %}
+
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_tied.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=16
+    alt="Two panels of final validation loss from d4 to d9, with tied embeddings and for the untied baseline. Left: against training FLOPs. From d4 to d9 the tied models end at 3.313, 3.178, 3.079, 3.002, 2.943 and 2.886, and the untied ones at 3.290, 3.155, 3.056, 2.985, 2.925 and 2.883. Right: the same losses against total parameters, which run from 4.85 to 45.67 million with tied embeddings and from 5.90 to 48.03 million without."
+    caption="Final validation loss with the embedding and output layer sharing one weight, next to the baseline, from d4 to d9. Left: against training FLOPs. Right: against total parameters, counting the embedding and output layer, and the shared weight once. One seed per run."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_noqknorm_curves.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=17
+    alt="Four panels of loss against training step, for d4 (top) and d9 (bottom), with training loss on the left and validation loss on the right. Each shows LR 0.03 without QK-norm, LR 0.03 with it, and the LR 0.003 baseline. Without QK-norm, the d4 loss flattens near 4.9 after about 500 steps and then falls slowly to a validation loss of 4.324. The d9 loss moves between about 5.5 and 6.4 from step 200 to step 7,000 and ends at a validation loss of 5.245. With QK-norm the two sizes end at 3.320 and 2.978, and the baselines at 3.290 and 2.883."
+    caption="Training d4 and d9 at LR 0.03 with and without QK-norm, next to the LR 0.003 baseline, which has QK-norm. Left: training loss at every step. Right: validation loss. One seed per run."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_noqknorm_rms.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=18
+    alt="Four panels of output RMS against training step at LR 0.03, for d4 (top) and d9 (bottom), with the query projection on the left and the key projection on the right, one line per layer. Without QK-norm the last layer has the largest outputs, peaking at 169 (query) and 127 (key) at d4, and 153 and 122 at d9. With QK-norm the largest values in any layer are 20 and 21 at d4, and 74 and 63 at d9."
+    caption="RMS of the query and key projection outputs at LR 0.03 with and without QK-norm, one line per layer, shaded light to dark from the first layer to the last. Logged every 100 steps on one training batch. With QK-norm, these outputs are normalized before attention uses them."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/scaling_laws/p2_depth_only.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=19
+    alt="Two panels comparing models of width 256 with 8, 14 and 21 layers against the baseline ladder d4 to d9. Left: validation loss during training. Right: final validation loss against training FLOPs. The models with more layers end at 3.148, 3.063 and 3.003. The baseline models closest to them in FLOPs, d5, d6 and d7, end at 3.155, 3.056 and 2.985."
+    caption="Adding only layers at width 256, next to the baseline ladder, where width and depth grow together. Both start from d4, which has 4 layers at width 256. Left: validation loss during training. Right: final validation loss against training FLOPs. The runs with 32 and 46 layers are not in yet. One seed per run."
+%}
