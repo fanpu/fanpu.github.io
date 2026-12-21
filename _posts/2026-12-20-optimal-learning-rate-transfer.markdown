@@ -170,3 +170,21 @@ learning rates at each.
     alt="Two panels of fitted optimal learning rate against training tokens on log axes, AdamW on the left and Hyperball on the right, each with three diamonds and a fitted power law extended to a square at 1.23B tokens."
     caption="Fitted optimal learning rate against training tokens for AdamW (left) and Hyperball (right) at the same three budgets, each with its own power law. The lines are solid over the budgets they were fitted to and dashed where they are extrapolated, and the squares are the learning rates they predict at 1.2288B tokens. The two learning rates are different quantities, so each panel has its own axis. Both axes cover the same ratio from bottom to top, so the slopes can be compared but the heights cannot."
 %}
+
+{% include figure.liquid
+    path="/assets/img/posts/lr_transfer/p1e_parabolas.svg"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=8
+    alt="Two panels of final validation loss against peak learning rate on a log axis, linear decay on the left and cosine decay on the right, each with three fitted curves for 154M, 307M and 614M tokens and a diamond labeled with the learning rate at each minimum."
+    caption="Final validation loss against peak learning rate for AdamW with linear decay (left) and cosine decay (right), with three runs per budget. Each line is a quadratic in log learning rate through its three runs, and the number under each diamond is the fitted optimal learning rate. Both panels share the loss axis."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/lr_transfer/p1e_schedules.svg"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=9
+    alt="Two panels comparing constant, cosine and linear learning rate schedules. Left: final validation loss against peak learning rate at 614M tokens. Right: fitted optimal learning rate against training tokens on log axes, rising with budget for linear and cosine and falling for constant."
+    caption="AdamW with linear decay, cosine decay and a constant learning rate, all after a linear warmup. Left: final validation loss against peak learning rate at 614.4M tokens. Right: fitted optimal learning rate at each budget, with a power law for each schedule. At 614M the linear and cosine diamonds coincide. The constant points at all three budgets come from the same three 614.4M runs, read at the validation step nearest each budget, so their warmup is 94 steps throughout. The other schedules use 1% of each run."
+%}
