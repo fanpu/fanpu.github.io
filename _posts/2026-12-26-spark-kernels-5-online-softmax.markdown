@@ -107,7 +107,16 @@ number of rows. I wrote a backward by hand that saves the bf16 logits and each
 row's log-sum-exp in the forward, then rebuilds $$p_i = e^{z_i - \mathrm{lse}}$$
 in one kernel. That kernel takes 4.4 ms, and the step got 14.4 ms shorter
 (job 129, 200 timed steps after 20 discarded). This is the first place where
-one number per row was enough.
+one number per row was enough. Figure 2 shows the backward before and after.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p5-loss-backward.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=2
+    alt="Kernels for the loss backward on a shared time axis, read from bottom to top. Torch compiled, a kernel fills a logits-sized buffer with zeros in 5.65 ms, a 0.08 ms kernel puts in the targets, a third sums each row in 4.13 ms, and a fourth reads the logits and computes softmax minus target in 8.93 ms, 18.79 ms in total. By hand, one kernel reads the targets and logits and computes softmax minus target in 4.41 ms."
+    caption="The kernels for the loss's backward pass, before and after I wrote it by hand, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The black line is a kernel too short for a panel, which puts the targets into the zeroed buffer. d logits is the gradient of the logits. The saved log-sum-exp, which is 256 KiB, is left out. Times are measured per training step (jobs 96 and 99)."
+%}
 
 The second change moved the forward into the output head's matrix multiply. A
 kernel I wrote in Triton, a Python language for GPU kernels, computes the logits 256 columns at a time. While each
@@ -123,7 +132,16 @@ the kernel never writes the logits at all. In three back-to-back pairs the
 step got 2.96 to 3.76 ms shorter and each evaluation 0.045 to 0.059 s shorter
 (job 183). Part of the forward saving came from the Triton matrix multiply
 itself, which ran faster than cuBLAS, the NVIDIA library that PyTorch calls
-for matrix multiplies (Figure 2).
+for matrix multiplies (Figure 3).
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p5-head-forward.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=3
+    alt="Kernels for the output head and loss forward on a shared time axis, read from bottom to top. Torch compiled, a 0.07 ms cast, the head's matrix multiply at 4.65 ms, a log-sum-exp kernel that reads the logits back at 2.08 ms and a 0.03 ms label shift, 6.83 ms in total. Fused, one kernel does the matrix multiply and the log-sum-exp and also writes the logits in 3.72 ms, between a 0.07 ms cast and a 0.06 ms join of the tiles, 3.85 ms in total."
+    caption="The kernels for the output head and the loss's forward pass, read like Figure 2. The black bars are kernels too short for a panel. They are a cast (0.07 ms) at the bottom, and at the top the label shift (0.03 ms) or the small reduction that joins the 16 tiles of each row (0.06 ms). The torch compiled version also saves its logits for the backward pass, which isn't drawn. Times are measured per training step (job 183)."
+%}
 
 The backward half had a false start. The plan was to make the head's two
 backward matrix multiplies rebuild $$p - \mathrm{onehot}(y)$$ from the stored
@@ -137,18 +155,18 @@ still slower than cuBLAS, but they replace the kernel that wrote the gradient,
 and two timed pairs saved 2.77 and 3.53 ms per step (job 187).
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p5-loss-kernels.webp"
-    class="img-fluid"
+    path="/assets/img/posts/spark-kernels/p5-head-backward.webp"
+    class="img-fluid arch-figure"
     zoomable=true
-    num=2
-    alt="Three panels of stacked horizontal bars of kernel time per step, compiled against custom. Loss backward, written by hand: four elementwise kernels of 5.7, 0.1, 4.1 and 8.9 ms, 18.8 ms in all, become one 4.4 ms kernel. Head and loss forward: a 4.6 ms cuBLAS matrix multiply and a 2.1 ms log-sum-exp kernel, 6.8 ms, become a 3.7 ms Triton matrix multiply, 3.8 ms. Head and loss backward: a 4.6 ms gradient kernel and cuBLAS matrix multiplies of 3.3 and 3.1 ms, 11.1 ms, become Triton matrix multiplies of 3.9 and 3.7 ms, 7.8 ms."
-    caption="Kernel time per step before and after each of the three changes to the loss. Each segment is one kernel in launch order, labelled with its time in ms. Blue kernels are matrix multiplies, and the Triton ones that also do loss work count as blue. Vermilion kernels are elementwise or reduction kernels. Compiled is the code as torch.compile built it, with cuBLAS for the matrix multiplies. In every change a vermilion kernel disappears, and in the backward the total falls even though both Triton matrix multiplies are slower than cuBLAS. Kernel times are measured in profiled steps, the top pair in jobs 96 and 99, the middle pair in job 183 and the bottom pair in jobs 183 and 188. Kernels under 0.1 ms (casts, the label shift and the join of the tiles) are drawn but too thin to see. The totals are calculated sums of the kernel times."
+    num=4
+    alt="Kernels for the output head and loss backward on a shared time axis, read from bottom to top. Torch compiled, one kernel reads the logits and writes softmax minus target in 4.56 ms, then two matrix multiplies read it, 3.33 ms for the weight gradient and 3.14 ms for the input gradient, and a last kernel takes 0.04 ms, 11.07 ms in total. Fused, each matrix multiply computes softmax minus target itself, 3.94 ms for the weight gradient and 3.73 ms for the input gradient, and a last kernel takes 0.08 ms, 7.75 ms in total."
+    caption="The kernels for the backward pass of the output head and the loss, read like Figure 2. The torch compiled version already uses the backward I wrote by hand. dW is the gradient of the head weight and dx is the gradient of the final hidden states. The black lines are short kernels that finish the weight gradient. The saved x, the weights and the log-sum-exp are left out. Times are measured per training step (job 183 for torch compiled, job 188 for fused)."
 %}
 
 The 3.6 ms target tested a piece that loses on its own. The whole change won
 because it removed a kernel, and the head and loss backward went from 11.07 to
 7.75 ms. Each of the three changes to the loss removed at least one kernel
-(Figure 2).
+(Figures 2 to 4).
 
 ## Attention
 
@@ -172,17 +190,26 @@ they write their gradients, and replace four kernels (three from the library
 plus the rotary and norm backward).
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p5-attention-kernels.webp"
-    class="img-fluid"
+    path="/assets/img/posts/spark-kernels/p5-attention-forward.webp"
+    class="img-fluid arch-figure"
     zoomable=true
-    num=3
-    alt="Two panels of stacked horizontal bars of kernel time per step, separate kernels against fused. Forward: a 9.9 ms rotary and norm kernel and a 10.7 ms attention kernel, 20.5 ms in all, become one 17.5 ms fused kernel. Backward: library attention kernels of 10.7, 27.7 and 7.9 ms and a 19.5 ms rotary and norm backward kernel, 65.7 ms, become two fused kernels of 18.0 and 20.3 ms, 38.3 ms."
-    caption="Kernel time per step for attention and the rotary and norm kernels, separate and fused, in the profiled step of job 189. Each segment is one kernel in launch order, 8 calls per step, labelled with its time in ms. In the separate version the vermilion kernels apply the rotary embedding and the RMS norm and the purple ones are the library's FlashAttention kernels. The fused kernels do both jobs and are drawn purple. The kernel times are measured. The totals and savings (3.1 ms in the forward, 27.4 ms in the backward) are calculated from them."
+    num=5
+    alt="Kernels for one layer's attention forward on a shared time axis, read from bottom to top. Separate, RoPE and QK norm take 1.23 ms, then attention takes 1.33 ms, 2.57 ms in total. Fused, one kernel does both in 2.18 ms."
+    caption="One layer's attention forward with separate kernels and with one fused kernel, read like Figure 2. RoPE is the rotary embedding, QK norm is the RMS norm of the queries and keys, and o is the attention output. The separate attention kernel is the library's FlashAttention. The tensors that the forward saves for the backward pass are left out. Times are measured, as the mean per call in a profiled training step with 8 calls, one per layer (job 189)."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p5-attention-backward.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=6
+    alt="Kernels for one layer's attention backward on a shared time axis, read from bottom to top. Separate, a kernel for the row sums of o times do takes 1.33 ms, the attention backward 3.46 ms, a cast of dq 0.99 ms, and the RoPE and norm backward with a copy of dv 2.43 ms, 8.22 ms in total. Fused, the first kernel does the row sums, dq and its RoPE and norm backward in 2.25 ms, and the second does dk, dv and the RoPE and norm backward for dk in 2.54 ms, 4.79 ms in total."
+    caption="One layer's attention backward, read like Figure 2. do is the gradient of the attention output. In the separate version, the first three kernels are the library's and the last is the rotary and norm backward. The saved q, k and v that these kernels also read are left out. Times are measured, as the mean per call in a profiled training step with 8 calls, one per layer (job 189)."
 %}
 
 In the profiled step (job 189), the attention, rotary and norm kernels went
 from 86.3 to 55.8 ms, and most of that came out of the backward, where four
-kernels became two (Figure 3). In two timed pairs
+kernels became two (Figure 6). In two timed pairs
 (job 190) the step got 31.9 and 31.0 ms shorter, 31.4 ms on average, which cuts
 the projected run from 60.9 to 55.6 minutes, or 8.6%. The credit goes to
 fusion. Online softmax is why there was a single attention kernel to fuse into.
