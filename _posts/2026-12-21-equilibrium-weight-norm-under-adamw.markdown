@@ -51,13 +51,17 @@ $$
 
 Start with Adam without momentum ($$\beta_1 = 0$$), and make two assumptions.
 
-1. Gradients at different steps are independent and average to zero. Then $$u_t$$ is unrelated to $$w_t$$, and $$w_t \cdot u_t$$ is zero on
-   average.
+1. Each gradient is pure noise: it is independent of the earlier ones, and each entry is equally likely to be positive or negative. The
+   weights $$w_t$$ depend only on the initialization and on earlier gradients, so the new update $$u_t$$ is as likely to point along
+   $$w_t$$ as against it, and $$w_t \cdot u_t$$ has mean zero.
 2. The entries of $$u_t$$ have RMS 1, so $$\lVert u_t \rVert^2 = n$$. Adam divides each gradient entry by a running estimate of
    its size, which is why the size of the gradient drops out.
 
+Under these assumptions the weights follow a random walk. The updates have mean zero, but they do not cancel exactly, so the weights
+drift away from where they started. Weight decay pulls them back towards zero.
+
 Let $$r_t = \lVert w_t \rVert / \sqrt{n}$$ be the RMS of the weights. Since $$\eta\lambda$$ is small (0.0003 at learning rate
-0.003 and weight decay 0.1), $$(1 - \eta\lambda)^2 \approx 1 - 2\eta\lambda$$. Dividing by $$n$$ gives
+0.003 and weight decay 0.1), $$(1 - \eta\lambda)^2 \approx 1 - 2\eta\lambda$$. Dividing by $$n$$ and averaging over the gradients gives
 
 $$
 r_{t+1}^2 \approx r_t^2 - 2\eta\lambda\, r_t^2 + \eta^2. \tag{1}
