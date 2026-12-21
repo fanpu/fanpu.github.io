@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from mlstyle import mpl as ms
 
-from style import BEFORE, DASH, INK, OUT, YELLOW, grab, note, save_gif
+from style import BEFORE, DASH, INK, LINE, OUT, YELLOW, grab, note, save_gif
 
 Z = np.array([0.4, 1.2, -0.3, 0.8, 2.5, 0.1, 1.7, -0.6, 1.1, 2.0, -1.0, 0.6, 0.9, 3.1, 1.5, 2.2])
 TILE = 4
@@ -44,20 +44,19 @@ def frame(seen, current, m_line, m_dashed, old_w, new_w, status, l_text=None, ch
     ax = fig.add_axes([0.12, 0.385, 0.70, 0.41])
     for i, (x, z) in enumerate(zip(XS, Z)):
         t = i // TILE
-        ax.bar(x, z, width=0.8, color=YELLOW if t == current else BEFORE if t in seen else "white", lw=1.7, zorder=2)
+        ax.bar(x, z, width=0.8, color=YELLOW if t == current else BEFORE if t in seen else "white", zorder=2)
         note(ax, fmt(z), (x, z), 0, 3 if z >= 0 else -3, "center", "bottom" if z >= 0 else "top", 9, zorder=4)
-    ax.axhline(0, color=INK, lw=1.2, zorder=3)
+    ax.axhline(0, color=INK, lw=0.9, zorder=3)
     reach = [t for t in seen] + ([current] if current is not None else [])
     if reach:
         ends = [XS[0] - 0.6, XS[(max(reach) + 1) * TILE - 1] + 0.6]
         if m_dashed is not None:
-            ax.plot(ends, [m_dashed] * 2, color=INK, lw=1.5, ls=DASH, zorder=3)
-        ax.plot(ends, [m_line] * 2, color=INK, lw=2.3, zorder=5)
+            ax.plot(ends, [m_dashed] * 2, color=INK, lw=LINE, ls=DASH, zorder=3)
+        ax.plot(ends, [m_line] * 2, color=INK, lw=1.8, zorder=5)
         note(ax, f"$m$ = {fmt(m_line)}", (1, m_line), 6, xycoords=("axes fraction", "data"))
     ax.set_xlim(XS[0] - 0.9, XS[-1] + 0.9)
     ax.set_ylim(-1.7, 3.75)
     ax.set_xticks([XS[t * TILE:(t + 1) * TILE].mean() for t in range(NT)], [f"Tile {t + 1}" for t in range(NT)])
-    ax.grid(False, axis="x")
     ax.set_yticks([-1, 0, 1, 2, 3])
     ax.set_ylabel("Logit $z$")
 
@@ -129,5 +128,4 @@ final = frame(seen, None, m, None, l, 0, end, f"$\\ell$ = {l:.4f}", check=True)
 add(final, 4200)
 
 save_gif(frames, durations, "p5-online-softmax")
-final.save(OUT / "p5-online-softmax-final.webp", lossless=True, method=6)
 print(len(frames), "frames", (OUT / "p5-online-softmax.gif").stat().st_size // 1024, "KiB", "lse", LSE, "l", l)

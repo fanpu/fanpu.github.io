@@ -16,12 +16,13 @@ import numpy as np
 from mlstyle import figsize
 from mlstyle import mpl as ms
 
-from style import (AFTER, BEFORE, INK, MATMUL, MEMORY, OUT, SMALL, arrow, box, canvas, grab, label, mix, names, note,
-                   panel, save, save_gif)
+from style import (AFTER, BEFORE, INK, LINE, MATMUL, MEMORY, OUT, arrow, box, canvas, dots, grab, label, mix, names,
+                   note, panel, save, save_gif)
 
 K_STEPS = 512 // 32
 FADED = mix(INK, 0.35)
-REMOVED = dict(fc="white", ec="#8a9099", lw=1.6, ls=(0, (2, 1.6)))
+THIN = 0.5             # lines between the tiles of one matrix
+REMOVED = dict(fc="white", ec="#8a9099", lw=LINE, ls=(0, (3, 2)))
 
 
 def strip(ax, x0, y0, w, h, n, horizontal, step):
@@ -29,7 +30,7 @@ def strip(ax, x0, y0, w, h, n, horizontal, step):
     for i in range(n):
         r = (x0 + i * w / n, y0, w / n, h) if horizontal else (x0, y0 + h - (i + 1) * h / n, w, h / n)
         fc = "white" if not step or i + 1 > step else MATMUL if i + 1 == step else mix(MATMUL, 0.35)
-        box(ax, *r, fc=fc, lw=0.8)
+        box(ax, *r, fc=fc, lw=THIN)
     box(ax, x0, y0, w, h, fc="none")
 
 
@@ -59,21 +60,21 @@ def matmul_frame(phase, step=0):
 
     for r in range(4):
         for k in range(n):
-            box(ax, ax0 + k * 3, y0 + (3 - r) * 2 * u, 3, 2 * u, shade(r == row and phase == "loop", k), 0.8)
+            box(ax, ax0 + k * 3, y0 + (3 - r) * 2 * u, 3, 2 * u, shade(r == row and phase == "loop", k), THIN)
     for c in range(5):
         for k in range(n):
-            box(ax, cx0 + c * u, by0 + (n - 1 - k) * 3, u, 3, shade(c == col and phase == "loop", k), 0.8)
+            box(ax, cx0 + c * u, by0 + (n - 1 - k) * 3, u, 3, shade(c == col and phase == "loop", k), THIN)
         for r in range(4):
             full = phase == "all" or (phase == "write" and (r, c) == (row, col))
-            box(ax, cx0 + c * u, y0 + (3 - r) * 2 * u, u, 2 * u, MATMUL if full else "white", 0.8)
+            box(ax, cx0 + c * u, y0 + (3 - r) * 2 * u, u, 2 * u, MATMUL if full else "white", THIN)
     for x, y, w, h in ((ax0, y0, 3 * n, 8 * u), (cx0, by0, 5 * u, 3 * n), (cx0, y0, 5 * u, 8 * u),
                        (ax0, ty, 3 * n, 2 * u), (tx, by0, u, 3 * n), (tx, ty, u, 2 * u)):
-        box(ax, x, y, w, h, "none", 2.3)
+        box(ax, x, y, w, h, "none", 1.4)
     label(ax, ax0 + 1.5 * n, y0 + 8 * u + 1, "$A$", 14, va="bottom")
     label(ax, cx0 - 2, by0 + 1.5 * n, "$B$", 14, ha="right")
     label(ax, cx0 + 2.5 * u, y0 - 1, "$C$", 14, va="top")
     label(ax, ax0 + 1.5 * n - 2, y0 - 1, "$K$", 12, va="top")
-    arrow(ax, (ax0 + 1.5 * n + 1, y0 - 3.2), (ax0 + 1.5 * n + 7, y0 - 3.2), 1.6)
+    arrow(ax, (ax0 + 1.5 * n + 1, y0 - 3.2), (ax0 + 1.5 * n + 7, y0 - 3.2))
 
     # The program's registers, at twice the scale of the matrices.
     panel(ax, 62, 5.5, 36, 60.5)
@@ -93,7 +94,7 @@ def matmul_frame(phase, step=0):
     label(ax, 84.3, 18, {"start": "sum = 0", "loop": "running\nsum,\nfloat32", "all": "next\ntile"}.get(
         phase, "finished\ntile,\nbf16"), 10.5, ha="left")
     if phase == "write":
-        arrow(ax, (74, 18), (tx + u + 0.8, ty + u), 3)
+        arrow(ax, (74, 18), (tx + u + 0.8, ty + u), 1.6)
     return grab(fig)
 
 
@@ -143,7 +144,7 @@ def frame(phase, step=0):
     label(ax, 4, 6.5, "Memory", ha="left")
     if phase == "write":
         for x, name in ((GX, "$g$"), (HX, "$h$"), (UX, "$u$")):
-            arrow(ax, (x + TW / 2, TY - 0.4), (x + TW / 2, 10.4), 3)
+            arrow(ax, (x + TW / 2, TY - 0.4), (x + TW / 2, 10.4), 1.6)
             box(ax, x, 3, TW, 7, MATMUL)
             label(ax, x + TW / 2, 6.5, name, 14)
         label(ax, UX + TW + 2, 6.5, "16 KiB\neach", 10.5, ha="left")
@@ -152,7 +153,6 @@ def frame(phase, step=0):
 
 frames = ([frame("start")] + [frame("loop", k) for k in range(1, K_STEPS + 1)] + [frame("epilogue"), frame("write")])
 save_gif(frames, [1800] + [230] * (K_STEPS - 1) + [700, 1800, 2600], "p3-epilogue")
-frames[-1].save(OUT / "p3-epilogue-final.webp", lossless=True)
 
 
 # ---- Figure 4: GIF of one output tile through the fused backward kernel ----------------------
@@ -178,7 +178,7 @@ def backward_frame(phase, step=0):
         label(ax, x + tw / 2, y + th / 2, name, 13, color="#5f6670")
 
     def transfer(y, text, right):
-        arrow(ax, *(((45.8, y), (57.3, y)) if right else ((57.3, y), (45.8, y))), 3)
+        arrow(ax, *(((45.8, y), (57.3, y)) if right else ((57.3, y), (45.8, y))), 1.6)
         label(ax, 51.5, y + 2, text, va="bottom")
 
     # Row 1, the K loop.
@@ -249,7 +249,7 @@ def bytes_figure():
         label(ax, x + 6.3, 100.2, text, ha="left")
     top = 94
     for name, ops, keep in groups:
-        label(ax, 1, top, name, 12, ha="left", va="top", fontweight=500)
+        label(ax, 1, top, name, 12, ha="left", va="top", fontweight=600)
         for row, kept in enumerate((set(range(len(ops))), keep)):
             y = top - 16 - row * (bh + 1.4)
             label(ax, x0 - 1.8, y + bh / 2, ("Separate", "Fused")[row], ha="right")
@@ -258,7 +258,7 @@ def bytes_figure():
                 box(ax, x0 + i * w + 0.6, y, w - 1.2, bh, **style)
                 if i in kept:
                     label(ax, x0 + (i + 0.5) * w, y + bh / 2, f"{op}\n{t}")
-            label(ax, 99.5, y + bh / 2, f"{len(kept) * T:,.0f}", 12, ha="right", fontweight=500)
+            label(ax, 99.5, y + bh / 2, f"{len(kept) * T:,.0f}", 12, ha="right", fontweight=600)
         top -= 32
     label(ax, 99.5, 94, "MiB", 12, ha="right", va="top")
     save(fig, "p3-bytes")
@@ -282,7 +282,7 @@ def result_figure():
         ax.bar([0, 1], [a, b], width=0.8, color=[BEFORE, AFTER])
         for x, v in enumerate((a, b)):
             note(ax, fmt.format(v), (x, v), dy=4, ha="center", va="bottom")
-        note(ax, f"−{(1 - b / a) * 100:.0f}%", (1, b / 2), ha="center", fontweight=500, halo=False)
+        note(ax, f"−{(1 - b / a) * 100:.0f}%", (1, b / 2), ha="center", fontweight=600, halo=False)
         ms.titles(ax, name, small=True)
         ax.set_xlabel(unit)
         ax.set_xticks([])
@@ -290,7 +290,7 @@ def result_figure():
         ax.set_xlim(-0.65, 1.65)
         ax.set_ylim(0, a * 1.14)
     ms.fig_titles(fig, "The fused gate speeds up\ntraining and evaluation",
-                  key={"Separate kernels": BEFORE, "Fused": AFTER})
+                  key={"Separate kernels": BEFORE, "Fused": AFTER}, mark="bar")
     save(fig, "p3-result")
     plt.close(fig)
 
@@ -315,10 +315,10 @@ def three_fusions():
     h = 0.55
     for yi, (_, v) in zip(y, rows):
         m = float(np.mean(v))
-        ax.barh(yi, m, height=h, color=MATMUL)
-        ms.dots(ax, v, [yi] * len(v), INK, scale=0.7)
+        ax.barh(yi, m, height=h, color=AFTER)
+        dots(ax, v, [yi] * len(v), INK, scale=0.7)
         note(ax, f"{m:.1f}", (max(m, max(v)), yi), dx=9)
-    ax.plot([bytes_ms] * 2, [y[0] - h / 2 - 0.08, y[0] + h / 2 + 0.08], color=INK, lw=2, ls=(0, (1.6, 1)))
+    ax.plot([bytes_ms] * 2, [y[0] - h / 2 - 0.08, y[0] + h / 2 + 0.08], color=INK, lw=1.4, ls=(0, (2.5, 1.5)))
     note(ax, f"Calculated from\nbytes, {bytes_ms:.0f}", (bytes_ms, y[0] - h / 2 - 0.08), dy=-2, ha="center", va="top")
     names(ax, y, [r[0] for r in rows])
     ax.set_xlim(0, 50)

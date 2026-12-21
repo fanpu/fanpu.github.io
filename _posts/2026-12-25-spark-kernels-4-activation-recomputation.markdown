@@ -64,7 +64,7 @@ For comparison $$x$$ is 64 MiB and $$h$$ is 224 MiB. All of these pile up
 through the forward pass and are freed layer by layer in the backward.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p4-saved-memory.webp"
+    path="/assets/img/posts/spark-kernels/p4-saved-memory.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=1
@@ -103,7 +103,7 @@ read or written once. Figure 2 puts both kernels on Part 1's roofline, before
 and after.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p4-roofline.webp"
+    path="/assets/img/posts/spark-kernels/p4-roofline.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=2
@@ -130,27 +130,27 @@ The projected run time (9,375 steps plus 100 evaluations, as in Part 1) fell
 Figures 3 and 4 show the two kernels before and after, for one layer.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p4-gate-forward.webp"
+    path="/assets/img/posts/spark-kernels/p4-gate-forward.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=3
-    alt="The MLP's fused forward kernel on a shared time axis, read from bottom to top. Storing, it computes the gate and up multiplies, the SiLU and the product and writes g, h and u in 4.58 ms. Recomputing, it does the same operations, writes only h and takes 2.82 ms."
-    caption="One layer's fused forward kernel when it stores the pre-activations g and u and when it leaves them for the backward pass to recompute, read from bottom to top. Each grey panel is one kernel and its height is the GPU time it took. The lines marked saved are the tensors that recomputing no longer has to store. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. Times are measured, as the mean per call in a profiled training step (job 171)."
+    alt="The MLP's fused forward kernel on a shared time axis, read from bottom to top. Storing, it computes the gate and up multiplies, the SiLU and the product and writes g, h and u in 4.58 ms, moving 736 MiB. Recomputing, it does the same operations, writes only h and takes 2.82 ms, moving 288 MiB."
+    caption="One layer's fused forward kernel when it stores the pre-activations g and u and when it leaves them for the backward pass to recompute, read from bottom to top. Each grey panel is one kernel and its height is the GPU time it took. The lines marked saved are the tensors that recomputing no longer has to store. The MiB in each heading is everything the kernel read and wrote, calculated from the tensor sizes without the weights. The dimensions at the bottom are tokens × width. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. Times are measured, as the mean per call in a profiled training step (job 171)."
 %}
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p4-gate-backward.webp"
+    path="/assets/img/posts/spark-kernels/p4-gate-backward.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=4
-    alt="The MLP's fused backward kernel on a shared time axis, read from bottom to top. Storing, it reads g, u and dy, multiplies dy by the transposed down weight and computes dg and du in 4.66 ms. Recomputing, it reads only x and dy, computes g and u with two more matrix multiplies and takes 4.72 ms."
+    alt="The MLP's fused backward kernel on a shared time axis, read from bottom to top. Storing, it reads g, u and dy, multiplies dy by the transposed down weight and computes dg and du in 4.66 ms, moving 960 MiB. Recomputing, it reads only x and dy, computes g and u with two more matrix multiplies and takes 4.72 ms, moving 576 MiB."
     caption="One layer's fused backward kernel, read like Figure 3. The recomputing kernel reads x, which is 64 MiB, where the storing one reads g and u, which are 224 MiB each. It does three matrix multiplies where the other does one. Times are measured, as the mean per call in a profiled training step (job 171)."
 %}
 
 Figure 5 adds up all 8 layers and compares each kernel with its roofline floor.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p4-kernel-times.webp"
+    path="/assets/img/posts/spark-kernels/p4-kernel-times.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=5
@@ -184,7 +184,7 @@ recomputing need not slow this kernel down, and the retuned configuration is
 what made that hold in practice.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p4-launch-configs.webp"
+    path="/assets/img/posts/spark-kernels/p4-launch-configs.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=6

@@ -65,7 +65,7 @@ It rose less from 307.2M to 614.4M than from 153.6M to 307.2M, so I expected it 
 predicted a smaller exponent of $0.15$ for the larger budgets.
 
 {% include figure.liquid
-    path="/assets/img/posts/lr_transfer/p1_loss_vs_lr.webp"
+    path="/assets/img/posts/lr_transfer/p1_loss_vs_lr.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=1
@@ -74,7 +74,7 @@ predicted a smaller exponent of $0.15$ for the larger budgets.
 %}
 
 {% include figure.liquid
-    path="/assets/img/posts/lr_transfer/p1_optimal_lr.webp"
+    path="/assets/img/posts/lr_transfer/p1_optimal_lr.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=2
@@ -87,7 +87,7 @@ could be behind for most of the run and only catch up as it decays, so we
 also look at the validation loss over the whole run.
 
 {% include figure.liquid
-    path="/assets/img/posts/lr_transfer/p1ab_val_curves.webp"
+    path="/assets/img/posts/lr_transfer/p1ab_val_curves.svg"
     class="z-depth-1 w-100"
     zoomable=true
     num=3
@@ -110,7 +110,7 @@ This is a bias-variance tradeoff. To test it, we can train at both predicted lea
 rates and see which one gets the lower loss.
 
 {% include figure.liquid
-    path="/assets/img/posts/lr_transfer/p1c_two_laws.webp"
+    path="/assets/img/posts/lr_transfer/p1c_two_laws.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=4
@@ -145,7 +145,7 @@ rate for Hyperball should stay closer to a single power law. We test this on the
 learning rates at each.
 
 {% include figure.liquid
-    path="/assets/img/posts/lr_transfer/p1d_hyperball_loss_vs_lr.webp"
+    path="/assets/img/posts/lr_transfer/p1d_hyperball_loss_vs_lr.svg"
     class="z-depth-1 w-100"
     zoomable=true
     num=5
@@ -154,7 +154,7 @@ learning rates at each.
 %}
 
 {% include figure.liquid
-    path="/assets/img/posts/lr_transfer/p1d_optimal_lr.webp"
+    path="/assets/img/posts/lr_transfer/p1d_optimal_lr.svg"
     class="z-depth-1 w-100"
     zoomable=true
     num=6

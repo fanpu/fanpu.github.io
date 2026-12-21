@@ -71,7 +71,7 @@ We do this for: LR, WD, warmup, and batch size. We space out the HP intervals by
 a factor of 3 for all except batch size, which uses 2.
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_sweeps_train_val.webp"
+    path="/assets/img/posts/hp_tuning/p1_sweeps_train_val.svg"
     class="z-depth-1"
     zoomable=true
     num=1
@@ -80,7 +80,7 @@ a factor of 3 for all except batch size, which uses 2.
 %}
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_sweep_curves_train_val.webp"
+    path="/assets/img/posts/hp_tuning/p1_sweep_curves_train_val.svg"
     class="z-depth-1"
     zoomable=true
     num=2
@@ -116,7 +116,7 @@ and explored both increasing and decreasing the batch size by 4x.
 The results are surprising:
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_pair1_bs_lr.webp"
+    path="/assets/img/posts/hp_tuning/p1_pair1_bs_lr.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=3
@@ -151,7 +151,7 @@ addition, the loss landscape at initialization has high curvature and taking
 large steps is unstable. These both require a number of steps to settle.
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_pair2_bs_warmup.webp"
+    path="/assets/img/posts/hp_tuning/p1_pair2_bs_warmup.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=4
@@ -171,7 +171,7 @@ and the model weights moves to a landscape with less curvature. Therefore, the a
 depends on the peak learning rate, and one can imagine that the slope of LR over steps cannot be too large.
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_pair3_warmup_lr.webp"
+    path="/assets/img/posts/hp_tuning/p1_pair3_warmup_lr.svg"
     class="z-depth-1"
     zoomable=true
     num=5
@@ -207,7 +207,7 @@ $\eta \lambda$ per step.
 See my [previous blog post](/blog/2026/adamw-weights-are-an-ema-of-optimizer-updates/) for more details.
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_pair4_lr_wd.webp"
+    path="/assets/img/posts/hp_tuning/p1_pair4_lr_wd.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=6
@@ -224,7 +224,7 @@ effective amount by which we shrink our weights decreases. This might suggest th
 increase weight decay.
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_pair5_bs_wd.webp"
+    path="/assets/img/posts/hp_tuning/p1_pair5_bs_wd.svg"
     class="z-depth-1"
     zoomable=true
     num=7
@@ -246,7 +246,7 @@ are smaller and we need fewer steps, and vice versa. This is the idea from the p
 [How to set AdamW's weight decay as you scale model and dataset size](https://arxiv.org/abs/2405.13698).
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_lr_wd_steps.webp"
+    path="/assets/img/posts/hp_tuning/p1_lr_wd_steps.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=8
@@ -270,7 +270,7 @@ We try a few different flavors:
 - Cosine
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_schedules.webp"
+    path="/assets/img/posts/hp_tuning/p1_schedules.svg"
     class="z-depth-1"
     zoomable=true
     num=9
@@ -303,7 +303,7 @@ by decreasing the LR for constant by halving its peak:
 <p class="table-caption"><b>Table 2.</b> Peak and average learning rate of each schedule run. The average is taken over all 9,375 steps, warmup included. Linear and cosine decay from a peak of 0.003 average 0.0015, and the last two runs lower the peak of the flatter schedules until their average matches it.</p>
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_schedules_avg_lr.webp"
+    path="/assets/img/posts/hp_tuning/p1_schedules_avg_lr.svg"
     class="z-depth-1"
     zoomable=true
     num=10
@@ -319,7 +319,7 @@ average LR did not help to improve constant LR.
 What is the right amount to decay? We run this for the following decay fraction for WSD: 0% (i.e no decay), 10%, 20%, 50%, 100% (i.e linear):
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_decay_fraction.webp"
+    path="/assets/img/posts/hp_tuning/p1_decay_fraction.svg"
     class="z-depth-1"
     zoomable=true
     num=11
@@ -337,7 +337,7 @@ the optimal WD value change?
 To answer this, I sweep WD against different choices of LR scheduler:
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_sched_rounds.webp"
+    path="/assets/img/posts/hp_tuning/p1_sched_rounds.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=12
@@ -373,7 +373,7 @@ from 0.9 to 0.99.
 Let's see the results for $\beta_1=0,0.5,0.8,0.9,0.95,0.99$:
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p5a_beta1_curves.webp"
+    path="/assets/img/posts/hp_tuning/p5a_beta1_curves.svg"
     class="z-depth-1"
     zoomable=true
     num=13
@@ -385,7 +385,7 @@ I was surprised that the $\beta_1=0.99$ run crashed out, whereas $\beta_1=0$ tra
 We can better understand the influence of $\beta_1$ by its EMA memory:
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/ema_timescales.webp"
+    path="/assets/img/posts/hp_tuning/ema_timescales.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=14
@@ -406,7 +406,7 @@ chaotic steps faster, so the second moment estimates converge faster and allow u
 I put this intuition to test by trying $\beta_2 = 0.9,0.95,0.99$:
 
 {% include figure.liquid
-    path="/assets/img/posts/hp_tuning/p1_beta2_warmup.webp"
+    path="/assets/img/posts/hp_tuning/p1_beta2_warmup.svg"
     class="z-depth-1 w-75"
     zoomable=true
     num=15

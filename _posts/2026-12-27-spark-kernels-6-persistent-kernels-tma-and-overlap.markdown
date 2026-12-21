@@ -37,7 +37,7 @@ projected run time from Part 1, which is 9,375 times the step time plus 100
 times the evaluation time.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-waterfall.webp"
+    path="/assets/img/posts/spark-kernels/p6-waterfall.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=1
@@ -55,7 +55,7 @@ gradients, saved 3.17 ms or 1.06% of a step. Every mean saving was smaller
 than the 1.5% that the same code varied between two days.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-savings.webp"
+    path="/assets/img/posts/spark-kernels/p6-savings.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=2
@@ -77,7 +77,7 @@ launches took 33.50 ms (job 542), and the step got 3.17 ms faster. Figure 3
 shows one layer before and after.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-weight-gradients.webp"
+    path="/assets/img/posts/spark-kernels/p6-weight-gradients.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=3
@@ -124,7 +124,7 @@ kernel has nine of these `cp.async.bulk.tensor` instructions. Figure 4 compares
 the two ways.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-tma.webp"
+    path="/assets/img/posts/spark-kernels/p6-tma.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=4
@@ -152,7 +152,7 @@ that slice's projection to finish first, so the first projection and the last
 gate run alone.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-overlap.webp"
+    path="/assets/img/posts/spark-kernels/p6-overlap.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=5
@@ -182,7 +182,7 @@ The GPU starts the blocks in a fixed order, and alternating means that the
 order mixes long blocks with short ones.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-tiles.webp"
+    path="/assets/img/posts/spark-kernels/p6-tiles.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=6
@@ -228,7 +228,7 @@ the carry bit is 1. The next kernel subtracts it to get `3F80` back, then
 attaches `C000`.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-skip-bits.webp"
+    path="/assets/img/posts/spark-kernels/p6-skip-bits.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=7
@@ -247,7 +247,7 @@ whose exponent doesn't fit gets code 15 and reads its exponent from a separate
 escape plane (Figure 8). On a real batch 0.0296% of values needed it (job 557).
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-residual-bits.webp"
+    path="/assets/img/posts/spark-kernels/p6-residual-bits.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=8
@@ -288,7 +288,7 @@ four pairs, with two model seeds each run in both orders. Figure 9 shows why
 the order matters.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-paired.webp"
+    path="/assets/img/posts/spark-kernels/p6-paired.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=9
@@ -304,7 +304,7 @@ each arm equally often, so it cancels in the mean of 0.97 ms. A single pair coul
 anything from 0.10 ms slower to 1.60 ms faster.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p6-order.webp"
+    path="/assets/img/posts/spark-kernels/p6-order.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=10

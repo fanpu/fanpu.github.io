@@ -94,7 +94,7 @@ since both $\mathcal{D}_1, \mathcal{D}_2$ are probability distributions and
 integrate to 1. See [Figure 1](#fig-1) for an illustration.
 
 {% include figure.liquid 
-    path="/assets/img/posts/markov-chain-mixing-times/tv.webp"
+    path="/assets/img/posts/markov-chain-mixing-times/tv.svg"
     width="500px"
     class="z-depth-1"
     num=1
@@ -112,7 +112,7 @@ We claim that the mixing time of the path graph is at least $n$:
 this is because it takes at least $n$ steps to even reach the rightmost vertex from the leftmost vertex.
 
 {% include figure.liquid 
-    path="/assets/img/posts/markov-chain-mixing-times/random-walk-path-graph.webp"
+    path="/assets/img/posts/markov-chain-mixing-times/random-walk-path-graph.svg"
     width="500px"
     class="z-depth-1"
     num=2
@@ -127,7 +127,7 @@ The complete graph $K_n$ on $n$ vertices is one where each vertex has an edge to
 This only takes 1 step to mix, since after a single step we can reach any vertex.
 
 {% include figure.liquid 
-    path="/assets/img/posts/markov-chain-mixing-times/random-walk-complete-graph.webp"
+    path="/assets/img/posts/markov-chain-mixing-times/random-walk-complete-graph.svg"
     width="300px"
     class="z-depth-1"
     num=3

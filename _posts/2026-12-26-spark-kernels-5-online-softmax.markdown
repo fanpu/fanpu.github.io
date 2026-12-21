@@ -110,12 +110,12 @@ in one kernel. That kernel takes 4.4 ms, and the step got 14.4 ms shorter
 one number per row was enough. Figure 2 shows the backward before and after.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p5-loss-backward.webp"
+    path="/assets/img/posts/spark-kernels/p5-loss-backward.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=2
-    alt="Kernels for the loss backward on a shared time axis, read from bottom to top. Torch compiled, a kernel fills a logits-sized buffer with zeros in 5.65 ms, a 0.08 ms kernel puts in the targets, a third sums each row in 4.13 ms, and a fourth reads the logits and computes softmax minus target in 8.93 ms, 18.79 ms in total. Fused, one kernel reads the targets and logits and computes softmax minus target in 4.41 ms."
-    caption="The kernels for the loss's backward pass, before and after fusing its four kernels into one, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The black line is a kernel too short for a panel, which puts the targets into the zeroed buffer. d logits is the gradient of the logits. The saved log-sum-exp, which is 256 KiB, is left out. Times are measured per training step (jobs 96 and 99)."
+    alt="Kernels for the loss backward on a shared time axis, read from bottom to top. Torch compiled, a kernel fills a logits-sized buffer with zeros in 5.65 ms, a 0.08 ms kernel puts in the targets, a third sums each row in 4.13 ms, and a fourth reads the logits and computes softmax minus target in 8.93 ms, 18.79 ms and 4,093 MiB moved in total. Fused, one kernel reads the targets and logits and computes softmax minus target in 4.41 ms and 1,024 MiB."
+    caption="The kernels for the loss's backward pass, before and after fusing its four kernels into one, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The black line is a kernel too short for a panel, which puts the targets into the zeroed buffer. d logits is the gradient of the logits. The MiB in each heading is everything the kernels read and wrote, calculated from the tensor sizes. The dimensions at the bottom are tokens × vocabulary size. The targets are too small to count, and the saved log-sum-exp, which is 256 KiB, is left out. Times are measured per training step (jobs 96 and 99)."
 %}
 
 The second change moved the forward into the output head's matrix multiply. A
@@ -135,12 +135,12 @@ itself, which ran faster than cuBLAS, the NVIDIA library that PyTorch calls
 for matrix multiplies (Figure 3).
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p5-head-forward.webp"
+    path="/assets/img/posts/spark-kernels/p5-head-forward.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=3
-    alt="Kernels for the output head and loss forward on a shared time axis, read from bottom to top. Torch compiled, a 0.07 ms cast, the head's matrix multiply at 4.65 ms, a log-sum-exp kernel that reads the logits back at 2.08 ms and a 0.03 ms label shift, 6.83 ms in total. Fused, one kernel does the matrix multiply and the log-sum-exp and also writes the logits in 3.72 ms, between a 0.07 ms cast and a 0.06 ms join of the tiles, 3.85 ms in total."
-    caption="The kernels for the output head and the loss's forward pass, read like Figure 2. The black bars are kernels too short for a panel. They are a cast (0.07 ms) at the bottom, and at the top the label shift (0.03 ms) or the small reduction that joins the 16 tiles of each row (0.06 ms). The torch compiled version also saves its logits for the backward pass, which isn't drawn. Times are measured per training step (job 183)."
+    alt="Kernels for the output head and loss forward on a shared time axis, read from bottom to top. Torch compiled, a 0.07 ms cast, the head's matrix multiply at 4.65 ms, a log-sum-exp kernel that reads the logits back at 2.08 ms and a 0.03 ms label shift, 6.83 ms and 1,088 MiB moved in total. Fused, one kernel does the matrix multiply and the log-sum-exp and also writes the logits in 3.72 ms, between a 0.07 ms cast and a 0.06 ms join of the tiles, 3.85 ms and 576 MiB in total."
+    caption="The kernels for the output head and the loss's forward pass, read like Figure 2. The black bars are kernels too short for a panel. They are a cast (0.07 ms) at the bottom, and at the top the label shift (0.03 ms) or the small reduction that joins the 16 tiles of each row (0.06 ms). The torch compiled version also saves its logits for the backward pass, which isn't drawn. The totals leave out the weights. Times are measured per training step (job 183)."
 %}
 
 The backward half had a false start. The plan was to make the head's two
@@ -155,12 +155,12 @@ still slower than cuBLAS, but they replace the kernel that wrote the gradient,
 and two timed pairs saved 2.77 and 3.53 ms per step (job 187).
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p5-head-backward.webp"
+    path="/assets/img/posts/spark-kernels/p5-head-backward.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=4
-    alt="Kernels for the output head and loss backward on a shared time axis, read from bottom to top. Torch compiled, one kernel reads the logits and writes softmax minus target in 4.56 ms, then two matrix multiplies read it, 3.33 ms for the weight gradient and 3.14 ms for the input gradient, and a last kernel takes 0.04 ms, 11.07 ms in total. Fused, each matrix multiply computes softmax minus target itself, 3.94 ms for the weight gradient and 3.73 ms for the input gradient, and a last kernel takes 0.08 ms, 7.75 ms in total."
-    caption="The kernels for the backward pass of the output head and the loss, read like Figure 2. The torch compiled version already uses the fused loss backward from Figure 2. dW is the gradient of the head weight and dx is the gradient of the final hidden states. The black lines are short kernels that finish the weight gradient. The saved x, the weights and the log-sum-exp are left out. Times are measured per training step (job 183 for torch compiled, job 188 for fused)."
+    alt="Kernels for the output head and loss backward on a shared time axis, read from bottom to top. Torch compiled, one kernel reads the logits and writes softmax minus target in 4.56 ms, then two matrix multiplies read it, 3.33 ms for the weight gradient and 3.14 ms for the input gradient, and a last kernel takes 0.04 ms, 11.07 ms and 2,176 MiB moved in total. Fused, each matrix multiply computes softmax minus target itself, 3.94 ms for the weight gradient and 3.73 ms for the input gradient, and a last kernel takes 0.08 ms, 7.75 ms and 1,152 MiB in total."
+    caption="The kernels for the backward pass of the output head and the loss, read like Figure 2. The torch compiled version already uses the fused loss backward from Figure 2. dW is the gradient of the head weight and dx is the gradient of the final hidden states. The black lines are short kernels that finish the weight gradient. The saved x, 64 MiB, isn't drawn, but the totals count it because the weight gradient reads it. The weights, dW and the log-sum-exp are left out of both. Times are measured per training step (job 183 for torch compiled, job 188 for fused)."
 %}
 
 The 3.6 ms target tested a piece that loses on its own. The whole change won
@@ -190,7 +190,7 @@ they write their gradients, and replace four kernels (three from the library
 plus the rotary and norm backward).
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p5-attention-forward.webp"
+    path="/assets/img/posts/spark-kernels/p5-attention-forward.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=5
@@ -199,7 +199,7 @@ plus the rotary and norm backward).
 %}
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p5-attention-backward.webp"
+    path="/assets/img/posts/spark-kernels/p5-attention-backward.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=6

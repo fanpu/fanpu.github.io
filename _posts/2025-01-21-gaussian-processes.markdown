@@ -89,7 +89,7 @@ computationally tractable.
 Below is an illustration of what this looks like:
 
 {% include figure.liquid
-    path="/assets/img/posts/gaussian-process/gp-prior.webp"
+    path="/assets/img/posts/gaussian-process/gp-prior.svg"
     width="600px"
     class="z-depth-1"
     num=1
@@ -97,7 +97,7 @@ Below is an illustration of what this looks like:
 %}
 
 {% include figure.liquid
-    path="/assets/img/posts/gaussian-process/gp-posterior.webp"
+    path="/assets/img/posts/gaussian-process/gp-posterior.svg"
     width="600px"
     class="z-depth-1"
     num=2
@@ -188,7 +188,7 @@ The posterior distribution for $\theta$ for coin flipping can be shown to also
 follow the beta distribution, visualized below:
 
 {% include figure.liquid
-    path="/assets/img/posts/gaussian-process/coin-flip.webp"
+    path="/assets/img/posts/gaussian-process/coin-flip.svg"
     width="600px"
     class="z-depth-1"
     num=6
@@ -250,7 +250,7 @@ apart.
 Here's a visualization of the covariance matrix with $\sigma=1$ over equally spaced points:
 
 {% include figure.liquid
-    path="/assets/img/posts/gaussian-process/covariance_viz.webp"
+    path="/assets/img/posts/gaussian-process/covariance_viz.svg"
     width="600px"
     class="z-depth-1"
     num=1
