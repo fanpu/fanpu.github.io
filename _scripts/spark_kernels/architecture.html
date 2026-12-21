@@ -83,6 +83,21 @@ function timeFigure({alt, pxPerMs, step = 1, columns}) {
   return svg(base+56+(rows-1)*16, o, alt);
 }
 
+// ---------- Pieces shared by the MLP figures ----------
+const downT = 'down<tspan dy="-4" font-size="8">T</tspan>';
+// One line in at the bottom that turns off to the left and right columns at height y0.
+const split2 = (c, inY, y0, leftY, rightY) => wire([[c, inY], [c, y0], [c-38, y0], [c-38, leftY]]) + wire([[c-.1, y0], [c+40, y0], [c+40, rightY]]);
+const split = (c, inY, y0, leftY, rightY) => wire([[c, inY], [c, y0], [c-38, y0], [c-38, leftY]]) + wire([[c-.1, y0], [c+38, y0], [c+38, rightY]]);
+// SiLU on the left column, times the right column, meeting at height m.
+const gate = (c, gTop, uTop, s, m) => arrow(c-38, gTop, s+15) + box(c-38, s, 46, 30, ['SiLU'], 'elementwise', 14)
+  + wire([[c-38, s-15], [c-38, m], [c-11, m]]) + wire([[c+38, uTop], [c+38, m], [c+11, m]]) + times(c, m);
+// g and u leave the kernel for the backward pass, along the panel's sides.
+const saved = (c, y0, y1, name = true) => wire([[c-38, y0], [c-69, y0], [c-69, y1]]) + wire([[c+38, y0], [c+69, y0], [c+69, y1]])
+  + (name ? label(c-69, y1-6, tensor('g')) + label(c+69, y1-6, tensor('u')) : '');
+const gateBackward = ({c, outY, input, output}, m, inputs = [[-50, 'g'], [-5, 'u'], [45, 'dy']]) =>
+  box(c, m, 146, 68, ['Gate backward', `${tensor('dg')} = ${tensor('dh')} · ${tensor('u')} · SiLU′(${tensor('g')})`, `${tensor('du')} = ${tensor('dh')} · SiLU(${tensor('g')})`], 'elementwise') + arrow(c-38, m-34, outY) + arrow(c+38, m-34, outY)
+  + inputs.map(([x, s]) => input(x, tensor(s))).join('') + output(-38, tensor('dg')) + output(38, tensor('du'));
+
 // ---------- Figures ----------
 const FIGURES = {
   // Part 2, Figure 1. Times and tensor sizes are from results/compiled_kernels/kernels.json (job 96) in
@@ -108,6 +123,287 @@ const FIGURES = {
           + memory(0, 0, 'rotated '+tensor('dq'), '128 MiB') + output(0, tensor('dq')+', 64 MiB');
       }},
     ]}),
+
+  // Part 2, Figures 3 and 4. One layer's queries and keys. Compiled: job 96, as above. Fused: job 160,
+  // results/rotary_v2.md. Torch compiled, k's backward ran before q's.
+  'p2-rope-forward': () => {
+    const E = 'elementwise', ends = ({input, output}) =>
+      input(-40, tensor('q'), '64 MiB') + input(40, tensor('k'), '64 MiB') + output(-40, tensor('q′')) + output(40, tensor('k′'));
+    return timeFigure({
+      alt: 'RoPE and QK norm forward on a time axis. Torch compiled takes 3.34 ms and fused takes 1.20 ms.', pxPerMs: 110, step: .5,
+      columns: [
+        {title: 'Torch compiled', times: [.8563, .8563, .8155, .8155], draw: q => {
+          const {c, y, edge, inY, outY, kernel} = q;
+          return kernel(0, -76, 72) + kernel(1, 4, 72) + kernel(2, -76, 72) + kernel(3, 4, 72) + [[c-40, 0, 2], [c+40, 1, 3]].map(([x, i, j]) => {
+            const a = y(edge[i]), d = y(edge[j])-46;
+            return arrow(x, inY, a-22) + box(x, a-34, 58, 24, ['RoPE'], E) + arrow(x, a-46, a-60) + box(x, a-72, 58, 24, ['Find scale'], E, 11)
+              + arrow(x, a-84, d+13) + box(x, d, 62, 26, ['Apply scale'], E, 11) + arrow(x, d-13, outY);
+          }).join('') + ends(q);
+        }},
+        {title: 'Fused', times: [9.63/8], draw: q => {
+          const {c, y, inY, outY, kernel} = q, a = y(0);
+          return kernel(0, -76, 152) + [c-40, c+40].map(x => arrow(x, inY, a-22) + box(x, a-34, 58, 24, ['RoPE'], E) + arrow(x, a-46, a-60)
+            + box(x, a-72, 58, 24, ['Find scale'], E, 11) + arrow(x, a-84, a-97) + box(x, a-110, 62, 26, ['Apply scale'], E, 11) + arrow(x, a-123, outY)).join('') + ends(q);
+        }},
+      ]});
+  },
+  'p2-rope-backward': () => {
+    const E = 'elementwise', stage = (x, a, d) => box(x, a, 60, 38, ['RMSNorm', 'backward'], E, 12) + arrow(x, a-19, d+19) + box(x, d, 60, 38, ['RoPE', 'backward'], E, 12);
+    const ends = ({input, output}) =>
+      input(-40, tensor('dq′'), '64 MiB') + input(40, tensor('dk′'), '64 MiB') + output(-40, tensor('dq')) + output(40, tensor('dk'));
+    return timeFigure({
+      alt: 'RoPE and QK norm backward on a time axis. Torch compiled takes 4.81 ms and fused takes 1.78 ms.', pxPerMs: 110, step: .5,
+      columns: [
+        {title: 'Torch compiled', times: [1.5855, 1.5855, .8178, .8178], draw: q => {
+          const {c, y, edge, inY, outY, kernel} = q;
+          return kernel(0, 4, 72) + kernel(1, -76, 72) + kernel(2, 4, 72) + kernel(3, -76, 72) + [[c+40, 0, 2], [c-40, 1, 3]].map(([x, i, j]) => {
+            const a = y((edge[i]+edge[i+1])/2), d = y((edge[j]+edge[j+1])/2)-6;
+            return arrow(x, inY, a+19) + stage(x, a, d) + arrow(x, d-19, outY);
+          }).join('') + ends(q);
+        }},
+        {title: 'Fused', times: [1.77875], draw: q => {
+          const {c, y, inY, outY, kernel} = q, a = y(0)-58, d = y(0)-136;
+          return kernel(0, -76, 152) + [c-40, c+40].map(x => arrow(x, inY, a+19) + stage(x, a, d) + arrow(x, d-19, outY)).join('') + ends(q);
+        }},
+      ]});
+  },
+
+  // Part 3, Figure 2. Sizes for 65,536 tokens in bf16, with widths 512 and 1,792.
+  'p3-swiglu': () => {
+    const gate = 105, up = 255, c = 180;
+    const flow = (x, y, name, size, anchor = 'start') => text(x, y, `${tensor(name)} ${size}`, {anchor, size:13});
+    return svg(452, panel(34, 58, 292, 330, 20)
+      + wire([[c, 420], [c, 366], [gate, 366], [gate, 344]]) + wire([[c, 366], [up, 366], [up, 344]])
+      + box(gate, 320, 112, 46, ['Linear', 'gate'], 'matmul', 16) + box(up, 320, 112, 46, ['Linear', 'up'], 'matmul', 16)
+      + arrow(gate, 297, 268) + box(gate, 250, 112, 34, ['SiLU'], 'elementwise', 16)
+      + wire([[gate, 233], [gate, 196], [c-11, 196]]) + wire([[up, 297], [up, 196], [c+11, 196]]) + times(c, 196)
+      + arrow(c, 185, 144) + box(c, 120, 112, 46, ['Linear', 'down'], 'matmul', 16) + arrow(c, 97, 34)
+      + text(c, 24, 'Output', {size:18}) + text(c, 442, 'Input', {size:18})
+      + flow(c+8, 409, 'x', '64 MiB') + flow(gate+8, 288, 'g', '224 MiB') + flow(up-8, 262, 'u', '224 MiB', 'end')
+      + flow(c+8, 169, 'h', '224 MiB') + flow(c+8, 80, 'y', '64 MiB') + text(38, 409, '65,536 tokens', {anchor:'start', size:12}),
+      'The SwiGLU MLP with the size of each tensor');
+  },
+  // Part 3, Figure 7. Torch compiled: job 96. Fused: job 155 (results/adopt_gated_mlp.md), whose down
+  // projection wasn't reported, so both columns use job 96's.
+  'p3-gate-forward': () => {
+    const down = ({c, y, edge, outY, kernel, output}, i, from) => {
+      const d = y((edge[i]+edge[i+1])/2) - 4;
+      return kernel(i, -54, 108) + arrow(c, from, d+19) + box(c, d, 66, 38, ['Linear', 'down'], 'matmul') + arrow(c, d-19, outY) + output(0, tensor('y'));
+    };
+    return timeFigure({
+      alt: 'The MLP forward on a time axis. Torch compiled takes 8.76 ms and fused takes 6.44 ms.', pxPerMs: 48,
+      columns: [
+        {title: 'Torch compiled', times: [32.10/16, 32.10/16, 23.352/8, 14.65/8], draw: q => {
+          const {c, y, edge, inY, kernel, input, memory} = q, g = y(edge[1]/2)-4, u = y((edge[1]+edge[2])/2)-4, s = y(edge[2])-52, m = y(edge[3])+30;
+          return kernel(0, -76, 72) + kernel(1, 4, 72) + kernel(2, -76, 152) + down(q, 3, m-11) + split(c, inY, y(0)+18, g+19, u+19)
+            + box(c-38, g, 56, 38, ['Linear', 'gate'], 'matmul') + box(c+38, u, 56, 38, ['Linear', 'up'], 'matmul')
+            + gate(c, g-19, u-19, s, m) + input(0, tensor('x')) + memory(-38, 0, tensor('g')) + memory(38, 1, tensor('u')) + memory(0, 2, tensor('h'));
+        }},
+        {title: 'Fused', times: [36.837/8, 14.65/8], draw: q => {
+          const {c, y, edge, inY, kernel, input, memory} = q, g = y(0)-50, s = g-70, m = y(edge[1])+30;
+          return kernel(0, -76, 152) + down(q, 1, m-11) + split(c, inY, y(0)+18, g+19, g+19)
+            + box(c-38, g, 56, 38, ['Linear', 'gate'], 'matmul') + box(c+38, g, 56, 38, ['Linear', 'up'], 'matmul')
+            + gate(c, g-19, g-19, s, m) + saved(c, g-28, y(edge[1])-16) + input(0, tensor('x')) + memory(0, 0, tensor('h'));
+        }},
+      ]});
+  },
+  // Part 3, Figure 8. Torch compiled: job 96. Fused: job 155.
+  'p3-gate-backward': () => timeFigure({
+    alt: 'The gate backward on a time axis. Torch compiled takes 6.90 ms and fused takes 4.66 ms.', pxPerMs: 52,
+    columns: [
+      {title: 'Torch compiled', times: [2.02, 4.88], draw: q => {
+        const {c, y, edge, inY, kernel, memory} = q, d = y(edge[1]/2)-5, m = y((edge[1]+edge[2])/2);
+        return kernel(0, 14, 62) + kernel(1, -76, 152, {timeX:-44}) + arrow(c-50, inY, m+34) + arrow(c-5, inY, m+34)
+          + arrow(c+45, inY, d+19) + box(c+45, d, 48, 38, ['Linear', downT], 'matmul') + arrow(c+45, d-19, m+34) + gateBackward(q, m) + memory(45, 0, tensor('dh'));
+      }},
+      {title: 'Fused', times: [37.290/8], draw: q => {
+        const {c, y, edge, inY, kernel} = q, d = y(0)-54, m = y(edge[1])+62;
+        return kernel(0, -76, 152, {timeX:-44}) + arrow(c-50, inY, m+34) + arrow(c-5, inY, m+34)
+          + arrow(c+45, inY, d+19) + box(c+45, d, 48, 38, ['Linear', downT], 'matmul') + arrow(c+45, d-19, m+34) + gateBackward(q, m);
+      }},
+    ]}),
+  // Part 3, Figure 9. Before: job 352. After: job 389 (results/hill/profile*.json, forward tables).
+  'p3-residual-kernels': () => {
+    const body = ({c, inY, outY, input, output}, p, s, n) => arrow(c, inY, p+19) + box(c, p, 76, 38, ['Linear', 'down'], 'matmul') + arrow(c, p-19, s+11)
+      + wire([[c+66, inY], [c+66, s], [c+11, s]]) + plus(c, s) + arrow(c, s-11, n+17) + wire([[c, s-26], [c+66, s-26], [c+66, outY]])
+      + box(c, n, 86, 34, ['RMSNorm'], 'elementwise', 14) + arrow(c, n-17, outY)
+      + input(0, tensor('h'), '224 MiB') + input(57, 'residual', '128 MiB') + output(57, 'residual') + output(-12, 'normalized');
+    return timeFigure({
+      alt: 'Down projection, residual add and RMSNorm on a time axis. Torch compiled takes 3.28 ms and fused takes 2.95 ms.', pxPerMs: 110, step: .5,
+      columns: [
+        {title: 'Torch compiled', times: [11.8583/8, 12.5838/7], draw: q => q.kernel(0, -54, 108) + q.kernel(1, -76, 152)
+          + body(q, q.y(.74)-4, q.y(q.edge[1])-56, q.y(q.edge[2])+44) + q.memory(0, 0, tensor('y')+' 64 MiB')},
+        {title: 'Fused', times: [20.6446/7], draw: q => q.kernel(0, -76, 152) + body(q, q.y(0)-62, q.y(0)-150, q.y(q.edge[1])+54)},
+      ]});
+  },
+  // Part 3, Figure 10. Before: job 145. After: job 149 (results/merged_qkv.md).
+  'p3-qkv-kernels': () => timeFigure({
+    alt: 'The query, key and value backward on a time axis. Three weights take 8.66 ms and one merged weight takes 7.50 ms.', pxPerMs: 72,
+    columns: [
+      {title: 'Three weights', times: [16.16/8, 16.11/24, 15.17/24, 16.11/24, 15.17/24, 16.11/24, 15.17/24, 19.14/7], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
+        const r = y(1.01)-6, n = y(edge[7])-58, m = y(edge[8])+44;
+        return kernel(0, -76, 98) + kernel(7, -76, 152, {timeX:-36}) + [-54, 0, 54].map((x, i) => {
+          const w = c+x+11, a = y(edge[1+2*i])-31, d = y(edge[2+2*i])-29, s = y(edge[1+2*i])+9;
+          return kernel(1+2*i, x-20, 40) + kernel(2+2*i, x-20, 40) + arrow(w, i < 2 ? r-19 : inY, a+10) + wire([[w, s], [c+x+27, s], [c+x+27, d], [c+x+16, d]])
+            + box(c+x, a, 32, 20, [tensor('dW')], 'matmul', 12) + box(c+x, d, 32, 20, [tensor('dx')], 'matmul', 12) + arrow(w, d-10, n+13);
+        }).join('') + arrow(c-38, inY, r+19) + arrow(c+2, inY, r+19) + box(c-24, r, 78, 38, ['RoPE + norm', 'backward'], 'elementwise', 12)
+          + box(c, n, 144, 26, ['Add the 3 parts'], 'elementwise') + arrow(c, n-13, m+19) + box(c, m, 96, 38, ['RMSNorm', 'backward'], 'elementwise') + arrow(c, m-19, outY)
+          + input(-38, tensor('dq′')) + input(2, tensor('dk′')) + input(65, tensor('dv')) + output(0, 'gradient');
+      }},
+      {title: 'Merged', times: [20.47/8, 9.75/8, 1.59501, 14.87/7], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
+        const r = y(1.28)-4, j = y(edge[1])+16, a = y((edge[1]+edge[2])/2)-6, d = y((edge[2]+edge[3])/2)-6, m = y((edge[3]+edge[4])/2)-4;
+        return kernel(0, -76, 152) + kernel(1, -76, 72) + kernel(2, 4, 72) + kernel(3, -76, 152)
+          + arrow(c-38, inY, r+19) + arrow(c+2, inY, r+19) + arrow(c+54, inY, r+13)
+          + box(c-20, r, 78, 38, ['RoPE + norm', 'backward'], 'elementwise', 12) + box(c+54, r, 38, 26, ['Copy'], 'elementwise', 12)
+          + wire([[c-20, r-19], [c-20, j]], {head:false}) + wire([[c+54, r-13], [c+54, j], [c-38, j], [c-38, a+15]]) + wire([[c+37.9, j], [c+38, j], [c+38, d+15]])
+          + box(c-38, a, 56, 30, [tensor('dW')], 'matmul') + box(c+38, d, 56, 30, [tensor('dx')], 'matmul') + arrow(c+38, d-15, m+19)
+          + box(c, m, 100, 38, ['RMSNorm', 'backward'], 'elementwise') + arrow(c, m-19, outY)
+          + input(-38, tensor('dq′')) + input(2, tensor('dk′')) + input(54, tensor('dv')) + output(0, 'gradient');
+      }},
+    ]}),
+
+  // Part 4, Figures 3 and 4. Job 171 (results/gated_v2.md).
+  'p4-gate-forward': () => {
+    const fused = keep => ({c, y, edge, inY, outY, kernel, input, output}) => {
+      const g = y(0)-46, s = g-52, m = s-34;
+      return kernel(0, -76, 152) + split(c, inY, y(0)+18, g+19, g+19) + box(c-38, g, 56, 38, ['Linear', 'gate'], 'matmul') + box(c+38, g, 56, 38, ['Linear', 'up'], 'matmul')
+        + gate(c, g-19, g-19, s, m) + arrow(c, m-11, outY) + input(0, tensor('x')) + output(0, tensor('h'))
+        + (keep ? saved(c, g-28, outY, false) + output(-69, tensor('g')) + output(69, tensor('u')) : '');
+    };
+    return timeFigure({
+      alt: 'The fused gate forward on a time axis. Storing g and u takes 4.58 ms and not storing them takes 2.82 ms.', pxPerMs: 58,
+      columns: [{title: 'Store', times: [36.615/8], draw: fused(true)}, {title: 'Recompute', times: [22.542/8], draw: fused(false)}]});
+  },
+  'p4-gate-backward': () => timeFigure({
+    alt: 'The fused gate backward on a time axis. Reading g and u takes 4.66 ms and recomputing them takes 4.72 ms.', pxPerMs: 58,
+    columns: [
+      {title: 'Store', times: [37.314/8], draw: q => {
+        const {c, y, edge, inY, kernel} = q, d = y(0)-60, m = y(edge[1])+70;
+        return kernel(0, -76, 152, {timeX:-44}) + arrow(c-50, inY, m+34) + arrow(c-3, inY, m+34)
+          + arrow(c+45, inY, d+19) + box(c+45, d, 42, 38, ['Linear', downT], 'matmul', 12) + arrow(c+45, d-19, m+34) + gateBackward(q, m, [[-50, 'g'], [-3, 'u'], [45, 'dy']]);
+      }},
+      {title: 'Recompute', times: [37.754/8], draw: q => {
+        const {c, y, edge, inY, kernel} = q, d = y(0)-60, m = y(edge[1])+70;
+        return kernel(0, -76, 152, {timeX:-44}) + wire([[c-26, inY], [c-26, y(0)+18], [c-50, y(0)+18], [c-50, d+19]]) + wire([[c-26, y(0)+18], [c-3, y(0)+18], [c-3, d+19]]) + arrow(c+45, inY, d+19)
+          + [[-50, 'gate', 'g'], [-3, 'up', 'u'], [45, downT, '']].map(([x, n, t]) => box(c+x, d, 42, 38, ['Linear', n], 'matmul', 12) + arrow(c+x, d-19, m+34)
+            + (t && text(c+x+7, (d-19+m+34)/2+4, tensor(t), {anchor:'start', size:13}))).join('')
+          + gateBackward(q, m, [[-26, 'x'], [45, 'dy']]);
+      }},
+    ]}),
+
+  // Part 5, Figure 2. Jobs 96 and 99 (results/onepass_ce.md).
+  'p5-loss-backward': () => timeFigure({
+    alt: 'The loss backward on a time axis. Torch compiled takes 18.79 ms and the kernel written by hand takes 4.41 ms.', pxPerMs: 26, step: 2,
+    columns: [
+      {title: 'Torch compiled', times: [5.650, .076, 4.134, 8.933], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
+        const f = y(2.8), s = y((edge[2]+edge[3])/2), m = y((edge[3]+edge[4])/2);
+        return kernel(0, -54, 108) + kernel(2, -54, 108) + kernel(3, -76, 152) + arrow(c-66, inY, y(edge[1])+2) + arrow(c+66, inY, m+22)
+          + box(c, f, 92, 38, ['Fill with 0', 'logits-sized'], 'elementwise') + arrow(c, f-19, s+19) + box(c, s, 92, 38, ['Sum', 'each row'], 'elementwise') + arrow(c, s-19, m+22)
+          + box(c, m, 144, 44, ['softmax − target'], 'elementwise', 14) + arrow(c, m-22, outY) + kernel(1, -76, 130, {showTime:false})
+          + text(c-82, y(edge[2])-6, '0.08', {anchor:'start', size:13, weight:500}) + input(-54, 'targets') + input(58, 'logits', '512 MiB') + output(0, 'd logits');
+      }},
+      {title: 'By hand', times: [4.413], draw: ({c, y, inY, outY, kernel, input, output}) => {
+        const m = y(2.2)-4;
+        return kernel(0, -76, 152, {timeX:-60}) + arrow(c-66, inY, m+22) + arrow(c+66, inY, m+22) + box(c, m, 144, 44, ['softmax − target'], 'elementwise', 14) + arrow(c, m-22, outY)
+          + input(-54, 'targets') + input(58, 'logits', '512 MiB') + output(0, 'd logits');
+      }},
+    ]}),
+  // Part 5, Figure 3. Job 183 (results/head_loss.md).
+  'p5-head-forward': () => {
+    const body = ({c, inY, outY, input, output}, p, s) => arrow(c, inY, p+19) + box(c, p, 84, 38, ['Linear', 'head'], 'matmul') + arrow(c, p-19, s+17)
+      + box(c, s, 92, 34, ['Log-sum-exp'], 'elementwise') + arrow(c, s-17, outY) + input(0, tensor('x'), '64 MiB') + output(0, 'loss');
+    return timeFigure({
+      alt: 'The output head and loss forward on a time axis. Torch compiled takes 6.83 ms and fused takes 3.85 ms.', pxPerMs: 64,
+      columns: [
+        {title: 'Torch compiled', times: [.074, 4.649, 2.075, .034], draw: q => {
+          const {y, edge, kernel, memory} = q;
+          return kernel(1, -54, 108) + kernel(2, -54, 108) + body(q, y((edge[1]+edge[2])/2), y((edge[2]+edge[3])/2)-4) + kernel(0, -54, 108) + kernel(3, -54, 108) + memory(0, 1, 'logits');
+        }},
+        {title: 'Fused', times: [.074, 3.720, .055], draw: q => {
+          const {c, y, outY, kernel, output} = q, p = y(1.1), s = y(2.95);
+          return kernel(1, -76, 152) + body(q, p, s) + kernel(0, -54, 108, {showTime:false}) + kernel(2, -54, 108, {showTime:false})
+            + text(c+18, y(0)+16, '0.07', {anchor:'start', size:13, weight:500}) + text(c-50, y(q.edge[3])-6, '0.06', {anchor:'start', size:13, weight:500})
+            + wire([[c, y(1.95)], [c+66, y(1.95)], [c+66, outY]]) + output(54, 'logits');
+        }},
+      ]});
+  },
+  // Part 5, Figure 4. Jobs 183 and 188 (results/head_bwd.md).
+  'p5-head-backward': () => timeFigure({
+    alt: 'The output head and loss backward on a time axis. Torch compiled takes 11.07 ms and fused takes 7.75 ms.', pxPerMs: 42,
+    columns: [
+      {title: 'Torch compiled', times: [4.562, 3.332, 3.138, .037], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
+        const g = y(2.28), w = y((edge[1]+edge[2])/2), x = y((edge[2]+edge[3])/2);
+        return kernel(0, -76, 152) + kernel(1, -76, 72) + kernel(2, 4, 72) + arrow(c, inY, g+22) + box(c, g, 136, 44, ['softmax − target'], 'elementwise', 14)
+          + arrow(c-38, g-22, w+17) + arrow(c+38, g-22, x+17) + box(c-38, w, 58, 34, ['Linear', 'for '+tensor('dW')], 'matmul', 12) + box(c+38, x, 58, 34, ['Linear', 'for '+tensor('dx')], 'matmul', 12)
+          + arrow(c-38, w-17, outY) + arrow(c+38, x-17, outY) + kernel(3, -76, 72, {showTime:false}) + text(c-74, y(edge[4])-6, '0.04', {anchor:'start', size:13, weight:500})
+          + input(0, 'logits', '512 MiB') + output(-38, tensor('dW')) + output(38, tensor('dx'));
+      }},
+      {title: 'Fused', times: [3.941, 3.733, .077], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
+        const z = y(0), u = y(edge[1]);
+        return kernel(0, -76, 72) + kernel(1, 4, 72) + split(c, inY, z+16, z-32, u-32)
+          + [[c-38, z, 'dW'], [c+38, u, 'dx']].map(([x, q, n]) => box(x, q-49, 58, 34, ['softmax', '− target'], 'elementwise', 12) + arrow(x, q-66, q-94)
+            + box(x, q-111, 58, 34, ['Linear', 'for '+tensor(n)], 'matmul', 12) + arrow(x, q-128, outY)).join('')
+          + kernel(2, -76, 72, {showTime:false}) + text(c-74, y(edge[3])-6, '0.08', {anchor:'start', size:13, weight:500})
+          + input(0, 'logits', '512 MiB') + output(-38, tensor('dW')) + output(38, tensor('dx'));
+      }},
+    ]}),
+  // Part 5, Figures 5 and 6. Job 189 (results/adopt_fused_attention.md).
+  'p5-attention-forward': () => {
+    const body = ({c, inY, outY, input, output}, r, a) => arrow(c-38, inY, r+19) + arrow(c+2, inY, r+19) + arrow(c+54, inY, a+22) + box(c-24, r, 78, 38, ['RoPE', '+ QK norm'], 'elementwise', 12)
+      + arrow(c-38, r-19, a+22) + arrow(c+2, r-19, a+22) + box(c, a, 140, 44, ['Attention'], 'attention', 15) + arrow(c, a-22, outY)
+      + input(-38, tensor('q')) + input(2, tensor('k')) + input(54, tensor('v')) + output(0, tensor('o'));
+    return timeFigure({
+      alt: 'Attention with RoPE and QK norm forward on a time axis. Separate kernels take 2.57 ms and the fused one takes 2.18 ms.', pxPerMs: 110, step: .5,
+      columns: [
+        {title: 'Separate', times: [9.867/8, 10.672/8], draw: q => q.kernel(0, -76, 98) + q.kernel(1, -76, 152) + body(q, q.y(.6)-6, q.y((q.edge[1]+q.edge[2])/2)-4)},
+        {title: 'Fused', times: [17.479/8], draw: q => q.kernel(0, -76, 152) + body(q, q.y(0)-62, q.y(0)-164)},
+      ]});
+  },
+  'p5-attention-backward': () => timeFigure({
+    alt: 'Attention with RoPE and QK norm backward on a time axis. Separate kernels take 8.22 ms and fused ones take 4.79 ms.', pxPerMs: 62,
+    columns: [
+      {title: 'Separate', times: [10.665/8, 27.667/8, 7.946/8, 19.470/8], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
+        const s = y(.666)-6, a = y((edge[1]+edge[2])/2), q = y((edge[2]+edge[3])/2)-7, r = y((edge[3]+edge[4])/2)-4;
+        return kernel(0, -54, 108) + kernel(1, -76, 152) + kernel(2, -76, 72) + kernel(3, -76, 152)
+          + arrow(c, inY, s+17) + wire([[c, y(0)+16], [c+66, y(0)+16], [c+66, a+22]]) + box(c, s, 84, 34, ['Row sums', 'of '+tensor('o · do')], 'elementwise', 12) + arrow(c, s-17, a+22)
+          + box(c, a, 140, 44, ['Attention', 'backward'], 'attention', 14) + arrow(c-38, a-22, q+12) + box(c-38, q, 58, 24, ['Cast '+tensor('dq')], 'elementwise', 12)
+          + arrow(c-38, q-12, r+19) + arrow(c+8, a-22, r+19) + box(c-20, r, 78, 38, ['RoPE + norm', 'backward'], 'elementwise', 12) + arrow(c-38, r-19, outY) + arrow(c+8, r-19, outY)
+          + arrow(c+54, a-22, r+13) + box(c+52, r, 38, 26, ['Copy'], 'elementwise', 12) + arrow(c+54, r-13, outY)
+          + input(0, tensor('do')) + output(-38, tensor('dq')) + output(8, tensor('dk')) + output(54, tensor('dv'));
+      }},
+      {title: 'Fused', times: [18.005/8, 20.300/8], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
+        const z = y(0), s = z-34, a = z-70, r = z-112, u = y(edge[1]), a2 = u-42, r2 = u-106;
+        return kernel(0, -76, 72) + kernel(1, 4, 72) + split2(c, inY, z+16, s+12, a2+14) + wire([[c-7, s], [c, s], [c, a2], [c+16, a2]])
+          + box(c-38, s, 62, 24, ['Row sums'], 'elementwise', 12) + arrow(c-38, s-12, a+12) + box(c-38, a, 62, 24, [tensor('dq')], 'attention') + arrow(c-38, a-12, r+16)
+          + box(c-38, r, 62, 32, ['RoPE, norm', 'backward'], 'elementwise', 11) + arrow(c-38, r-16, outY) + box(c+43, a2, 54, 28, [tensor('dk')+', '+tensor('dv')], 'attention')
+          + arrow(c+30, a2-14, r2+23) + box(c+34, r2, 50, 46, ['RoPE,', 'norm', 'backward'], 'elementwise', 11) + arrow(c+30, r2-23, outY) + arrow(c+66, a2-14, outY)
+          + input(0, tensor('do')) + output(-38, tensor('dq')) + output(30, tensor('dk')) + output(66, tensor('dv'));
+      }},
+    ]}),
+
+  // Part 6, Figure 3. Before: job 512. After: job 542 (results/hill/profile512.json and profile542.json).
+  // Job 512 reports the gate and up multiplies as one row of 16 calls. The casts of dW to float32 are left out.
+  'p6-weight-gradients': () => {
+    const X = [-50, 0, 50], names = ['down', 'gate', 'up'], out = ({output}) => X.map((x, i) => output(x, tensor('dW'))).join('');
+    return timeFigure({
+      alt: 'The three MLP weight gradients of one layer on a time axis. Separate kernels take 4.57 ms and the grouped one takes 4.19 ms.', pxPerMs: 80,
+      columns: [
+        {title: 'Separate', times: [12.4174/8, 24.1325/16, 24.1325/16], draw: q => {
+          const {c, y, edge, inY, outY, kernel, input} = q;
+          return X.map((x, i) => {
+            const m = y((edge[i]+edge[i+1])/2)-6;
+            return kernel(i, x-23, 46) + arrow(c+x+5, inY, m+18) + arrow(c+x+15, inY, m+18) + box(c+x, m, 36, 36, ['Linear', names[i]], 'matmul', 11) + arrow(c+x, m-18, outY);
+          }).join('') + input(-40, tensor('h, dy')) + input(10, tensor('x, dg')) + input(60, tensor('x, du')) + out(q);
+        }},
+        {title: 'Grouped', times: [33.4974/8], draw: q => {
+          const {c, y, inY, outY, kernel, input} = q, m = y(2.1);
+          return kernel(0, -76, 152, {timeX:-37}) + arrow(c-60, inY, m+18) + arrow(c-40, inY, m+18) + arrow(c-4, inY, m+18) + arrow(c+59, inY, m+18)
+            + wire([[c+25, inY], [c+25, m+44], [c+9, m+44], [c+9, m+18]]) + wire([[c+25, m+44], [c+41, m+44], [c+41, m+18]])
+            + X.map((x, i) => box(c+x, m, 40, 36, ['Linear', names[i]], 'matmul', 12) + arrow(c+x, m-18, outY)).join('')
+            + input(-60, tensor('h')) + input(-38, tensor('dy')) + input(-4, tensor('dg')) + input(25, tensor('x')) + input(59, tensor('du')) + out(q);
+        }},
+      ]});
+  },
 };
 const only = new URLSearchParams(location.search).get('fig');
 document.getElementById('out').innerHTML = (only ? [only] : Object.keys(FIGURES)).map(k => FIGURES[k]()).join('');

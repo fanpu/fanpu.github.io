@@ -3,6 +3,8 @@
 Data: spark-llm-kernels results/gated_v2.md section P (job 171) and the isolated sweep notes in
 results/gated_v2.jsonl (jobs 169 and 170). Shapes from the d8 model,
 M = 65,536 tokens, K = 512 hidden, N = 1,792 MLP width, bf16.
+
+Figures 3 and 4 are drawn in architecture.html.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -50,7 +52,7 @@ ms.titles(ax, "Recomputing frees 3.5 GiB at the peak", ylabel="Saved MLP tensors
 save(fig, "p4-saved-memory")
 plt.close(fig)
 
-# ---- Figure 3: kernel time per step, measured, with the roofline floor (calculated) ---------
+# ---- Figure 5: kernel time per step, measured, with the roofline floor (calculated) ---------
 BW, PEAK = 228e9, 95.5e12
 F = 2 * M * K * N                       # FLOPs of one 65,536 x 512 x 1,792 matmul
 W1, WD = 2 * N * K * 2, K * N * 2
@@ -140,7 +142,7 @@ def roofline():
     plt.close(fig)
 
 
-# ---- Figure 4: launch configurations of the recomputing backward, isolated (jobs 169, 170) --
+# ---- Figure 6: launch configurations of the recomputing backward, isolated (jobs 169, 170) --
 # results/gated_v2.jsonl notes p-dev-recompute-bitwise-and-isolated-times (job 169) and
 # p-isolated-config-sweep (job 170). Key (BM, BN, BK, warps, stages), value ms per call.
 OLD, CHOSEN = (64, 128, 64, 4, 3), (128, 64, 32, 4, 4)

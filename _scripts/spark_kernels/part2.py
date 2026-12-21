@@ -4,7 +4,7 @@ Data: spark-llm-kernels RESULTS.md "What the compiler generates for a step (job 
 results/compiled_kernels/kernels.json for the compiled kernels, results/rotary_v2.md (job 160)
 for the fused kernel.
 
-Figure 1 is drawn in architecture.html.
+Figures 1, 3 and 4 are drawn in architecture.html.
 """
 import io
 
@@ -17,7 +17,7 @@ from style import AFTER, BEFORE, INK, INK2, INK3, MEMORY, OUT, save
 
 ms.use("blog")
 
-# ---- Figure 2 (GIF): bytes moved for one layer's q and k, as compiled vs fused --------------
+# ---- Figure 2 (GIF): bytes moved for one layer's q and k, torch compiled vs fused------------
 # Sizes are real: one bf16 q or k tensor is 64*8*1024*64*2 bytes = 64 MiB, its float32 copy 128 MiB.
 # The 2 MiB per-row rsqrt values and the 64-number norm weights are left out.
 MIB_BF16, MIB_FP32 = 64, 128
@@ -63,7 +63,7 @@ ev_f, total_f = schedule(fused)
 assert (total_c, total_f) == (768, 256)
 
 # Vertical layout in axes units (y from 0 to 100, top is 100).
-PANELS = [dict(name="As compiled by torch.compile", ev=ev_c, total=total_c, bar=BEFORE, top=87),
+PANELS = [dict(name="Torch compiled", ev=ev_c, total=total_c, bar=BEFORE, top=87),
           dict(name="Fused into one kernel", ev=ev_f, total=total_f, bar=AFTER, top=44)]
 MEM_H, CHIP_H = 8.5, 12.0
 CHIP_X0, CHIP_X1 = 2.6, 8.9
@@ -163,39 +163,11 @@ pal[0].save(OUT / "p2-fusion-bytes.gif", save_all=True, append_images=pal[1:], d
 frames[-1].save(OUT / "p2-fusion-bytes-final.webp", lossless=True, method=6)
 frames[-1].save(OUT / "p2-fusion-bytes-final.png")
 
-# ---- Figure 3: measured kernel time for one layer's q and k forward ------------------------
-# Means per call. Job 96: _8 (rotate, sum of squares) 11.988 ms over 14 calls, _9 (scale, cast)
-# 11.4164 ms over 14 calls. Job 160: first fused kernel 13.44 ms and final 9.63 ms over 8 calls.
-rot, scl = 11.988 / 14, 11.4164 / 14
-rows = [  # (label, segments [(ms, segment label)], MB per layer, colour)
-    ("As compiled", [(rot, "rotate q"), (rot, "rotate k"), (scl, "scale q"), (scl, "scale k")],
-     2 * (203.423872 + 203.424), BEFORE),
-    ("Fused, first version", [(13.44 / 8, "")], 306.2, AFTER),
-    ("Fused, float32 epsilon", [(9.63 / 8, "")], 272.6, AFTER),
-]
-fig, ax = plt.subplots(figsize=(4.8, 2.05))
-for yi, (label, segs, mb, col) in zip([2, 1, 0], rows):
-    x0 = 0
-    for d, seg in segs:
-        ax.barh(yi, d, left=x0, height=0.56, color=col, edgecolor="white", lw=1.2)
-        if seg:
-            ax.text(x0 + d / 2, yi, seg, ha="center", va="center", fontsize=7, color=INK)
-        x0 += d
-    ax.annotate(f"{x0:.2f} ms, {mb:.0f} MB", (x0, yi), xytext=(5, 0), textcoords="offset points",
-                va="center", fontsize=8, color=INK2)
-ax.set_yticks([2, 1, 0], [r[0] for r in rows])
-ax.tick_params(axis="y", length=0)
-ax.set_xlim(0, 5.0)
-ax.set_ylim(-0.6, 2.6)
-ax.set_xlabel("GPU time for one layer's query and key forward (ms)")
-ms.titles(ax, "The fused kernel cuts 3.3 ms to 1.2 ms")
-save(fig, "p2-layer-forward")
-plt.close(fig)
 print("frames", len(frames), "gif bytes", (OUT / "p2-fusion-bytes.gif").stat().st_size)
 
 
 def liger_alone_vs_step():
-    """Figure 4: Liger's RMSNorm against the compiled norm, alone (job 91) and in the step (jobs 87, 88)."""
+    """Figure 5: Liger's RMSNorm against the compiled norm, alone (job 91) and in the step (jobs 87, 88)."""
     rows = [  # (label, compiled ms, Liger ms)
         ("Alone, bf16 input", 4.0266, 2.0311),
         ("Alone, float32 input", 5.8267, 3.7083),
@@ -217,15 +189,15 @@ def liger_alone_vs_step():
     ax.tick_params(axis="y", length=0)
     ax.set_xlim(0.4, 1.95)
     ax.set_ylim(-0.6, 2.6)
-    ax.set_xlabel("Time with Liger ÷ time as compiled")
+    ax.set_xlabel("Time with Liger ÷ time torch compiled")
     ms.titles(ax, "Faster alone, 26% slower in the training step",
-              key={"As compiled": BEFORE, "With Liger": AFTER})
+              key={"Torch compiled": BEFORE, "With Liger": AFTER})
     save(fig, "p2-liger-alone-vs-step")
     plt.close(fig)
 
 
 def liger_extra_kernels():
-    """Figure 5: GPU time per step in the kernels that differ between the baseline and Liger steps (job 108).
+    """Figure 6: GPU time per step in the kernels that differ between the baseline and Liger steps (job 108).
 
     results/probes.md section 4 lists the kernels only the Liger step has (gross). The baseline-only kernels
     are the difference: GPU time 635.0 - 501.2 ms and kernel count (241 + 407) - (180 + 355).
@@ -258,7 +230,7 @@ def liger_extra_kernels():
             x0 += w
         ax.annotate(f"{total:.0f} ms", (x0, yi), xytext=(5, 0), textcoords="offset points", va="center",
                     fontsize=8, color=INK2)
-    ax.set_yticks([1, 0], ["As compiled", "With Liger"])
+    ax.set_yticks([1, 0], ["Torch compiled", "With Liger"])
     ax.tick_params(axis="y", length=0)
     ax.set_xlim(0, 740)
     ax.set_ylim(-0.55, 1.55)
