@@ -173,7 +173,8 @@ its form by the question it answers.
 
 | Question | Form |
 |---|---|
-| Which values survive between kernels? | Two data-flow diagrams, one above the other, with shared inputs and outputs in the same positions. Label each intermediate with its shape, dtype and size. |
+| How does a layer work, and how big are its tensors? | An architecture diagram that reads from bottom to top, with the name and size of each tensor beside its line. |
+| Which kernels run, how long do they take, and what goes through memory? | Kernels drawn as panels on a time axis, before on the left and after on the right. A panel's height is its time, and a line that crosses a panel's edge goes through memory. Part 2's Figure 1 is an example. |
 | What runs first, and what overlaps? | An aligned timeline with every event labelled. |
 | How does one quantity depend on another? | A plot with labelled axes and units. |
 | Did a change help? | A table for a few exact numbers, or a plot when the trend between the endpoints matters. |
