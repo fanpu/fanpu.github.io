@@ -20,7 +20,7 @@ INK, INK2, INK3 = T.INK, T.INK2, T.INK3
 MATMUL = BLUE          # matrix multiplies, compute-bound work
 MEMORY = VERMILION     # elementwise and reduction kernels, memory traffic
 ATTENTION = PURPLE
-BEFORE = INK3          # PyTorch as compiled, before a custom kernel
+BEFORE = INK3          # torch compiled, before a custom kernel
 AFTER = GREEN          # with the custom kernel
 
 

@@ -133,13 +133,13 @@ itself, so it reads 64 MiB per tensor where a saved float32 copy would be
     class="img-fluid"
     zoomable=true
     num=2
-    alt="Animation in two panels. In the top panel, as compiled, four kernels in turn read q, write a rotated q twice as wide, read k, write a rotated k, read both rotated tensors back and write q out and k out, reaching 768 MiB moved. In the bottom panel, fused, one kernel reads q and k and writes q out and k out, reaching 256 MiB, and the two rotated-tensor slots stay empty, labelled never written."
+    alt="Animation in two panels. In the top panel, torch compiled, four kernels in turn read q, write a rotated q twice as wide, read k, write a rotated k, read both rotated tensors back and write q out and k out, reaching 768 MiB moved. In the bottom panel, fused, one kernel reads q and k and writes q out and k out, reaching 256 MiB, and the two rotated-tensor slots stay empty, labelled never written."
     caption="Bytes moved between memory and the chip in one layer's forward pass, for the query and key tensors. The sizes are real, 64 MiB per bf16 tensor and 128 MiB per float32 one, but the counter leaves out the 2 MiB per tensor of norm scales. Blocks move at the same rate in both panels, as they would for kernels limited by memory bandwidth, so the time each panel takes is proportional to its bytes. The byte counts are calculated, not measured."
 %}
 
-As compiled, each tensor is read in bf16 (64 MiB), written as float32
-(128 MiB), read back (128 MiB) and written in bf16 (64 MiB), which is 384 MiB
-per tensor and 768 MiB for the query and key together. The fused kernel reads
+In the torch compiled version, each tensor is read in bf16 (64 MiB), written as
+float32 (128 MiB), read back (128 MiB) and written in bf16 (64 MiB), which is
+384 MiB per tensor and 768 MiB for the query and key together. The fused kernel reads
 and writes each tensor once, 256 MiB in total. At Part 1's 228 GB/s, that
 predicts
 
@@ -153,14 +153,15 @@ $$
 per layer. The profiles agree. The four compiled kernels took 3.34 ms per layer
 (job 96), a little under the prediction because they ran slightly faster than
 a plain copy, and the final version of the fused kernel took 1.20 ms (job 160).
+Figure 3 shows both.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p2-layer-forward.webp"
-    class="img-fluid"
+    path="/assets/img/posts/spark-kernels/p2-rope-forward.webp"
+    class="img-fluid arch-figure"
     zoomable=true
     num=3
-    alt="Horizontal bar chart of GPU time for one layer's query and key forward. As compiled, four kernels (rotate q, rotate k, scale q, scale k) take 3.34 ms and 814 MB. The first fused kernel takes 1.68 ms and 306 MB. The fused kernel with a float32 epsilon takes 1.20 ms and 273 MB."
-    caption="Measured GPU time for one layer's query and key forward kernels, as the mean per call over profiled training steps. The compiled kernels are from job 96 (layers 1 to 7) and the fused ones from job 160. Megabytes are calculated from each kernel's tensor arguments and include the norm scales, and for the first fused version, full-size cos and sin tables."
+    alt="Kernels for one layer's queries and keys on a shared time axis, read from bottom to top. Torch compiled, four kernels run one after another. RoPE and finding the norm's scale take 0.86 ms for q and 0.86 ms for k, then applying the scale takes 0.82 ms for q and 0.82 ms for k, 3.34 ms in total. Fused, one kernel does all three operations for both q and k in 1.20 ms."
+    caption="The forward kernels for one layer's queries and keys, before and after the fusion, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The normalized query and key are q′ and k′. The norm scales, about 2 MiB per tensor, are left out. Times are measured, as the mean per call in a profiled training step. The torch compiled ones are from layers 1 to 7 (job 96) and the fused one is from job 160."
 %}
 
 My first version was slower than it should have been, at 1.68 ms and about
@@ -169,6 +170,18 @@ as a float64, so the add, the reciprocal square root and the scaling ran in
 float64 and the kernel waited on that arithmetic instead of on memory. Casting
 $$\epsilon$$ to float32 inside the kernel, and reading one cos and sin table
 instead of a copy per sequence, brought it to 1.20 ms and 226 GB/s.
+
+The backward pass fuses the same way. Four kernels that took 4.81 ms per layer
+became one that takes 1.78 ms (Figure 4).
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p2-rope-backward.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=4
+    alt="Kernels for the backward pass of one layer's queries and keys on a shared time axis, read from bottom to top. Torch compiled, the RMSNorm backward takes 1.59 ms for k and 1.59 ms for q, then the RoPE backward takes 0.82 ms for k and 0.82 ms for q, 4.81 ms in total. Fused, one kernel does both operations for q and k in 1.78 ms."
+    caption="The backward kernels for one layer's queries and keys, read like Figure 3. d marks a gradient, so dq′ is the gradient of the normalized query. Each norm's backward also reads a tensor saved in the forward pass, which isn't drawn. The torch compiled kernels read the 128 MiB rotated tensors and the fused one reads the 64 MiB bf16 inputs. The norm scales are left out too. Times are measured, as the mean per call in a profiled training step (job 96 for torch compiled, layers 1 to 7, and job 160 for fused)."
+%}
 
 ## The result
 
@@ -197,14 +210,14 @@ model's hidden-state shape of 64 × 1,024 × 512, its forward and backward ran
 1.6 to 2.0 times as fast as the training code's norm compiled on its own
 (job 91), including with the float32 input that the model actually feeds its
 norms. Yet plugging it in for every RMSNorm in the model made the training
-step 25.7% slower (jobs 87 and 88, 200 timed steps each). Figure 4 puts the
+step 25.7% slower (jobs 87 and 88, 200 timed steps each). Figure 5 puts the
 three comparisons on one scale.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p2-liger-alone-vs-step.webp"
     class="img-fluid"
     zoomable=true
-    num=4
+    num=5
     alt="Paired dot chart of Liger's time divided by the compiled time. Timed alone with a bf16 input, Liger is at 0.50 (2.03 vs 4.03 ms). Alone with a float32 input, it is at 0.64 (3.71 vs 5.83 ms). For the whole training step, it is at 1.26 (634.3 vs 504.4 ms)."
     caption="Liger Kernel's RMSNorm against the training code's norm under torch.compile, as a ratio of times, so the compiled version sits at 1 and a dot left of 1 means Liger was faster. The top two rows time one norm's forward plus backward alone at shape 64 × 1,024 × 512 (job 91). The bottom row is the whole training step with Liger in place of every RMSNorm, the mean over 200 timed steps (jobs 87 and 88). The times beside each pair are measured and the ratios are calculated from them."
 %}
@@ -214,7 +227,7 @@ whose code it generates, and Liger's kernel is a call it can't see inside. In
 the compiled baseline, each residual-stream norm kernel also did the residual
 add before the norm and the bf16 cast after it, and the norm's backward kernel
 also summed and cast the incoming gradients. With Liger in place, all of that
-came back as separate kernels, each another round trip through memory. Figure 5
+came back as separate kernels, each another round trip through memory. Figure 6
 shows where the time went in one whole training step. Liger's norms took 102 ms,
 a little less than the 119 ms of fused kernels they replaced. But those fused
 kernels had also been doing the adds, casts and gradient sums, which now cost
@@ -224,8 +237,8 @@ another 150 ms on their own.
     path="/assets/img/posts/spark-kernels/p2-liger-kernels.webp"
     class="img-fluid"
     zoomable=true
-    num=5
-    alt="Two stacked horizontal bars of GPU time in one training step. As compiled, 382 ms for the rest of the step and 119 ms for norms fused with their neighbours, 501 ms in total. With Liger, the same 382 ms, then 102 ms for Liger's norms and 150 ms for separate adds, casts, sums and fills, 635 ms in total."
+    num=6
+    alt="Two stacked horizontal bars of GPU time in one training step. Torch compiled, 382 ms for the rest of the step and 119 ms for norms fused with their neighbours, 501 ms in total. With Liger, the same 382 ms, then 102 ms for Liger's norms and 150 ms for separate adds, casts, sums and fills, 635 ms in total."
     caption="GPU time in one whole training step, with every norm's forward and backward added up (job 108). The totals, Liger's norms and the separate kernels are measured. The split of the compiled bar is calculated, assuming the rest of the step took the same time in both."
 %}
 
