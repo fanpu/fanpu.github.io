@@ -11,9 +11,7 @@ import numpy as np
 from mlstyle import figsize
 from mlstyle import mpl as ms
 
-from style import AFTER, BEFORE, INK, INK2, INK3, save
-
-ms.use("blog")
+from style import AFTER, BEFORE, DASH, INK, names, note, save
 
 M, K, N, LAYERS = 65536, 512, 1792, 8
 MiB, GiB = 2**20, 2**30
@@ -33,17 +31,15 @@ recomp = staircase(X + H)
 assert abs(stored.max() - recomp.max() - 3.5) < 1e-9
 t = np.arange(len(stored))
 
-fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.6))
-ax.step(t, stored, where="post", color=BEFORE, lw=2.2)
-ax.step(t, recomp, where="post", color=AFTER, lw=2.2)
-ax.fill_between(t, recomp, stored, step="post", color=BEFORE, alpha=0.14, lw=0)
-ax.axvline(LAYERS, color=INK2, lw=0.8, ls=(0, (3, 2)))
+fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.8))
+for held, color in ((stored, BEFORE), (recomp, AFTER)):
+    ax.stairs(held[:-1], t, fill=True, fc=color, ec=INK, lw=2.3)
+ax.axvline(LAYERS, color=INK, lw=1.4, ls=DASH)
 ax.annotate("", (LAYERS + 0.5, recomp.max()), xytext=(LAYERS + 0.5, stored.max()),
-            arrowprops=dict(arrowstyle="<->", color=INK, lw=0.9, shrinkA=0, shrinkB=0))
-ax.annotate("3.5 GiB", (LAYERS + 0.75, 3.3),
-            ha="left", va="center", fontsize=8, color=INK2, linespacing=1.2)
+            arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=2, shrinkA=1, shrinkB=1))
+note(ax, "3.5 GiB", (LAYERS + 0.8, 3.65), halo=False)
 ax.set_xticks([LAYERS / 2, LAYERS + LAYERS / 2], ["Forward", "Backward"])
-ax.tick_params(axis="x", length=0)
+ax.grid(False, axis="x")
 ax.set_xlim(0, 2 * LAYERS)
 ax.set_ylim(0, 6.9)
 ax.set_yticks([0, 2, 4, 6])
@@ -69,23 +65,21 @@ def floor_ms(flops, nbytes):
     return LAYERS * max(nbytes / BW, flops / PEAK) * 1e3
 
 
-fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.6))
-width = 0.36
+fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.82))
+width = 0.46
 GAP = 1.25  # distance between the forward and backward groups
 for gi, group in enumerate(["Forward", "Backward"]):
     for j, (state, color) in enumerate([("before", BEFORE), ("after", AFTER)]):
         flops, nbytes, measured = kernels[(group, state)]
-        x = gi * GAP + (j - 0.5) * (width + 0.04)
+        x = gi * GAP + (j - 0.5) * (width)
         ax.bar(x, measured, width=width, color=color)
-        ax.annotate(f"{measured:.1f}", (x, measured), xytext=(0, 3), textcoords="offset points",
-                    ha="center", va="bottom", fontsize=8, color=INK2)
+        note(ax, f"{measured:.1f}", (x, measured), dy=4, ha="center", va="bottom")
         fl = floor_ms(flops, nbytes)
-        ax.plot([x - width / 2, x + width / 2], [fl, fl], color=INK, lw=1.4, ls=(0, (2, 1.4)))
-ax.annotate("Roofline floor\n(calculated)", (GAP + 0.5 * (width + 0.04) + width / 2, floor_ms(*kernels[("Backward", "after")][:2])),
-            xytext=(5, 0), textcoords="offset points", ha="left", va="center", fontsize=8, color=INK2, linespacing=1.2)
+        ax.plot([x - width / 2, x + width / 2], [fl, fl], color=INK, lw=2, ls=(0, (1.6, 1)), solid_capstyle="butt")
+note(ax, "Roofline floor\n(calculated)", (GAP + width, floor_ms(*kernels[("Backward", "after")][:2])), dx=6)
 ax.set_xticks([0, GAP], ["Forward", "Backward"])
-ax.tick_params(axis="x", length=0)
-ax.set_xlim(-0.55, 2.95)
+ax.grid(False, axis="x")
+ax.set_xlim(-0.65, 2.65)
 ax.set_ylim(0, 44)
 ms.titles(ax, "Forward 14 ms faster, backward 0.4 ms slower",
           ylabel="Time per step, 8 calls (ms)",
@@ -100,43 +94,36 @@ for k, (fl, by, meas) in kernels.items():
 # ---- Figure 2: the four kernels on the roofline (calculated) --------------------------------
 def roofline():
     ridge = PEAK / BW
-    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.72))
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.95))
     x = np.logspace(np.log10(40), np.log10(3000), 400)
-    ax.plot(x, np.minimum(PEAK, BW * x) / 1e12, color=INK2, lw=1.6, zorder=1)
-    ax.plot([ridge, ridge], [8, PEAK / 1e12], color=INK3, lw=0.8, ls=(0, (3, 2)), zorder=0)
-    ax.annotate(f"Ridge ≈ {ridge:.0f}", (ridge, 8.6), xytext=(4, 0), textcoords="offset points",
-                ha="left", va="bottom", fontsize=8, color=INK2)
-    ax.annotate("Compute roof\n95.5 TFLOPS", (2800, PEAK / 1e12), xytext=(0, 5), textcoords="offset points",
-                ha="right", va="bottom", fontsize=8, color=INK2, linespacing=1.2)
-    for group, rad, label_at in [("Backward", 0.25, (435, 47)), ("Forward", 0.3, (520, 68))]:
+    ax.plot(x, np.minimum(PEAK, BW * x) / 1e12, color=INK, zorder=1)
+    ax.plot([ridge, ridge], [8, PEAK / 1e12], color=INK, lw=1.4, ls=DASH, zorder=0)
+    note(ax, f"Ridge ≈ {ridge:.0f}", (ridge, 8.6), dx=6, va="bottom")
+    note(ax, "Compute roof, 95.5 TFLOPS", (2800, PEAK / 1e12), dy=26, ha="right", va="bottom")
+    # state -> offset, alignment of the number beside its dot
+    place = {("Backward", "before"): (-10, 5, "right", "bottom"), ("Backward", "after"): (-4, 9, "right", "bottom"),
+             ("Forward", "before"): (-10, 5, "right", "bottom"), ("Forward", "after"): (4, -9, "left", "top")}
+    for group, rad, label_at in [("Backward", 0.25, (450, 44)), ("Forward", 0.3, (560, 70))]:
         pts = []
         for state, color in [("before", BEFORE), ("after", AFTER)]:
             flops, nbytes, _ = kernels[(group, state)]
             i = flops / nbytes
             t = min(PEAK, BW * i) / 1e12
             pts.append((i, t))
-            ms.dots(ax, [i], [t], color, scale=1.2)
-            above = state == "after"
-            off, ha, va = {("Backward", True): ((-3, 6), "right", "bottom"),
-                           ("Forward", True): ((5, -6), "left", "top")}.get((group, above), ((-7, 3), "right", "bottom"))
-            ax.annotate(f"{i:.0f}", (i, t), xytext=off, textcoords="offset points",
-                        ha=ha, va=va, fontsize=8, color=INK2)
+            ms.dots(ax, [i], [t], color, scale=1.15)
+            dx, dy, ha, va = place[(group, state)]
+            note(ax, f"{i:.0f}", (i, t), dx, dy, ha=ha, va=va)
         ax.annotate("", pts[1], xytext=pts[0], arrowprops=dict(
-            arrowstyle="-|>", color=INK2, lw=0.9, shrinkA=6, shrinkB=6, connectionstyle=f"arc3,rad={rad}"))
-        ax.annotate(group, label_at, ha="left", va="top", fontsize=8, color=INK)
+            arrowstyle="-|>", color=INK, lw=2, shrinkA=8, shrinkB=8, connectionstyle=f"arc3,rad={rad}"))
+        note(ax, group, label_at, va="top", fontweight=500)
     ms.log_axis(ax, "x", [50, 100, 200, 500, 1000, 2000], fmt=lambda v, _: f"{v:g}")
     ms.log_axis(ax, "y", [10, 20, 50, 100], fmt=lambda v, _: f"{v:g}")
     ax.set_xlim(40, 3000)
-    ax.set_ylim(8, 150)
-    # Rotate the memory-roof label to the line's on-screen slope.
-    fig.canvas.draw()
-    (x0, y0), (x1, y1) = ax.transData.transform([(50, BW * 50 / 1e12), (100, BW * 100 / 1e12)])
-    ax.annotate("Memory roof, 228 GB/s", (52, BW * 52 / 1e12), xytext=(5, -6), textcoords="offset points",
-                rotation=np.degrees(np.arctan2(y1 - y0, x1 - x0)), rotation_mode="anchor", va="top",
-                fontsize=8, color=INK2)
+    ax.set_ylim(8, 190)
+    note(ax, "Memory roof,\n228 GB/s", (62, BW * 62 / 1e12), dx=12, dy=-2)
     ax.set_xlabel("Arithmetic intensity (FLOPs per byte, log scale)")
     ms.titles(ax, "Recomputing moves both MLP kernels past the ridge",
-              ylabel="Roofline throughput (TFLOPS, log scale)",
+              ylabel="Throughput (TFLOPS, log scale)",
               key={"Store pre-activations": BEFORE, "Recompute in backward": AFTER})
     save(fig, "p4-roofline")
     plt.close(fig)
@@ -170,28 +157,22 @@ def launch_configs():
     order = sorted(times, key=lambda c: np.mean([t for _, t in times[c]]))
     XMAX = 8.0
 
-    fig, ax = plt.subplots(figsize=figsize("blog", aspect=1.0))
-    ax.axvspan(min(STORED.values()), max(STORED.values()), color=BEFORE, alpha=0.35, lw=0, zorder=0)
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=1.5))
+    ax.axvspan(min(STORED.values()), max(STORED.values()), color=BEFORE, ec=INK, lw=1.4, zorder=0.6)
     for row, cfg in enumerate(order):
         y = len(order) - 1 - row
         for _, t in times[cfg]:
             if t <= XMAX:
-                ms.dots(ax, [t], [y], AFTER, scale=1.2 if cfg in (OLD, CHOSEN) else 0.9)
+                ms.dots(ax, [t], [y], AFTER, scale=1.2 if cfg in (OLD, CHOSEN) else 0.85)
             else:
-                ax.plot([XMAX], [y], ">", color=AFTER, ms=5, clip_on=False, zorder=5)
-                ax.annotate(f"{t:.1f}", (XMAX, y), xytext=(-7, 0), textcoords="offset points",
-                            ha="right", va="center", fontsize=8, color=INK2)
+                ax.plot([XMAX], [y], ">", color=AFTER, mec=INK, mew=2, ms=10, clip_on=False, zorder=5)
+                note(ax, f"{t:.1f}", (XMAX, y), dx=-10, ha="right")
         if cfg in (OLD, CHOSEN):
             tmax = max(t for _, t in times[cfg])
-            ax.annotate("Old configuration" if cfg == OLD else "Forward kernel's configuration, chosen",
-                        (tmax, y), xytext=(7, 0), textcoords="offset points", ha="left", va="center",
-                        fontsize=8, color=INK)
-    ax.annotate("Reading the stored\npre-activations,\nold configuration", (max(STORED.values()), 2.5),
-                xytext=(5, 0), textcoords="offset points", ha="left", va="center", fontsize=8, color=INK2,
-                linespacing=1.2)
+            note(ax, "Old configuration" if cfg == OLD else "Same as forward, chosen", (tmax, y), dx=18, fontweight=500)
+    note(ax, "Reading the stored\npre-activations,\nold configuration", (max(STORED.values()), 2), dx=6)
     labels = [f"{c[0]}×{c[1]}×{c[2]}, {c[3]}, {c[4]}" for c in order][::-1]
-    ax.set_yticks(range(len(order)), labels)
-    ax.tick_params(axis="y", length=0, labelsize=7.5)
+    names(ax, range(len(order)), labels)
     ax.set_xlim(4.4, XMAX)
     ax.set_ylim(-0.8, len(order) - 0.2)
     ax.set_xlabel("Backward kernel time per call, isolated (ms)")

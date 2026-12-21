@@ -8,9 +8,7 @@ import numpy as np
 from mlstyle import figsize
 from mlstyle import mpl as ms
 
-from style import AFTER, ATTENTION, BEFORE, INK, INK2, INK3, MATMUL, MEMORY, ORANGE, save
-
-ms.use("blog")
+from style import AFTER, ATTENTION, BEFORE, DASH, INK, MATMUL, MEMORY, REST, YELLOW, names, note, save
 
 # ---- Figure 1: GPU time per training step by kernel group (job 96) --------------------------
 groups = [  # (label, ms per step, kind)
@@ -31,15 +29,13 @@ labels, ms_, kinds = zip(*groups)
 total = sum(ms_)
 assert abs(total - 501.322) < 0.01
 
-fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.78))
+fig, ax = plt.subplots(figsize=figsize("blog", aspect=1.02))
 y = np.arange(len(groups))[::-1]
-ax.barh(y, ms_, color=[color[k] for k in kinds], height=0.68)
+ax.barh(y, ms_, color=[color[k] for k in kinds], height=0.66)
 for yi, v in zip(y, ms_):
-    ax.annotate(f"{v:.0f}", (v, yi), xytext=(4, 0), textcoords="offset points", va="center",
-                fontsize=8, color=INK2)
-ax.set_yticks(y, labels)
-ax.tick_params(axis="y", length=0)
-ax.set_xlim(0, 275)
+    note(ax, f"{v:.0f}", (v, yi), dx=6)
+names(ax, y, labels)
+ax.set_xlim(0, 240)
 ax.set_xlabel("GPU time per training step (ms)")
 ms.titles(ax, "Matrix multiplies are 39% of a 501 ms step",
           key={"Matrix multiply": MATMUL, "Attention": ATTENTION, "Elementwise or reduction": MEMORY})
@@ -67,32 +63,27 @@ add_I = 1 / 6                     # one bf16 add per two 2-byte reads and one 2-
 add_T = BW * add_I / 1e12         # calculated from the measured bandwidth
 ridge = PEAK * 1e12 / BW
 
-fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.72))
+fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.86))
 x = np.logspace(-1.3, 4, 400)
-ax.plot(x, np.minimum(PEAK, BW * x / 1e12), color=INK2, lw=1.6, zorder=1)
-ax.plot([ridge, ridge], [0.005, PEAK], color=INK3, lw=0.8, ls=(0, (3, 2)), zorder=0)
-ax.annotate(f"Ridge ≈ {ridge:.0f} FLOPs/byte", (ridge, 0.012), xytext=(-4, 0), textcoords="offset points",
-            ha="right", va="bottom", fontsize=8, color=INK2)
-ax.annotate("Memory roof, 228 GB/s", (0.6, BW * 0.6 / 1e12), xytext=(-2, 8), textcoords="offset points",
-            rotation=38, rotation_mode="anchor", fontsize=8, color=INK2)
-ax.annotate("Compute roof, 95.5 TFLOPS", (10000, PEAK), xytext=(0, 5), textcoords="offset points",
-            ha="right", fontsize=8, color=INK2)
+ax.plot(x, np.minimum(PEAK, BW * x / 1e12), color=INK, zorder=1)
+ax.plot([ridge, ridge], [0.005, PEAK], color=INK, lw=1.4, ls=DASH, zorder=0)
+note(ax, f"Ridge ≈ {ridge:.0f}\nFLOPs/byte", (ridge, 0.013), dx=-6, ha="right", va="bottom")
+note(ax, "Memory roof, 228 GB/s", (0.33, BW * 0.33 / 1e12), dx=-4, dy=9, va="bottom", rotation=45,
+     rotation_mode="anchor")
+note(ax, "Compute roof, 95.5 TFLOPS", (10000, PEAK), dy=5, ha="right", va="bottom")
 
 train = [(intensity(*shape), t) for name, shape, t in mm if name != "8192 × 8192 × 8192"]
 ms.dots(ax, [i for i, _ in train], [t for _, t in train], MATMUL)
-ax.annotate("Training-shape\nmatrix multiplies", (255, 52.9), xytext=(-9, -10), textcoords="offset points",
-            ha="right", va="top", fontsize=8, color=INK2, linespacing=1.2)
+note(ax, "Training-shape\nmatrix multiplies", (255, 52.9), dx=-14, dy=3, ha="right")
 I_big = intensity(8192, 8192, 8192)
 ms.dots(ax, [I_big], [95.5], MATMUL)
-ax.annotate("8192³ matrix\nmultiply", (I_big, 95.5), xytext=(0, -9), textcoords="offset points",
-            ha="center", va="top", fontsize=8, color=INK2, linespacing=1.2)
+note(ax, "8192³ matrix\nmultiply", (10000, 95.5), dy=-23, ha="right", va="top")
 ms.dots(ax, [add_I], [add_T], MEMORY)
-ax.annotate("a + b", (add_I, add_T), xytext=(7, -1), textcoords="offset points", va="center",
-            fontsize=8, color=INK2)
+note(ax, "a + b", (add_I, add_T), dx=10, dy=-2)
 
 ms.log_axis(ax, "x", [0.1, 1, 10, 100, 1000, 10000], fmt=lambda v, _: f"{v:g}")
 ms.log_axis(ax, "y", [0.01, 0.1, 1, 10, 100], fmt=lambda v, _: f"{v:g}")
-ax.set_ylim(0.01, 200)
+ax.set_ylim(0.01, 300)
 ax.set_xlabel("Arithmetic intensity (FLOPs per byte)")
 ms.titles(ax, "Matrix multiplies sit near the roof, a + b far below",
           ylabel="Throughput (TFLOPS)")
@@ -110,18 +101,15 @@ def upgrade_figure():
         ("Output head", 50.0, 59.2),
     ]
     y = [5.2, 3, 2, 1, 0]
-    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.62))
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.8))
     for (_, old, new), yi in zip(rows, y):
-        ax.plot([old, new], [yi, yi], color=INK3, lw=1.4, zorder=1)
-        ax.annotate(f"+{new - old:.1f}", (new, yi), xytext=(7, 0), textcoords="offset points",
-                    va="center", fontsize=8, color=INK2)
+        ax.plot([old, new], [yi, yi], color=INK, zorder=1)
+        note(ax, f"+{new - old:.1f}", (new, yi), dx=10)
     ms.dots(ax, [r[1] for r in rows], y, BEFORE)
     ms.dots(ax, [r[2] for r in rows], y, AFTER)
-    ax.text(0.015, 3.75, "Training shapes", transform=ax.get_yaxis_transform(), fontsize=8.5,
-            fontweight="bold", color=INK, va="center")
-    ax.set_yticks(y, [r[0] for r in rows])
-    ax.tick_params(axis="y", length=0)
-    ax.set_ylim(-0.6, 5.8)
+    ax.text(0.025, 3.9, "Training shapes", transform=ax.get_yaxis_transform(), fontweight=500, va="center")
+    names(ax, y, [r[0] for r in rows])
+    ax.set_ylim(-0.6, 5.9)
     ax.set_xlim(40, 108)
     ax.set_xlabel("Matrix multiply throughput (TFLOPS)")
     ms.titles(ax, "PyTorch 2.14.1 runs every matrix multiply faster",
@@ -169,25 +157,19 @@ def limits():
 def limits_figure():
     """The minimum is bytes / SPEC_BW. The arithmetic takes less time than that for every row."""
     rows = limits()
-    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.78))
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.98))
     y = np.arange(len(rows))[::-1]
     for yi, (label, flops, nbytes, measured, kind) in zip(y, rows):
         minimum = nbytes / SPEC_BW * 1e3
         print(f"{label:26s} {flops / 1e9:9.1f} GFLOP {nbytes / 1e9:6.2f} GB  "
               f"minimum {minimum:6.1f} ms  measured {measured:6.1f} ms  {minimum / measured:.0%}")
-        ax.barh(yi, measured, color=color[kind], height=0.62, alpha=0.4, lw=0)
-        ax.barh(yi, minimum, color=color[kind], height=0.62, lw=0)
-        ax.annotate(f"{minimum / measured:.0%}", (measured, yi), xytext=(4, 0), textcoords="offset points",
-                    va="center", fontsize=8, color=INK2)
-    for yi, alpha, text in ((2.4, 1, "Theoretical minimum"), (1.4, 0.4, "Extra time measured")):
-        ax.barh(yi, 11, left=98, color=INK2, height=0.42, alpha=alpha, lw=0)
-        ax.annotate(text, (109, yi), xytext=(5, 0), textcoords="offset points", va="center",
-                    fontsize=8, color=INK2)
-    ax.set_yticks(y, [r[0] for r in rows])
-    ax.tick_params(axis="y", length=0)
+        ax.barh(yi, measured, color=REST, height=0.64)
+        ax.barh(yi, minimum, color=color[kind], height=0.64)
+        note(ax, f"{minimum / measured:.0%}", (measured, yi), dx=6)
+    names(ax, y, [r[0] for r in rows])
     ax.set_xlim(0, 240)
     ax.set_xlabel("GPU time per training step (ms)")
-    ms.titles(ax, "Attention is furthest from its limit")
+    ms.titles(ax, "Attention is furthest from its limit", subtitle="Filled is the theoretical minimum, white is extra time")
     save(fig, "p1-limits")
     plt.close(fig)
 
@@ -197,22 +179,22 @@ def projected_figure():
     rows = [  # (label, seconds per step, seconds per evaluation), RESULTS.md "Projected run time"
         ("PyTorch 2.9.1", 0.5783, 6.8771),
         ("PyTorch 2.14.1", 0.50013, 6.8685),
-        ("PyTorch 2.14.1,\ncompiled evaluation", 0.50013, 2.698),
+        ("PyTorch 2.14.1,\ncompiled evals", 0.50013, 2.698),
     ]
-    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.45))
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.6))
     y = np.arange(len(rows))[::-1]
     for yi, (_, step, ev) in zip(y, rows):
         train, evals = 9375 * step / 60, 100 * ev / 60
         print(f"train {train:.1f} + eval {evals:.1f} = {train + evals:.1f} min")
-        ax.barh(yi, train, color=INK3, height=0.56, lw=0)
-        ax.barh(yi, evals, left=train, color=ORANGE, height=0.56, lw=0)
-        ax.annotate(f"{train + evals:.1f} (evals {evals:.1f})", (train + evals, yi), xytext=(5, 0),
-                    textcoords="offset points", va="center", fontsize=8, color=INK2)
-    ax.set_yticks(y, [r[0] for r in rows])
-    ax.tick_params(axis="y", length=0)
-    ax.set_xlim(0, 190)
+        ax.barh(yi, train, color=BEFORE, height=0.6)
+        ax.barh(yi, evals, left=train, color=YELLOW, height=0.6)
+        note(ax, f"{train:.1f}", (train / 2, yi), ha="center", halo=False)
+        note(ax, f"{train + evals:.1f}", (train + evals, yi), dx=6, dy=7, fontweight=500)
+        note(ax, f"evals {evals:.1f}", (train + evals, yi), dx=6, dy=-7)
+    names(ax, y, [r[0] for r in rows])
+    ax.set_xlim(0, 135)
     ax.set_xlabel("Projected time for a full run (minutes)")
-    ms.titles(ax, "Two changes take 19 minutes off a run", key={"Training steps": INK3, "Evaluations": ORANGE})
+    ms.titles(ax, "Two changes take 19 minutes off a run", key={"Training steps": BEFORE, "Evaluations": YELLOW})
     save(fig, "p1-projected")
     plt.close(fig)
 
@@ -222,13 +204,13 @@ def projected_figure():
 # DGX Spark docs (273 GB/s), RTX Blackwell whitepaper (fp64 is 1/64 of fp32, fp16 and bf16 equal fp32,
 # sparse is 2x dense, 256 KB of registers and 128 KB of L1 per SM).
 def paper_figure(rows, title, xlabel, xlim, ticks, name, aspect, extra=None):
-    """One dot per row on a log axis. Filled dots come from NVIDIA's numbers, hollow ones don't."""
+    """One dot per row on a log axis. Filled dots come from NVIDIA's numbers, white ones don't."""
     fig, ax = plt.subplots(figsize=figsize("blog", aspect=aspect))
     ys = np.arange(len(rows))[::-1]
     for y, (_, value, text, colour, official) in zip(ys, rows):
-        ax.plot([xlim[0], value], [y, y], color=colour, lw=1.0, alpha=0.35, zorder=1)
-        ax.plot([value], [y], "o", ms=6.5, mfc=colour if official else "white", mec=colour, mew=1.4, zorder=3)
-        ax.annotate(text, (value, y), xytext=(8, 0), textcoords="offset points", va="center", fontsize=8, color=INK2)
+        ax.plot([xlim[0], value], [y, y], color=INK, zorder=1)
+        ms.dots(ax, [value], [y], colour if official else REST, scale=1.15)
+        note(ax, text, (value, y), dx=11)
     if extra:
         extra(ax, ys)
     ax.set_xscale("log")
@@ -236,8 +218,7 @@ def paper_figure(rows, title, xlabel, xlim, ticks, name, aspect, extra=None):
     ax.set_xticks(*ticks)
     ax.minorticks_off()
     ax.set_ylim(-0.6, len(rows) - 0.4)
-    ax.set_yticks(ys, [r[0] for r in rows])
-    ax.tick_params(axis="y", length=0)
+    names(ax, ys, [r[0] for r in rows])
     ax.set_xlabel(xlabel)
     ms.titles(ax, title)
     save(fig, name)
@@ -255,12 +236,11 @@ def arithmetic_figure():
     ]
 
     def measured(ax, ys):
-        ax.plot([95.5], [ys[2]], "|", ms=11, mew=1.8, color=INK, zorder=4)
-        ax.annotate("95.5 measured", (95.5, ys[2]), xytext=(-5, 0), textcoords="offset points", ha="right",
-                    va="center", fontsize=8, color=INK, bbox=dict(fc="white", ec="none", pad=1))
+        ax.plot([95.5], [ys[2]], "|", ms=15, mew=2.5, color=INK, zorder=4)
+        note(ax, "95.5 measured", (95.5, ys[2]), dx=-2, dy=8, ha="right", va="bottom")
 
     paper_figure(rows, "Tensor cores far outpace CUDA cores", "Peak throughput (TFLOPS, log scale)",
-                 (0.2, 2500), ([1, 10, 100, 1000], ["1", "10", "100", "1,000"]), "p1-paper-arithmetic", 0.55, measured)
+                 (0.2, 4000), ([1, 10, 100, 1000], ["1", "10", "100", "1,000"]), "p1-paper-arithmetic", 0.72, measured)
 
 
 def memory_figure():
@@ -273,7 +253,7 @@ def memory_figure():
     ]
     print(f"over main memory: registers {registers / 0.273:.0f}x, L1 {10.8 / 0.273:.0f}x, L2 {2 / 0.273:.1f}x")
     paper_figure(rows, "Each level further from the cores is much slower", "Bandwidth (TB/s, log scale)",
-                 (0.1, 2500), ([0.1, 1, 10, 100, 1000], ["0.1", "1", "10", "100", "1,000"]), "p1-paper-memory", 0.42)
+                 (0.1, 9000), ([0.1, 1, 10, 100, 1000], ["0.1", "1", "10", "100", "1,000"]), "p1-paper-memory", 0.55)
 
 
 limits_figure()

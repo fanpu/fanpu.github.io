@@ -16,10 +16,9 @@ import numpy as np
 from matplotlib.ticker import FuncFormatter
 from mlstyle import mpl as ms
 
-from style import AFTER, BEFORE, INK, INK2, INK3, save
+from style import AFTER, BEFORE, DASH, INK, PANEL, YELLOW, names, note, save
 
 REPO = Path.home() / "ml/spark-llm-kernels/results"
-ms.use("blog")
 
 full = [json.loads(line) for line in open(REPO / "full_run.jsonl")]
 steps = np.array([r["step"] for r in full])
@@ -38,39 +37,38 @@ assert abs(np.abs(gap_repeat).mean() - 0.001906) < 1e-6
 print("custom gap larger in", int((np.abs(gap_custom) > np.abs(gap_repeat)).sum()), "of 100 evaluations")
 
 ZOOM_FROM = 4700
-fig, (a, b) = plt.subplots(1, 2, figsize=(9.6, 3.9), gridspec_kw={"width_ratios": [1.25, 1]})
+CUSTOM, RERUN = "#009E73", "#7d838d"      # lines need stronger colours than fills
+fig, (a, b) = plt.subplots(2, 1, figsize=(4.8, 6.4))
 late = steps >= ZOOM_FROM
 for ax, sel in ((a, slice(None)), (b, late)):
-    ax.axhline(0, color="#c3c7cd", lw=0.9, zorder=0)
-    ax.plot(steps[sel], gap_repeat[sel], color=BEFORE, lw=1.5, zorder=2)
-    ax.plot(steps[sel], gap_custom[sel], color=AFTER, lw=1.5, zorder=3)
-    ax.set_xlabel("Training step")
+    ax.axhline(0, color=INK, lw=1.2, zorder=1)
+    ax.plot(steps[sel], gap_repeat[sel], color=RERUN, lw=2.0, zorder=2)
+    ax.plot(steps[sel], gap_custom[sel], color=CUSTOM, lw=2.0, zorder=3)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:+.3f}".replace("-", "−") if v else "0"))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    ax.set_ylabel("Loss gap to original run")
 
-pct = FuncFormatter(lambda v, _: f"{v:+.3f}" if v else "0")
+a.axvspan(ZOOM_FROM, 9375, color=PANEL, lw=0, zorder=0)
 a.set_xlim(0, 9375)
 a.set_ylim(-0.012, 0.024)
 a.set_yticks([-0.01, 0, 0.01, 0.02])
-a.yaxis.set_major_formatter(pct)
-a.axvspan(ZOOM_FROM, 9375, color=INK3, alpha=0.10, lw=0, zorder=0)
 a.set_xticks([0, 3000, 6000, 9000])
-a.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
-ms.titles(a, "Whole run", ylabel="Validation loss minus the original run's", small=True)
-
+ms.titles(a, "Whole run", small=True)
 b.set_xlim(ZOOM_FROM, 9375)
 b.set_ylim(-0.006, 0.006)
 b.set_yticks([-0.006, -0.003, 0, 0.003, 0.006])
-b.yaxis.set_major_formatter(pct)
 b.set_xticks([5000, 7000, 9000])
-b.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
-ms.titles(b, "Shaded part, y-axis zoomed 3×", small=True,
-          key={"Custom kernels": AFTER, "Original run again": BEFORE})
+b.set_xlabel("Training step")
+ms.titles(b, "Shaded part, y-axis zoomed 3×", small=True)
 
-ms.fig_titles(fig, "The custom kernels stray from the original about as much as a rerun does")
+ms.fig_titles(fig, "The custom kernels stray from the\noriginal about as much as a rerun",
+              key={"Custom kernels": CUSTOM, "Original run again": RERUN})
 save(fig, "p7-loss-gap")
 plt.close(fig)
 
+
 def pow10(e):
-    return f"$\\mathregular{{10^{{{e}}}}}$"  # IBM Plex Sans has no superscript minus glyph
+    return f"$\\mathregular{{10^{{{e}}}}}$"
 
 
 def sci(v):
@@ -83,35 +81,34 @@ def op_check():
     n = 65536
     floor = np.sqrt(n) * 2.0**-23
     assert abs(floor - 3.05e-5) < 5e-8
-    panels = [  # (heading, x label, training code, Liger, limit, limit label, x range, label side)
-        ("2× rule on the absolute error", "Largest absolute error against float64 (log scale)",
-         1.45e-4, 5.47e-4, 2 * 1.45e-4, "2× the training code's", (3e-5, 3e-2), "right"),
-        ("√n·ε rule on the relative error, n = 65,536", "Absolute error ÷ the gradient's largest value (log scale)",
-         1.92e-7, 7.23e-7, floor, "√n·ε", (1e-7, 1e-4), "left"),
+    panels = [  # (heading, x label, training code, Liger, limit, limit label, x range, label side,
+                #  shifts of the two value labels in points)
+        ("2× rule on the absolute error", "Largest absolute error (log scale)",
+         1.45e-4, 5.47e-4, 2 * 1.45e-4, "2× the training code's", (3e-5, 3e-2), "right", (-14, 20)),
+        ("√n·ε rule on the relative error", "Error ÷ largest gradient value (log scale)",
+         1.92e-7, 7.23e-7, floor, r"$\sqrt{n}\cdot\varepsilon$", (1e-7, 1e-4), "left", (12, 0)),
     ]
     print(f"op check: abs ratio {5.47e-4 / 1.45e-4:.2f}, rel margin {floor / 7.23e-7:.1f}x under sqrt(n) eps")
-    fig, axes = plt.subplots(2, 1, figsize=(4.8, 3.9))
-    for ax, (head, xlab, ref, liger, lim, lim_lab, (lo, hi), side) in zip(axes, panels):
+    fig, axes = plt.subplots(2, 1, figsize=(4.8, 5.6))
+    for ax, (head, xlab, ref, liger, lim, lim_lab, (lo, hi), side, dxs) in zip(axes, panels):
         ax.set_xscale("log")
         ax.set_xlim(lo, hi)
-        ax.set_ylim(-0.7, 1.75)
-        ax.axvspan(lim, hi, color=INK3, alpha=0.10, lw=0, zorder=0)
-        ax.axvline(lim, color=INK2, lw=0.9, zorder=1)
-        ax.annotate(f"Limit, {lim_lab}\n{sci(lim)}", (lim, 1.75), xytext=(4 if side == "right" else -4, -3),
-                    textcoords="offset points", ha="left" if side == "right" else "right", va="top", fontsize=8,
-                    color=INK2, multialignment="left")
-        ax.annotate("Fails", (hi, -0.7), xytext=(-5, 4), textcoords="offset points", ha="right", va="bottom",
-                    fontsize=8, color=INK2)
-        for yi, v, c in ((1, ref, BEFORE), (0, liger, AFTER)):
+        ax.set_ylim(-0.6, 2.4)
+        ax.axvspan(lim, hi, color=PANEL, lw=0, zorder=0)
+        ax.axvline(lim, color=INK, lw=1.7, ls=DASH, zorder=1)
+        right = side == "right"
+        note(ax, f"Limit, {lim_lab}\n{sci(lim)}", (lim, 2.3), 6 if right else -6, 0, "left" if right else "right",
+             "top", halo=False)
+        note(ax, "Fails", (hi, -0.6), -7, 5, "right", "bottom", halo=False, fontweight=500)
+        for yi, v, c, dx in ((1, ref, BEFORE, dxs[0]), (0, liger, AFTER, dxs[1])):
             ms.dots(ax, [v], [yi], c)
-            ax.annotate(sci(v), (v, yi), xytext=(0, 7), textcoords="offset points", ha="center", va="bottom",
-                        fontsize=8, color=INK)
-        ax.set_yticks([1, 0], ["Training code", "Liger"])
-        ax.tick_params(axis="y", length=0)
+            note(ax, sci(v), (v, yi), dx, 8, "center", "bottom", halo=False)
+        names(ax, [1, 0], ["Training\ncode", "Liger"])
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: pow10(int(round(np.log10(v))))))
+        ax.tick_params(axis="x", which="minor", length=0)
         ax.set_xlabel(xlab)
-        ax.set_title(head, fontsize=9, color=INK, fontweight="bold", pad=6)
-    ms.fig_titles(fig, "Liger fails the 2× rule and passes the √n·ε rule")
+        ms.titles(ax, head, small=True)
+    ms.fig_titles(fig, "Liger fails the 2× rule\nand passes the √n·ε rule")
     save(fig, "p7-op-check")
     plt.close(fig)
 
@@ -124,26 +121,23 @@ def clip_cascade():
     counts = [len(s["preclip_changed"]), len(s["native_changed"]["postclip_gradients"]),
               len(d["native_update_changed"]), len(d["forced_update_changed"])]
     assert counts == [1, 91, 58, 1], counts
-    labels = ["Gradients\nbefore clipping", "Gradients\nafter clipping", "Weights\nafter AdamW",
-              "Weights after AdamW,\nsame multiplier"]
-    fig, ax = plt.subplots(figsize=(4.8, 3.1))
+    labels = ["Gradients\nbefore\nclipping", "Gradients\nafter\nclipping", "Weights\nafter\nAdamW",
+              "Weights,\nsame\nmultiplier"]
+    fig, ax = plt.subplots(figsize=(4.8, 4.0))
     x = np.array([0, 1, 2, 3.25])
-    ax.bar(x[:3], counts[:3], width=0.62, color=INK2)
-    ax.bar(x[3], counts[3], width=0.62, color=INK3)
+    ax.bar(x, counts, width=0.62, color=[YELLOW] * 3 + ["white"], zorder=2)
     for xi, c in zip(x, counts):
-        ax.annotate(f"{c}", (xi, c), xytext=(0, 3), textcoords="offset points", ha="center", va="bottom",
-                    fontsize=8.5, color=INK)
-    ax.axvline(2.625, color=INK3, lw=0.8, ls=(0, (3, 2)))
-    ax.annotate("Global norm moves\none float32 step", (0.69, 78), xytext=(0, 40), ha="center", va="center",
-                fontsize=8, color=INK2, arrowprops=dict(arrowstyle="-|>", color=INK2, lw=0.8,
-                                                        shrinkA=4, shrinkB=2, connectionstyle="arc3,rad=-0.25"))
-    ax.set_xticks(x, labels, fontsize=8)
-    ax.tick_params(axis="x", length=0)
-    ax.set_xlim(-0.55, 3.8)
-    ax.set_ylim(0, 100)
+        note(ax, f"{c}", (xi, c), 0, 4, "center", "bottom", 12)
+    ax.axvline(2.625, color=INK, lw=1.7, ls=DASH)
+    ax.annotate("Global norm\nmoves one\nfloat32 step", (0.66, 78), xytext=(0.02, 44), ha="center", va="center",
+                fontsize=11, arrowprops=dict(arrowstyle="-|>,head_length=0.5,head_width=0.3", color=INK, lw=2, shrinkA=2,
+                                             shrinkB=2, connectionstyle="arc3,rad=-0.25"))
+    ax.set_xticks(x, labels)
+    ax.grid(False, axis="x")
+    ax.set_xlim(-0.6, 3.85)
+    ax.set_ylim(0, 103)
     ax.set_yticks([0, 30, 60, 91])
-    ms.titles(ax, "One changed gradient reaches 58 weight tensors",
-              ylabel="Parameter tensors that differ (of 91)")
+    ms.titles(ax, "One changed gradient\nreaches 58 weight tensors", ylabel="Parameter tensors that differ")
     save(fig, "p7-clip-cascade")
     plt.close(fig)
 

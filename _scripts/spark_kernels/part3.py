@@ -11,150 +11,89 @@ per MLP layer, calculated. Weights and x are not counted.
 
 Figures 2 and 7 to 10 are drawn in architecture.html.
 """
-import io
-
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import to_rgb
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 from mlstyle import figsize
 from mlstyle import mpl as ms
-from PIL import Image
 
-from style import AFTER, BEFORE, INK, INK2, INK3, MATMUL, MEMORY, OUT, save
-
-ms.use("blog")
+from style import (AFTER, BEFORE, INK, MATMUL, MEMORY, OUT, SMALL, arrow, box, canvas, grab, label, mix, names, note,
+                   panel, save, save_gif)
 
 K_STEPS = 512 // 32
-W_IN, H_IN, DPI = 4.8, 3.05, 150
-
-
-def mix(c, t):
-    """Blend colour c with white, t = 0 white, t = 1 full colour."""
-    c = np.array(to_rgb(c))
-    return tuple(1 - t * (1 - c))
+FADED = mix(INK, 0.35)
+REMOVED = dict(fc="white", ec="#8a9099", lw=1.6, ls=(0, (2, 1.6)))
 
 
 def strip(ax, x0, y0, w, h, n, horizontal, step):
     """A strip of n chunks along K, chunk `step` (1-based) current, earlier ones done."""
     for i in range(n):
-        if horizontal:
-            r = (x0 + i * w / n, y0, w / n, h)
-        else:
-            r = (x0, y0 + h - (i + 1) * h / n, w, h / n)
-        if step and i + 1 == step:
-            fc = MATMUL
-        elif step and i + 1 < step:
-            fc = mix(MATMUL, 0.22)
-        else:
-            fc = "white"
-        ax.add_patch(Rectangle(r[:2], r[2], r[3], fc=fc, ec=INK3, lw=0.4))
+        r = (x0 + i * w / n, y0, w / n, h) if horizontal else (x0, y0 + h - (i + 1) * h / n, w, h / n)
+        fc = "white" if not step or i + 1 > step else MATMUL if i + 1 == step else mix(MATMUL, 0.35)
+        box(ax, *r, fc=fc, lw=0.8)
+    box(ax, x0, y0, w, h, fc="none")
 
 
-def tile(ax, x0, y0, w, h, t, label, alpha=1.0):
-    ax.add_patch(Rectangle((x0, y0), w, h, fc=mix(MATMUL, t), ec=INK2, lw=0.8, alpha=alpha))
-    if label:
-        ax.text(x0 + w / 2, y0 + h / 2, label, ha="center", va="center", fontsize=9,
-                color="white" if t > 0.55 else INK, alpha=alpha)
-
-
-def arrow(ax, a, b, color, lw=1.2):
-    ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=9, color=color, lw=lw,
-                                 shrinkA=0, shrinkB=0))
-
-
-def grab(fig):
-    buf = io.BytesIO()
-    fig.savefig(buf, dpi=DPI, facecolor="white")
-    plt.close(fig)
-    buf.seek(0)
-    return Image.open(buf).convert("RGB")
-
-
-def save_gif(frames, durations, name):
-    # One shared palette so the tile colours don't flicker between frames.
-    # Large swatches of the key colours keep them in the palette even though they cover few pixels.
-    w, h = frames[0].size
-    sheet = Image.new("RGB", (w, h * 5), "white")
-    for i, f in enumerate([frames[0], frames[len(frames) // 2], frames[-2], frames[-1]]):
-        sheet.paste(f, (0, i * h))
-    for i, c in enumerate([MATMUL, MEMORY, INK, INK2, INK3]):
-        sheet.paste(Image.new("RGB", (120, h), tuple(int(255 * v) for v in to_rgb(c))), (i * 120, 4 * h))
-    pal = sheet.quantize(colors=96, method=Image.Quantize.MEDIANCUT)
-    rgb = pal.getpalette()
-    white = max(range(len(rgb) // 3), key=lambda k: sum(rgb[3 * k:3 * k + 3]))
-    rgb[3 * white:3 * white + 3] = [255, 255, 255]
-    pal.putpalette(rgb)
-    pframes = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
-    pframes[0].save(OUT / f"{name}.gif", save_all=True, append_images=pframes[1:],
-                    duration=durations, loop=0, optimize=True)
+def tile(ax, x0, y0, w, h, t, name, size=12):
+    box(ax, x0, y0, w, h, fc=mix(MATMUL, t))
+    if name:
+        label(ax, x0 + w / 2, y0 + h / 2, name, size)
 
 
 # ---- Figure 1: GIF of a plain matrix multiply, one program and its tile ----------------------
 def matmul_frame(phase, step=0):
     """C is 4 x 5 tiles and K has 8 steps, both illustrative. Tiles and slices keep their real proportions."""
     n, u = 8, 4                                # steps along K, axes units per 64 rows or columns
-    ax0, cx0, y0, by0 = 6, 34, 5, 41           # left of A, left of C and B, bottom of A and C, bottom of B
+    ax0, cx0, y0, by0 = 3, 33, 5.5, 42         # left of A, left of C and B, bottom of A and C, bottom of B
     row, col = 1, 2                            # the tile this program owns, row counted from the top
     ty, tx = y0 + (3 - row) * 2 * u, cx0 + col * u
-    fig = plt.figure(figsize=(W_IN, 3.75))
-    ax = fig.add_axes([0.02, 0.0, 0.96, 0.83])
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 67.5)
-    ax.set_aspect("equal")
-    ax.axis("off")
-    fig.text(0.03, 0.96, "A matrix multiply builds its output tile by tile", fontsize=10.5, fontweight="bold",
-             color=INK, va="top")
-    fig.text(0.03, 0.895, {
+    fig, ax = canvas(70, "A matrix multiply builds\nits output tile by tile", {
         "start": "C is split into tiles. One program computes the outlined one.",
-        "loop": f"Loop along K, step {step} of {n}: multiply two slices, add to the sum",
+        "loop": f"Step {step} of {n} along K: multiply two slices, add to the sum",
         "epilogue": "Epilogue: round the finished sum to bf16, still in registers",
         "write": "Write the finished tile to memory",
         "all": "The other programs fill in the other tiles the same way",
-    }[phase], fontsize=8.5, color=INK2, va="top")
+    }[phase])
+
+    def shade(mine, k):
+        return MATMUL if mine and k + 1 == step else mix(MATMUL, 0.35) if mine and k + 1 < step else "white"
 
     for r in range(4):
         for k in range(n):
-            mine = r == row and phase == "loop"
-            fc = MATMUL if mine and k + 1 == step else mix(MATMUL, 0.22) if mine and k + 1 < step else "white"
-            ax.add_patch(Rectangle((ax0 + k * 3, y0 + (3 - r) * 2 * u), 3, 2 * u, fc=fc, ec=INK3, lw=0.4))
+            box(ax, ax0 + k * 3, y0 + (3 - r) * 2 * u, 3, 2 * u, shade(r == row and phase == "loop", k), 0.8)
     for c in range(5):
         for k in range(n):
-            mine = c == col and phase == "loop"
-            fc = MATMUL if mine and k + 1 == step else mix(MATMUL, 0.22) if mine and k + 1 < step else "white"
-            ax.add_patch(Rectangle((cx0 + c * u, by0 + (n - 1 - k) * 3), u, 3, fc=fc, ec=INK3, lw=0.4))
+            box(ax, cx0 + c * u, by0 + (n - 1 - k) * 3, u, 3, shade(c == col and phase == "loop", k), 0.8)
         for r in range(4):
             full = phase == "all" or (phase == "write" and (r, c) == (row, col))
-            ax.add_patch(Rectangle((cx0 + c * u, y0 + (3 - r) * 2 * u), u, 2 * u, fc=MATMUL if full else "white",
-                                   ec="white" if full else INK3, lw=0.4))
-    ax.add_patch(Rectangle((ax0, ty), 3 * n, 2 * u, fc="none", ec=INK, lw=1.0))
-    ax.add_patch(Rectangle((tx, by0), u, 3 * n, fc="none", ec=INK, lw=1.0))
-    ax.add_patch(Rectangle((tx, ty), u, 2 * u, fc="none", ec=INK, lw=1.4))
-    ax.text(ax0 + 1.5 * n, y0 + 8 * u + 1, "$A$", ha="center", va="bottom", fontsize=10, color=INK)
-    ax.text(cx0 - 1.5, by0 + 1.5 * n, "$B$", ha="right", va="center", fontsize=10, color=INK)
-    ax.text(cx0 + 2.5 * u, y0 - 1, "$C$", ha="center", va="top", fontsize=10, color=INK)
-    ax.text(ax0 + 1.5 * n, y0 - 1, "$K$ →", ha="center", va="top", fontsize=8, color=INK2)
+            box(ax, cx0 + c * u, y0 + (3 - r) * 2 * u, u, 2 * u, MATMUL if full else "white", 0.8)
+    for x, y, w, h in ((ax0, y0, 3 * n, 8 * u), (cx0, by0, 5 * u, 3 * n), (cx0, y0, 5 * u, 8 * u),
+                       (ax0, ty, 3 * n, 2 * u), (tx, by0, u, 3 * n), (tx, ty, u, 2 * u)):
+        box(ax, x, y, w, h, "none", 2.3)
+    label(ax, ax0 + 1.5 * n, y0 + 8 * u + 1, "$A$", 14, va="bottom")
+    label(ax, cx0 - 2, by0 + 1.5 * n, "$B$", 14, ha="right")
+    label(ax, cx0 + 2.5 * u, y0 - 1, "$C$", 14, va="top")
+    label(ax, ax0 + 1.5 * n - 2, y0 - 1, "$K$", 12, va="top")
+    arrow(ax, (ax0 + 1.5 * n + 1, y0 - 3.2), (ax0 + 1.5 * n + 7, y0 - 3.2), 1.6)
 
     # The program's registers, at twice the scale of the matrices.
-    ax.add_patch(FancyBboxPatch((63, 12), 34, 51, boxstyle="round,pad=0,rounding_size=1.2", fc="none", ec=INK3,
-                                lw=0.8, ls=(0, (3, 2))))
-    ax.text(80, 60.5, "Registers of one program", ha="center", va="top", fontsize=7.5, color=INK2)
+    panel(ax, 62, 5.5, 36, 60.5)
+    label(ax, 80, 64, "Registers of\none program", va="top")
     live = phase == "loop"
-    ec, tc = (INK2, INK) if live else (mix(INK3, 0.5), mix(INK3, 0.6))
-    ax.add_patch(Rectangle((68, 39), 4, 16, fc=MATMUL if live else "white", ec=ec, lw=0.8))
-    ax.text(77, 47, "×", ha="center", va="center", fontsize=11, color=tc)
-    ax.add_patch(Rectangle((82, 45), 8, 4, fc=MATMUL if live else "white", ec=ec, lw=0.8))
-    ax.text(70, 38, "128 × 32", ha="center", va="top", fontsize=7, color=tc)
-    ax.text(86, 44, "32 × 64", ha="center", va="top", fontsize=7, color=tc)
+    ec = tc = INK if live else FADED
+    box(ax, 68, 38, 4, 16, MATMUL if live else "white", ec=ec)
+    label(ax, 76.5, 46, "×", 14, color=tc)
+    box(ax, 81, 44, 8, 4, MATMUL if live else "white", ec=ec)
+    label(ax, 70, 36.7, "128 × 32", 10, va="top", color=tc)
+    label(ax, 86.5, 42.7, "32 × 64", 10, va="top", color=tc)
     if live:
-        arrow(ax, (77, 38.5), (77, 32), INK2, 1.0)
-        ax.text(78.5, 35.5, "add", ha="left", va="center", fontsize=7.5, color=INK2)
+        arrow(ax, (78.5, 36.5), (78.5, 28))
+        label(ax, 80.5, 32.5, "add", ha="left")
     done = step / n if live else 0 if phase == "start" else 1
-    tile(ax, 73, 15, 8, 16, 0.08 + 0.92 * done, "", 0.35 if phase == "all" else 1.0)
-    ax.text(82.5, 23, {"start": "sum = 0", "loop": "running\nsum,\nfloat32"}.get(phase, "finished\ntile,\nbf16"),
-            ha="left", va="center", fontsize=7.5, color=INK2, linespacing=1.2)
+    tile(ax, 74.5, 10, 8, 16, 0 if phase == "all" else done, "")
+    label(ax, 84.3, 18, {"start": "sum = 0", "loop": "running\nsum,\nfloat32", "all": "next\ntile"}.get(
+        phase, "finished\ntile,\nbf16"), 10.5, ha="left")
     if phase == "write":
-        arrow(ax, (72.6, 23), (tx + u + 0.4, ty + u), MEMORY, 1.8)
+        arrow(ax, (74, 18), (tx + u + 0.8, ty + u), 3)
     return grab(fig)
 
 
@@ -165,160 +104,119 @@ save_gif(matmul_frames, [2200] + [500] * 7 + [900, 2200, 2000, 2600], "p3-matmul
 
 
 # ---- Figure 3: GIF of one output tile through the K loop and the epilogue ------------------
-GX, HX, UX, TW = 46, 57.5, 69, 6     # gate tile, h tile, up tile x positions, tile width
-TY, TH = 19, 8                       # tile row y and height
-SY, SH = 31, 21                      # weight strips y and height
+GX, HX, UX, TW = 43, 57, 71, 8       # gate tile, h tile, up tile x positions, tile width
+TY, TH = 22, 10                      # tile row y and height
+SY, SH = 38, 24                      # weight strips y and height
 
 
 def frame(phase, step=0):
-    fig = plt.figure(figsize=(W_IN, H_IN))
-    ax = fig.add_axes([0.02, 0.0, 0.96, 0.79])
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 56)
-    ax.set_aspect("equal")
-    ax.axis("off")
-    fig.text(0.03, 0.95, "The SiLU gate runs on the tile before it is written", fontsize=10.5,
-             fontweight="bold", color=INK, va="top")
-    sub = {
-        "start": "One program computes a 128 × 64 tile of g and of u",
-        "loop": f"K loop, step {step} of {K_STEPS}: add 32 more columns of x into both tiles",
-        "epilogue": "Epilogue: compute h = silu(g) · u in registers",
-        "write": "Write h to memory, and g and u for the backward pass",
-    }[phase]
-    fig.text(0.03, 0.875, sub, fontsize=8.5, color=INK2, va="top")
-
+    fig, ax = canvas(69, "The SiLU gate runs on the tile\nbefore it is written", {
+        "start": "One program computes a 128 × 64 tile of $g$ and of $u$",
+        "loop": f"K loop, step {step} of {K_STEPS}: add 32 more columns of $x$ to both",
+        "epilogue": "Epilogue: compute $h$ = silu($g$) · $u$ in registers",
+        "write": "Write $h$, and $g$ and $u$ for the backward pass",
+    }[phase])
     done = step / K_STEPS if phase == "loop" else (0 if phase == "start" else 1)
     cur = step if phase == "loop" else 0
 
+    # Registers of one program.
+    panel(ax, GX - 3, TY - 3.5, UX + TW - GX + 6, TH + 7)
+    label(ax, UX + TW + 4.2, TY + TH / 2, "Registers", ha="left")
+
     # Inputs: x rows across K, weight columns down K.
-    strip(ax, 17, TY, 22, TH, K_STEPS, True, cur)
-    ax.text(28, TY + TH + 1.2, "$x$", ha="center", va="bottom", fontsize=9, color=INK)
+    strip(ax, 4, TY, 30, TH, K_STEPS, True, cur)
+    label(ax, 19, TY + TH + 1.3, "$x$", 14, va="bottom")
     strip(ax, GX, SY, TW, SH, K_STEPS, False, cur)
     strip(ax, UX, SY, TW, SH, K_STEPS, False, cur)
-    ax.text(GX + TW / 2, SY + SH + 1, r"$W_{\mathrm{gate}}$", ha="center", va="bottom", fontsize=9,
-            color=INK)
-    ax.text(UX + TW / 2, SY + SH + 1, r"$W_{\mathrm{up}}$", ha="center", va="bottom", fontsize=9,
-            color=INK)
+    label(ax, GX + TW / 2, SY + SH + 0.8, r"$W_{\mathrm{gate}}$", 14, va="bottom")
+    label(ax, UX + TW / 2, SY + SH + 0.8, r"$W_{\mathrm{up}}$", 14, va="bottom")
 
-    # Registers of one program.
-    ax.add_patch(FancyBboxPatch((GX - 2.5, TY - 4.6), UX + TW - GX + 5, TH + 7.2,
-                                boxstyle="round,pad=0,rounding_size=1.2", fc="none", ec=INK3,
-                                lw=0.8, ls=(0, (3, 2))))
-    ax.text(UX + TW + 4, TY + TH / 2, "Registers", ha="left", va="center", fontsize=7.5, color=INK2)
-
-    tile(ax, GX, TY, TW, TH, 0.12 + 0.88 * done, "$g$")
-    tile(ax, UX, TY, TW, TH, 0.12 + 0.88 * done, "$u$")
-
+    tile(ax, GX, TY, TW, TH, done, "$g$", 14)
+    tile(ax, UX, TY, TW, TH, done, "$u$", 14)
     if phase in ("epilogue", "write"):
-        tile(ax, HX, TY, TW, TH, 1.0, "$h$")
-        arrow(ax, (GX + TW + 0.3, TY + TH / 2), (HX - 0.3, TY + TH / 2), INK2, 1.0)
-        arrow(ax, (UX - 0.3, TY + TH / 2), (HX + TW + 0.3, TY + TH / 2), INK2, 1.0)
+        tile(ax, HX, TY, TW, TH, 1.0, "$h$", 14)
+        arrow(ax, (GX + TW + 0.4, TY + TH / 2), (HX - 0.5, TY + TH / 2))
+        arrow(ax, (UX - 0.4, TY + TH / 2), (HX + TW + 0.5, TY + TH / 2))
 
     # Memory.
-    ax.add_patch(FancyBboxPatch((2, 1.5), 96, 7.5, boxstyle="round,pad=0,rounding_size=1.2",
-                                fc=mix(INK3, 0.12), ec=INK3, lw=0.8))
-    ax.text(4, 5.25, "Memory", ha="left", va="center", fontsize=8, color=INK2)
+    panel(ax, 1, 1, 98, 11, "white")
+    label(ax, 4, 6.5, "Memory", ha="left")
     if phase == "write":
         for x, name in ((GX, "$g$"), (HX, "$h$"), (UX, "$u$")):
-            arrow(ax, (x + TW / 2, TY - 0.3), (x + TW / 2, 7.9), MEMORY, 1.8)
-            ax.add_patch(Rectangle((x, 2.6), TW, 5.3, fc=MATMUL, ec=INK2, lw=0.8))
-            ax.text(x + TW / 2, 5.25, name, ha="center", va="center", fontsize=9, color="white")
-        ax.text(UX + TW + 2, 5.25, "16 KiB each, bf16", ha="left", va="center", fontsize=7.5, color=INK2)
-
+            arrow(ax, (x + TW / 2, TY - 0.4), (x + TW / 2, 10.4), 3)
+            box(ax, x, 3, TW, 7, MATMUL)
+            label(ax, x + TW / 2, 6.5, name, 14)
+        label(ax, UX + TW + 2, 6.5, "16 KiB\neach", 10.5, ha="left")
     return grab(fig)
 
 
-frames, durations = [], []
-frames.append(frame("start"))
-durations.append(1800)
-for k in range(1, K_STEPS + 1):
-    frames.append(frame("loop", k))
-    durations.append(700 if k == K_STEPS else 230)
-frames.append(frame("epilogue"))
-durations.append(1800)
-frames.append(frame("write"))
-durations.append(2600)
-
-save_gif(frames, durations, "p3-epilogue")
+frames = ([frame("start")] + [frame("loop", k) for k in range(1, K_STEPS + 1)] + [frame("epilogue"), frame("write")])
+save_gif(frames, [1800] + [230] * (K_STEPS - 1) + [700, 1800, 2600], "p3-epilogue")
 frames[-1].save(OUT / "p3-epilogue-final.webp", lossless=True)
+
 
 # ---- Figure 4: GIF of one output tile through the fused backward kernel ----------------------
 def backward_frame(phase, step=0):
     """`_gated_bwd_kernel`: tiles are 64 x 128 and K = 512 in steps of 64, so 8 steps. K is drawn compressed."""
-    n, tw, th, k = 8, 12, 6, 2.6                       # K steps, tile width and height, one K step
-    ya, yb, yc = 42, 23.5, 5                           # bottoms of the loop, epilogue and write rows
-    m1, m2, r1, r2 = 8, 29, 63, 80                     # tile columns in memory and in registers
-    fig = plt.figure(figsize=(W_IN, 4.05))
-    ax = fig.add_axes([0.02, 0.0, 0.96, 0.845])
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 74.2)
-    ax.set_aspect("equal")
-    ax.axis("off")
-    fig.text(0.03, 0.965, "The backward kernel reads g and u, never dh", fontsize=10.5, fontweight="bold",
-             color=INK, va="top")
-    fig.text(0.03, 0.905, {
+    n, tw, th, k = 8, 13, 7, 2.8                       # K steps, tile width and height, one K step
+    ya, yb, yc = 47, 25.5, 4                           # bottoms of the loop, epilogue and write rows
+    m1, m2, r1, r2 = 5, 28, 62, 82                     # tile columns in memory and in registers
+    fig, ax = canvas(85, "The backward kernel\nreads g and u, never dh", {
         "start": r"One program computes a 64 × 128 tile of $\mathrm{d}g$ and of $\mathrm{d}u$",
-        "loop": rf"K loop, step {step} of {n}: read two slices, add their product to $\mathrm{{d}}h$",
+        "loop": rf"K loop, step {step} of {n}: read two slices, add to $\mathrm{{d}}h$",
         "load": r"Epilogue: read the matching tiles of $g$ and $u$",
         "compute": r"Epilogue: compute $\mathrm{d}g$ and $\mathrm{d}u$ in registers",
         "write": r"Write $\mathrm{d}g$ and $\mathrm{d}u$. The $\mathrm{d}h$ tile is dropped",
-    }[phase], fontsize=8.5, color=INK2, va="top")
-
-    ax.add_patch(FancyBboxPatch((1, 1.5), 45, 71, boxstyle="round,pad=0,rounding_size=1.2", fc=mix(INK3, 0.12),
-                                ec=INK3, lw=0.8))
-    ax.add_patch(FancyBboxPatch((57, 1.5), 42, 71, boxstyle="round,pad=0,rounding_size=1.2", fc="none", ec=INK3,
-                                lw=0.8, ls=(0, (3, 2))))
-    ax.text(3, 71, "Memory", ha="left", va="top", fontsize=8, color=INK2)
-    ax.text(59, 71, "Registers of one program", ha="left", va="top", fontsize=8, color=INK2)
+    }[phase])
+    panel(ax, 1, 1, 44, 83, "white")
+    panel(ax, 58, 1, 41, 83)
+    label(ax, 3.5, 82, "Memory", va="top", ha="left")
+    label(ax, 60.5, 82, "Registers of\none program", va="top", ha="left")
 
     def empty(x, y, name):
-        ax.add_patch(Rectangle((x, y), tw, th, fc="white", ec=INK3, lw=0.8, ls=(0, (2, 2))))
-        ax.text(x + tw / 2, y + th / 2, name, ha="center", va="center", fontsize=9, color=INK3)
+        box(ax, x, y, tw, th, **REMOVED)
+        label(ax, x + tw / 2, y + th / 2, name, 13, color="#5f6670")
 
     def transfer(y, text, right):
-        arrow(ax, (46.6, y) if right else (56.4, y), (56.4, y) if right else (46.6, y), MEMORY, 1.8)
-        ax.text(51.5, y + 1.6, text, ha="center", va="bottom", fontsize=7.5, color=MEMORY)
+        arrow(ax, *(((45.8, y), (57.3, y)) if right else ((57.3, y), (45.8, y))), 3)
+        label(ax, 51.5, y + 2, text, va="bottom")
 
     # Row 1, the K loop.
     cur = step if phase == "loop" else 0
-    strip(ax, 4, ya + n * k / 2 - th / 2, n * k, th, n, True, cur)
-    ax.text(4 + n * k / 2, ya + n * k / 2 + th / 2 + 1, r"$\mathrm{d}y$", ha="center", va="bottom", fontsize=9,
-            color=INK)
-    strip(ax, m2, ya, tw, n * k, n, False, cur)
-    ax.text(m2 + tw / 2, ya + n * k + 0.6, r"$W_{\mathrm{down}}^{\top}$", ha="center", va="bottom", fontsize=9,
-            color=INK)
-    done = 0 if phase == "start" else step / n if phase == "loop" else 1
     yd = ya + n * k / 2 - th / 2
+    strip(ax, 3.5, yd, n * k - 1, th, n, True, cur)
+    label(ax, 3.5 + (n * k - 1) / 2, yd + th + 1, r"$\mathrm{d}y$", 13, va="bottom")
+    strip(ax, m2, ya, tw, n * k, n, False, cur)
+    label(ax, m2 + tw / 2, ya + n * k + 0.6, r"$W_{\mathrm{down}}^{\top}$", 13, va="bottom")
+    done = 0 if phase == "start" else step / n if phase == "loop" else 1
     if phase == "write":
         empty(72, yd, r"$\mathrm{d}h$")
-        ax.text(78, yd - 1.2, "never written", ha="center", va="top", fontsize=7.5, color=INK2)
+        label(ax, 72 + tw / 2, yd - 1.4, "never written", va="top")
     else:
-        tile(ax, 72, yd, tw, th, 0.12 + 0.88 * done, r"$\mathrm{d}h$")
+        tile(ax, 72, yd, tw, th, done, r"$\mathrm{d}h$", 13)
     if phase == "loop":
         transfer(yd + th / 2, "read", True)
 
     # Row 2, the forward pass's g and u.
     for x, name in ((m1, "$g$"), (m2, "$u$")):
-        tile(ax, x, yb, tw, th, 1.0, name)
-    ax.text((m1 + m2 + tw) / 2, yb + th + 1, "saved by the forward pass", ha="center", va="bottom", fontsize=7.5,
-            color=INK2)
+        tile(ax, x, yb, tw, th, 1.0, name, 13)
+    label(ax, (m1 + m2 + tw) / 2, yb + th + 1.2, "saved by the forward pass", 10, va="bottom")
     if phase in ("load", "compute"):
         for x, name in ((r1, "$g$"), (r2, "$u$")):
-            tile(ax, x, yb, tw, th, 1.0, name)
+            tile(ax, x, yb, tw, th, 1.0, name, 13)
     if phase == "load":
         transfer(yb + th / 2, "read", True)
 
     # Row 3, the results.
-    for x, name in ((m1, r"$\mathrm{d}g$"), (m2, r"$\mathrm{d}u$")):
-        tile(ax, x, yc, tw, th, 1.0, name) if phase == "write" else empty(x, yc, name)
+    dg, du = r"$\mathrm{d}g$", r"$\mathrm{d}u$"
+    for x, name in ((m1, dg), (m2, du)):
+        tile(ax, x, yc, tw, th, 1.0, name, 13) if phase == "write" else empty(x, yc, name)
     if phase in ("compute", "write"):
-        for x, name in ((r1, r"$\mathrm{d}g$"), (r2, r"$\mathrm{d}u$")):
-            tile(ax, x, yc, tw, th, 1.0, name)
+        for x, name in ((r1, dg), (r2, du)):
+            tile(ax, x, yc, tw, th, 1.0, name, 13)
     if phase == "compute":
-        ax.text(78, 20.2, r"$\mathrm{d}g = \mathrm{d}h \odot u \odot \mathrm{silu}'(g)$", ha="center", va="center",
-                fontsize=8, color=INK)
-        ax.text(78, 15.2, r"$\mathrm{d}u = \mathrm{d}h \odot \mathrm{silu}(g)$", ha="center", va="center",
-                fontsize=8, color=INK)
+        label(ax, 78.5, 20.8, r"$\mathrm{d}g = \mathrm{d}h \odot u \odot \mathrm{silu}'(g)$", 10.5)
+        label(ax, 78.5, 15.3, r"$\mathrm{d}u = \mathrm{d}h \odot \mathrm{silu}(g)$", 10.5)
     if phase == "write":
         transfer(yc + th / 2, "write", False)
     return grab(fig)
@@ -343,38 +241,26 @@ def bytes_figure():
         ("Forward, evaluation", fwd, {4}),
         ("Backward", bwd, {2, 3, 4, 5}),
     ]
-    fig = plt.figure(figsize=(W_IN, 3.9))
-    ax = fig.add_axes([0.02, 0.01, 0.96, 0.9])
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 71)
-    ax.axis("off")
-    fig.text(0.03, 0.97, "Fusing the gate removes these reads and writes", fontsize=10.5, fontweight="bold",
-             color=INK, va="top")
-    x0, w, bh = 17, 11.6, 7.2
-    ly = 67
-    for x, fc, ls, text in ((2, mix(MEMORY, 0.25), "-", "Read"), (17, MEMORY, "-", "Write"),
-                            (33, "white", (0, (2, 2)), "Removed by fusing")):
-        ax.add_patch(Rectangle((x, ly), 3.4, 3.4, fc=fc, ec=INK3 if fc == "white" else MEMORY, lw=0.8, ls=ls))
-        ax.text(x + 4.8, ly + 1.7, text, ha="left", va="center", fontsize=8, color=INK2)
-    ax.text(98, ly + 1.7, "1 block = 224 MiB", ha="right", va="center", fontsize=8, color=INK2)
-    top = 63
+    x0, w, bh = 18, 11.4, 10.4
+    fig, ax = canvas(104, "Fusing the gate removes\nthese reads and writes", "1 block = 224 MiB")
+    for x, style, text in ((8, dict(fc=mix(MEMORY, 0.4)), "Read"), (30, dict(fc=MEMORY), "Write"),
+                           (53, REMOVED, "Removed by fusing")):
+        box(ax, x, 98, 4.4, 4.4, **style)
+        label(ax, x + 6.3, 100.2, text, ha="left")
+    top = 94
     for name, ops, keep in groups:
-        ax.text(2, top, name, ha="left", va="top", fontsize=8.5, fontweight="bold", color=INK)
+        label(ax, 1, top, name, 12, ha="left", va="top", fontweight=500)
         for row, kept in enumerate((set(range(len(ops))), keep)):
-            y = top - 11 - row * (bh + 0.9)
-            ax.text(x0 - 1.5, y + bh / 2, ("Separate", "Fused")[row], ha="right", va="center", fontsize=8, color=INK2)
+            y = top - 16 - row * (bh + 1.4)
+            label(ax, x0 - 1.8, y + bh / 2, ("Separate", "Fused")[row], ha="right")
             for i, (op, t) in enumerate(ops):
-                on, write = i in kept, op == "write"
-                ax.add_patch(Rectangle((x0 + i * w + 0.3, y), w - 0.6, bh,
-                                       fc="white" if not on else MEMORY if write else mix(MEMORY, 0.25),
-                                       ec=MEMORY if on else INK3, lw=0.8, ls="-" if on else (0, (2, 2))))
-                if on:
-                    ax.text(x0 + (i + 0.5) * w, y + bh / 2, f"{op} {t}", ha="center", va="center", fontsize=8,
-                            color="white" if write else INK)
-            ax.text(98, y + bh / 2, f"{len(kept) * T:,.0f}", ha="right", va="center", fontsize=8.5, color=INK,
-                    fontweight="bold")
-        top -= 21.3
-    ax.text(98, 63, "MiB", ha="right", va="top", fontsize=8, color=INK2)
+                style = dict(fc=MEMORY if op == "write" else mix(MEMORY, 0.4)) if i in kept else REMOVED
+                box(ax, x0 + i * w + 0.6, y, w - 1.2, bh, **style)
+                if i in kept:
+                    label(ax, x0 + (i + 0.5) * w, y + bh / 2, f"{op}\n{t}")
+            label(ax, 99.5, y + bh / 2, f"{len(kept) * T:,.0f}", 12, ha="right", fontweight=500)
+        top -= 32
+    label(ax, 99.5, 94, "MiB", 12, ha="right", va="top")
     save(fig, "p3-bytes")
     plt.close(fig)
 
@@ -388,28 +274,23 @@ def result_figure():
     calculated from 9,375 steps and 100 evaluations."""
     panels = [
         ("Training step", "ms", 458.45, 417.38, "{:.0f}"),
-        ("Evaluation pass", "s", 2.6242, 2.0513, "{:.2f}"),
-        ("Projected full run", "min", 74.52, 66.85, "{:.2f}"),
+        ("Evaluation", "seconds", 2.6242, 2.0513, "{:.2f}"),
+        ("Full run", "minutes, projected", 74.52, 66.85, "{:.1f}"),
     ]
-    fig, axes = plt.subplots(1, 3, figsize=(W_IN, 2.7), layout="none")
-    fig.subplots_adjust(left=0.03, right=0.97, top=0.76, bottom=0.12, wspace=0.18)
+    fig, axes = plt.subplots(1, 3, figsize=(4.8, 3.7))
     for ax, (name, unit, a, b, fmt) in zip(axes, panels):
-        ax.bar([0, 1], [a, b], width=0.72, color=[BEFORE, AFTER])
+        ax.bar([0, 1], [a, b], width=0.8, color=[BEFORE, AFTER])
         for x, v in enumerate((a, b)):
-            ax.annotate(f"{fmt.format(v)} {unit}", (x, v), xytext=(0, 3), textcoords="offset points", ha="center",
-                        va="bottom", fontsize=8.5, color=INK2)
-        ax.text(1, b / 2, f"−{(1 - b / a) * 100:.0f}%", ha="center", va="center", fontsize=8.5, fontweight="bold",
-                color="white")
-        ax.set_title(name, fontsize=9, color=INK, pad=6)
-        ax.set_xticks([0, 1], ["Separate", "Fused"])
-        ax.tick_params(axis="x", length=0)
+            note(ax, fmt.format(v), (x, v), dy=4, ha="center", va="bottom")
+        note(ax, f"−{(1 - b / a) * 100:.0f}%", (1, b / 2), ha="center", fontweight=500, halo=False)
+        ms.titles(ax, name, small=True)
+        ax.set_xlabel(unit)
+        ax.set_xticks([])
         ax.set_yticks([])
-        ax.set_xlim(-0.6, 1.6)
-        ax.set_ylim(0, a * 1.15)
-        for side in ("left", "right", "top"):
-            ax.spines[side].set_visible(False)
-    fig.text(0.5, 0.97, "The fused gate speeds up training and evaluation", fontsize=10.5, fontweight="bold",
-             color=INK, ha="center", va="top")
+        ax.set_xlim(-0.65, 1.65)
+        ax.set_ylim(0, a * 1.14)
+    ms.fig_titles(fig, "The fused gate speeds up\ntraining and evaluation",
+                  key={"Separate kernels": BEFORE, "Fused": AFTER})
     save(fig, "p3-result")
     plt.close(fig)
 
@@ -429,23 +310,18 @@ def three_fusions():
     ]
     bytes_ms = 7168 * 2**20 / 228e9 * 1e3   # Part 3's calculated estimate for the gate, 33 ms
 
-    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.5))
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.86))
     y = np.arange(len(rows))[::-1]
     h = 0.55
     for yi, (_, v) in zip(y, rows):
         m = float(np.mean(v))
         ax.barh(yi, m, height=h, color=MATMUL)
-        ms.dots(ax, v, [yi] * len(v), INK)
-        ax.annotate(f"{m:.1f} ms", (max(m, max(v)), yi), xytext=(6, 0), textcoords="offset points",
-                    va="center", fontsize=8.5, color=INK2)
-    ax.plot([bytes_ms] * 2, [y[0] - h / 2 - 0.08, y[0] + h / 2 + 0.08], color=INK, lw=1.3,
-            ls=(0, (2.5, 1.5)))
-    ax.annotate(f"Calculated from bytes, {bytes_ms:.0f} ms", (bytes_ms, y[0] - h / 2 - 0.08),
-                xytext=(0, -3), textcoords="offset points", ha="center", va="top", fontsize=7.5,
-                color=INK2)
-    ax.set_yticks(y, [r[0] for r in rows])
-    ax.tick_params(axis="y", length=0)
-    ax.set_xlim(0, 56)
+        ms.dots(ax, v, [yi] * len(v), INK, scale=0.7)
+        note(ax, f"{m:.1f}", (max(m, max(v)), yi), dx=9)
+    ax.plot([bytes_ms] * 2, [y[0] - h / 2 - 0.08, y[0] + h / 2 + 0.08], color=INK, lw=2, ls=(0, (1.6, 1)))
+    note(ax, f"Calculated from\nbytes, {bytes_ms:.0f}", (bytes_ms, y[0] - h / 2 - 0.08), dy=-2, ha="center", va="top")
+    names(ax, y, [r[0] for r in rows])
+    ax.set_xlim(0, 50)
     ax.set_ylim(-0.6, 2.6)
     ax.set_xlabel("Step time saved (ms)")
     ms.titles(ax, "The gate fusion saved the most by far")
