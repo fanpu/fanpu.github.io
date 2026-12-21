@@ -87,15 +87,11 @@ There is one run for each combination.
     caption="Left: the control's training loss, with the step of each edit and the share of the total loss drop done by then. Right: training loss gap to the control after each edit, as a root mean square over bins of updates."
 %}
 
-{% comment %}
-TODO(p4-results): PLACEHOLDER FIGURE. Replace when pasar jobs 1419 to 1422 finish, then remove PLACEHOLDER
-from the alt text and caption. Checklist: a1_basics/code/notes/p4_amplification.md in the course repo.
-{% endcomment %}
 {% include figure.liquid
     path="/assets/img/posts/one_token/p4b_edit_size.webp"
     class="z-depth-1 w-75"
     zoomable=true
     num=5
-    alt="PLACEHOLDER figure. Training loss gap to the control against updates since the edit, for edits of 1, 8 and 64 tokens and a whole swapped batch."
-    caption="PLACEHOLDER: the dashed lines are made up, because those runs have not finished. Training loss gap to the control when the first batch has one random token replaced in 1, 8 or all 64 sequences, or has every sequence swapped for an unused one."
+    alt="Training loss gap to the control against updates since the edit, for edits of 1, 8 and 64 tokens and a whole swapped batch."
+    caption="Training loss gap to the control when the first batch has one random token replaced in 1, 8 or all 64 sequences, or has every sequence swapped for an unused one. The gap is a root mean square over bins of updates."
 %}
