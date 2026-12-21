@@ -240,26 +240,28 @@ def liger_extra_kernels():
     print(f"fwd {sum(fwd):.1f} ms/{sum(fwd_n)}, bwd {sum(bwd):.1f} ms/{sum(bwd_n)}, liger {liger_total:.1f} ms/"
           f"{liger_n}, baseline-only {base_total:.1f} ms/{base_n}, extras {sum(fwd) + sum(bwd):.1f}")
 
-    fig, ax = plt.subplots(figsize=(4.8, 2.0))
+    shared, SAME = 501.2 - base_total, "#e4e6ea"
+    print(f"shared {shared:.1f} ms")
+    fig, ax = plt.subplots(figsize=(4.8, 2.3))
     bars = [
-        (1, [(base_total, "Fused kernels", BEFORE)], f"{base_total:.1f} ms, {base_n} kernels"),
-        (0, [(liger_norm, f"Liger's norm\n{liger_norm:.1f}", AFTER), (sum(fwd), f"Forward\n{sum(fwd):.1f}", MEMORY),
-             (sum(bwd), f"Backward\n{sum(bwd):.1f}", MEMORY)], f"{liger_total:.1f} ms, {liger_n} kernels"),
+        (1, [(shared, "Rest of the step", SAME), (base_total, "Fused\nnorms", BEFORE)], 501.2),
+        (0, [(shared, "Rest of the step", SAME), (liger_norm, "Liger's\nnorms", AFTER),
+             (sum(fwd) + sum(bwd), "Adds, casts,\nsums, fills", MEMORY)], 635.0),
     ]
-    for yi, segs, note in bars:
+    for yi, segs, total in bars:
         x0 = 0
         for w, lab, col in segs:
-            ax.barh(yi, w, left=x0, height=0.62, color=col, edgecolor="white", lw=1.2)
-            ax.text(x0 + w / 2, yi, lab, ha="center", va="center", fontsize=7, color=INK)
+            ax.barh(yi, w, left=x0, height=0.72, color=col, edgecolor="white", lw=1.2)
+            ax.text(x0 + w / 2, yi, f"{lab}\n{w:.0f}", ha="center", va="center", fontsize=6.5, color=INK, linespacing=1.15)
             x0 += w
-        ax.annotate(note, (x0, yi), xytext=(5, 0), textcoords="offset points", va="center",
+        ax.annotate(f"{total:.0f} ms", (x0, yi), xytext=(5, 0), textcoords="offset points", va="center",
                     fontsize=8, color=INK2)
     ax.set_yticks([1, 0], ["As compiled", "With Liger"])
     ax.tick_params(axis="y", length=0)
-    ax.set_xlim(0, 380)
-    ax.set_ylim(-0.6, 1.6)
-    ax.set_xlabel("GPU time per step in kernels only one step has (ms)")
-    ms.titles(ax, "The unfused work around Liger's norm cost 150 ms")
+    ax.set_xlim(0, 740)
+    ax.set_ylim(-0.55, 1.55)
+    ax.set_xlabel("GPU time in one whole training step (ms)")
+    ms.titles(ax, "Liger's norms are quick, the work they unfuse isn't")
     save(fig, "p2-liger-kernels")
     plt.close(fig)
 

@@ -185,14 +185,18 @@ layers 1 to 7 for the backward pass, and the fused kernel saves the 64 MiB bf16
 input instead. The kernel also passed the correctness checks that Part 7
 covers (jobs 143 and 160).
 
-## A faster RMSNorm that made training slower
+## Faster kernels don't always make a faster model
 
-Before writing my own kernels, I tried the RMSNorm from Liger Kernel 0.8.6, an
-open-source library of Triton kernels for LLM training. Timed alone at this
+Swapping a faster kernel into a model can make the whole model slower. A kernel
+can be the best one for its own operation and still not be the best for the
+training step, because it also changes what the compiler can do around it.
+
+I ran into this before writing my own kernels, when I tried the RMSNorm from
+Liger Kernel 0.8.6, an open-source library of Triton kernels for LLM training. Timed alone at this
 model's hidden-state shape of 64 × 1,024 × 512, its forward and backward ran
 1.6 to 2.0 times as fast as the training code's norm compiled on its own
 (job 91), including with the float32 input that the model actually feeds its
-norms. Yet putting it in place of every RMSNorm in the model made the training
+norms. Yet plugging it in for every RMSNorm in the model made the training
 step 25.7% slower (jobs 87 and 88, 200 timed steps each). Figure 4 puts the
 three comparisons on one scale.
 
@@ -210,32 +214,42 @@ whose code it generates, and Liger's kernel is a call it can't see inside. In
 the compiled baseline, each residual-stream norm kernel also did the residual
 add before the norm and the bf16 cast after it, and the norm's backward kernel
 also summed and cast the incoming gradients. With Liger in place, all of that
-came back as separate kernels, each another round trip through memory. The
-step ran 113 more kernels, and its GPU time went from 501.2 to 635.0 ms.
-Figure 5 compares the kernels that only one of the two steps ran. Liger's own
-norm kernels took 102.3 ms, a little less than the 118.9 ms of fused kernels
-they displaced, and the separate adds, casts, zero fills and gradient sums
-added 150.4 ms on top.
+came back as separate kernels, each another round trip through memory. Figure 5
+shows where the time went in one whole training step. Liger's norms took 102 ms,
+a little less than the 119 ms of fused kernels they replaced. But those fused
+kernels had also been doing the adds, casts and gradient sums, which now cost
+another 150 ms on their own.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p2-liger-kernels.webp"
     class="img-fluid"
     zoomable=true
     num=5
-    alt="Stacked horizontal bars of GPU time per step in the kernels only one step runs. As compiled, fused kernels take 118.9 ms over 99 kernels. With Liger, Liger's norm takes 102.3 ms, forward extras 54.4 ms and backward extras 96.0 ms, 252.7 ms over 212 kernels."
-    caption="GPU time per training step in the kernels that only one of the two steps runs, from profiled CUDA graph replays (job 108). The Liger bar holds the kernels its step has and the compiled step lacks. Its forward segment is residual adds, casts of norm outputs and clones, and its backward segment is zero fills, float32 casts, gradient sums and copies. These times and counts are measured. The compiled bar, the fused kernels that Liger displaced, is calculated as the difference between the two steps' total GPU time (635.0 and 501.2 ms) and kernel count (648 and 535), assuming the kernels both steps share took the same time."
+    alt="Two stacked horizontal bars of GPU time in one training step. As compiled, 382 ms for the rest of the step and 119 ms for norms fused with their neighbours, 501 ms in total. With Liger, the same 382 ms, then 102 ms for Liger's norms and 150 ms for separate adds, casts, sums and fills, 635 ms in total."
+    caption="GPU time in one whole training step, with every norm's forward and backward added up (job 108). The totals, Liger's norms and the separate kernels are measured. The split of the compiled bar is calculated, assuming the rest of the step took the same time in both."
 %}
+
+102 ms is a lot of time for normalization, but Liger's kernel isn't slow. The
+model has 33 norms, two in each layer, one at the end, and one each for the
+queries and keys in each layer. Every one of them works on 33.5 million float32
+numbers, which is 128 MiB. The forward reads and writes that much once, and the
+backward reads two such tensors and writes one. That adds up to 22.1 GB per
+step, which takes 97 ms at Part 1's 228 GB/s. So Liger's kernels already ran
+close to the speed of memory, and the only way to make the norms much cheaper is
+to move fewer bytes. Fusing them with their neighbours does that.
 
 Inductor can't see inside my kernel either. As far as I can tell, it escaped
 the same fate because it covers the whole stretch between the projection
 matrix multiplies and attention, which are library calls Inductor doesn't fuse
 into anyway, so the compiler had nothing on either side to lose. The compiled
-step with my kernel had no extra copy kernels around it (job 128). The lesson I
-took is that a standalone benchmark compares a kernel with the one operation it
-replaces, while inside a compiled model it competes with everything the
-compiler had fused around that operation, and only the training step measures
-that.
+step with my kernel had no extra copy kernels around it (job 128).
+
+So a kernel timed alone is compared with the one operation it replaces. Inside
+a compiled model, it competes with everything the compiler had fused around
+that operation, and only timing the whole training step shows which one wins.
 
 The edges of my kernel were matrix multiplies, which the compiler treats as
 fixed. The next post moves that edge, by doing elementwise work inside a matrix
 multiply before its output is written to memory.
+
+{% include spark-kernels-next.liquid %}

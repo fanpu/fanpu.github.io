@@ -228,3 +228,5 @@ anything from 0.10 ms slower to 1.60 ms faster.
 Each pair also compared the two arms' losses and predictions, because a
 faster kernel is only useful if it trains the same model. That check is the
 subject of the last post.
+
+{% include spark-kernels-next.liquid %}

@@ -199,3 +199,5 @@ memory side of the ridge. Here $$h$$ stayed saved, since the down
 projection's weight gradient reads it. The next post applies the same thinking
 to the loss and attention, where online softmax avoids writing their largest
 matrices at all.
+
+{% include spark-kernels-next.liquid %}

@@ -46,7 +46,7 @@ ms.titles(ax, "Matrix multiplies are 39% of a 501 ms step",
 save(fig, "step-breakdown")
 plt.close(fig)
 
-# ---- Figure 2: roofline with measured matmuls and a + b (job 66) ----------------------------
+# ---- Figure 4: roofline with measured matmuls and a + b (job 66) ----------------------------
 PEAK = 95.5      # TFLOPS, 8192^3 bf16 matmul on torch 2.14.1
 BW = 228e9       # bytes/s, clone and a + b reach 225 to 230 GB/s
 
@@ -100,7 +100,7 @@ save(fig, "roofline")
 plt.close(fig)
 
 
-# ---- Figure 4: matmul TFLOPS before and after the PyTorch upgrade (job 66) -------------------
+# ---- Figure 6: matmul TFLOPS before and after the PyTorch upgrade (job 66) -------------------
 def upgrade_figure():
     rows = [  # (label, torch 2.9.1, torch 2.14.1), RESULTS.md "Roofline (pasar job 66)"
         ("8192 × 8192 × 8192", 62.9, 95.5),
@@ -130,7 +130,7 @@ def upgrade_figure():
     plt.close(fig)
 
 
-# ---- Figure 3: measured time against the hardware limit, per operation ------------------------
+# ---- Figure 5: measured time against the hardware limit, per operation ------------------------
 SPEC_BW = 273e9          # bytes/s, NVIDIA's DGX Spark hardware page
 
 # (m, k, n, calls per step) for every matmul in the step, RESULTS.md per-kernel tables (job 96)
@@ -192,7 +192,7 @@ def limits_figure():
     plt.close(fig)
 
 
-# ---- Figure 5: projected run time, training and evaluation (jobs 21, 27 and 32) --------------
+# ---- Figure 7: projected run time, training and evaluation (jobs 21, 27 and 32) --------------
 def projected_figure():
     rows = [  # (label, seconds per step, seconds per evaluation), RESULTS.md "Projected run time"
         ("PyTorch 2.9.1", 0.5783, 6.8771),
@@ -217,7 +217,68 @@ def projected_figure():
     plt.close(fig)
 
 
+# ---- Figures 2 and 3: the GB10 on paper, arithmetic and memory -------------------------------
+# NVIDIA: Hot Chips 2025 slides (31 TFLOPS fp32, 1000 TOPS sparse fp4), GB10 whitepaper (48 SMs, 24 MiB L2),
+# DGX Spark docs (273 GB/s), RTX Blackwell whitepaper (fp64 is 1/64 of fp32, fp16 and bf16 equal fp32,
+# sparse is 2x dense, 256 KB of registers and 128 KB of L1 per SM).
+def paper_figure(rows, title, xlabel, xlim, ticks, name, aspect, extra=None):
+    """One dot per row on a log axis. Filled dots come from NVIDIA's numbers, hollow ones don't."""
+    fig, ax = plt.subplots(figsize=figsize("blog", aspect=aspect))
+    ys = np.arange(len(rows))[::-1]
+    for y, (_, value, text, colour, official) in zip(ys, rows):
+        ax.plot([xlim[0], value], [y, y], color=colour, lw=1.0, alpha=0.35, zorder=1)
+        ax.plot([value], [y], "o", ms=6.5, mfc=colour if official else "white", mec=colour, mew=1.4, zorder=3)
+        ax.annotate(text, (value, y), xytext=(8, 0), textcoords="offset points", va="center", fontsize=8, color=INK2)
+    if extra:
+        extra(ax, ys)
+    ax.set_xscale("log")
+    ax.set_xlim(*xlim)
+    ax.set_xticks(*ticks)
+    ax.minorticks_off()
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.set_yticks(ys, [r[0] for r in rows])
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlabel(xlabel)
+    ms.titles(ax, title)
+    save(fig, name)
+    plt.close(fig)
+
+
+def arithmetic_figure():
+    rows = [
+        ("Tensor cores, fp4", 500, "500", MATMUL, True),
+        ("Tensor cores, fp8", 250, "~250", MATMUL, False),
+        ("Tensor cores, bf16 or fp16", 250, "~250", MATMUL, False),
+        ("CUDA cores, bf16 or fp16", 31, "31", MEMORY, True),
+        ("CUDA cores, fp32", 31, "31", MEMORY, True),
+        ("CUDA cores, fp64", 31 / 64, f"{31 / 64:.2f}", MEMORY, True),
+    ]
+
+    def measured(ax, ys):
+        ax.plot([95.5], [ys[2]], "|", ms=11, mew=1.8, color=INK, zorder=4)
+        ax.annotate("95.5 measured", (95.5, ys[2]), xytext=(-5, 0), textcoords="offset points", ha="right",
+                    va="center", fontsize=8, color=INK, bbox=dict(fc="white", ec="none", pad=1))
+
+    paper_figure(rows, "Tensor cores far outpace CUDA cores", "Peak throughput (TFLOPS, log scale)",
+                 (0.2, 2500), ([1, 10, 100, 1000], ["1", "10", "100", "1,000"]), "p1-paper-arithmetic", 0.55, measured)
+
+
+def memory_figure():
+    registers = 31e12 / 2 * 4 * 4 / 1e12  # fused multiply-adds per second x 4 operands x 4 bytes, in TB/s
+    rows = [
+        ("Registers, 12 MiB", registers, f"~{registers:.0f} TB/s", MEMORY, False),
+        ("L1 and shared, 6 MiB", 10.8, "~10.8 TB/s", MEMORY, False),
+        ("L2 cache, 24 MiB", 2.0, "2.0 TB/s", MEMORY, False),
+        ("Main memory, 128 GB", 0.273, "273 GB/s", MEMORY, True),
+    ]
+    print(f"over main memory: registers {registers / 0.273:.0f}x, L1 {10.8 / 0.273:.0f}x, L2 {2 / 0.273:.1f}x")
+    paper_figure(rows, "Each level further from the cores is much slower", "Bandwidth (TB/s, log scale)",
+                 (0.1, 2500), ([0.1, 1, 10, 100, 1000], ["0.1", "1", "10", "100", "1,000"]), "p1-paper-memory", 0.42)
+
+
 limits_figure()
 upgrade_figure()
 projected_figure()
+arithmetic_figure()
+memory_figure()
 print("ok")

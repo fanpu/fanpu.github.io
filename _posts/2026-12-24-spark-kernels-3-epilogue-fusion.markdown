@@ -41,7 +41,17 @@ keeps a running sum for that block in registers, which are the fastest storage
 on the chip, and walks along the shared dimension $$K$$ in steps. At each step
 it loads a 128 × 32 slice of $$A$$ and a 32 × 64 slice of $$B$$ and adds their
 product into the running sum. When the walk ends, the running sum is the
-finished tile, and the program writes it to memory.
+finished tile, and the program writes it to memory. Figure 1 follows one
+program through this.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p3-matmul.gif"
+    class="img-fluid"
+    zoomable=true
+    num=1
+    alt="Animation of C = AB with A to the left of C and B above it. One tile of C is outlined, along with the rows of A and the columns of B it needs. Over 8 steps, one slice of A and one slice of B light up, and in a box labelled Registers of one program their product is added to a running sum that gets darker. The finished tile is rounded to bf16, an orange arrow carries it into C, and then all the other tiles of C fill in."
+    caption="One program of a matrix multiply kernel. It needs only the rows of A and columns of B that line up with its tile. Each step multiplies one slice of each and adds the product to a running sum in registers, drawn darker as it fills. C is written once, at the end. The 8 steps and the 4 × 5 grid of tiles are illustrative."
+%}
 
 Everything after the loop and before that write is called the **epilogue**. In
 a plain matrix multiply, the epilogue only rounds the float32 running sum to
@@ -90,7 +100,7 @@ $$65536 / 128 = 512$$ and $$1792 / 64 = 28$$.
     path="/assets/img/posts/spark-kernels/p3-epilogue.gif"
     class="img-fluid"
     zoomable=true
-    num=1
+    num=2
     alt="Animation of one program of the fused kernel. A row strip of x and column strips of W_gate and W_up are each split into 16 slices along K. Step by step, one slice of each is highlighted and two tiles labelled g and u, inside a dashed box labelled Registers, get darker. Then arrows from g and u point to a new tile h between them, and an orange arrow carries h down into a band labelled Memory."
     caption="One program of the fused gate and up kernel. Over the 16 steps of the K loop (K = 512 in steps of 32, as in the real kernel), a slice of x and a slice of each weight are multiplied into two tiles held in registers, drawn darker as they accumulate. The epilogue computes h = silu(g) · u, and only h is written to memory. The drawn sizes are illustrative. This is the kernel without gradients. In training it also stored g and u, as explained below."
 %}
@@ -135,7 +145,7 @@ reads $$\mathrm{d}h$$, so it moves four.
     path="/assets/img/posts/spark-kernels/p3-bytes.webp"
     class="img-fluid"
     zoomable=true
-    num=2
+    num=3
     alt="Grouped horizontal bar chart of MiB read plus written per MLP layer. Forward in training, separate kernels 1,120 and fused 672. Forward in evaluation, separate 1,120 and fused 224. Backward, separate 1,344 and fused 896."
     caption="Calculated memory traffic on the 224 MiB tensors (g, u, h and their gradients) for one MLP layer, with separate kernels (grey) and the fused kernels (green). Each bar is a whole number of 224 MiB tensors. Reads of x and of the weights are not counted. The evaluation row assumes the separate path runs the same three kernels as in training."
 %}
@@ -184,7 +194,7 @@ $$
 With the merged weight this is a single matrix multiply with $$K = 1{,}536$$,
 so the three products are added inside the K loop. The step got 10.3 ms
 faster, averaged over two pairs of runs (job 163), and the projected run time
-dropped 2.7%. Figure 3 shows where the profile changed. Most of the saving was
+dropped 2.7%. Figure 4 shows where the profile changed. Most of the saving was
 in the backward matrix multiplies and in the normalization backward that
 receives $$\mathrm{d}x$$, which now reads a single gradient. Against that, the
 merged path needs the query, key and value gradients in one buffer, and copying
@@ -194,7 +204,7 @@ the value gradient into it cost 4.9 ms.
     path="/assets/img/posts/spark-kernels/p3-qkv-profile.webp"
     class="img-fluid"
     zoomable=true
-    num=3
+    num=4
     alt="Horizontal waterfall chart of the change in GPU time per step from merging the query, key and value projections. Backward matmuls minus 7.91 ms, normalization backward minus 5.73 ms, value gradient copy plus 4.85 ms, forward matmuls minus 1.05 ms, other kernels plus 0.19 ms, ending at a total of minus 9.65 ms for all GPU kernels."
     caption="Measured change in GPU kernel time per step from merging the query, key and value projections, from two profiles of 3 steps each (job 162 with the merge, job 163 without it). Each bar starts where the one above it ends. Blue bars are matrix multiplies and vermilion bars are memory-bound kernels. The normalization backward bar covers all compiler-generated backward kernels, most of which is the normalization backward. The value gradient copy is the extra time of the merged rotary backward kernel. Other kernels is the remainder, calculated as the total minus the four bars above it. The 9.65 ms total is kernel time in these profiles, which is why it differs from the 10.3 ms of step time saved in the paired runs."
 %}
@@ -214,14 +224,16 @@ fewer bytes to save.
     path="/assets/img/posts/spark-kernels/p3-three-fusions.webp"
     class="img-fluid"
     zoomable=true
-    num=4
+    num=5
     alt="Horizontal bar chart of step time saved. SiLU gate in the MLP 41.1 ms, with a dashed line at 33 ms labelled calculated from bytes. Merged query, key and value 10.3 ms. Residual add and RMSNorm 2.9 ms. Dots on the bar ends mark individual paired runs."
     caption="Measured step time saved by each fusion in this post, from timing the trainer with and without it in the same job. Bars are means and dots are the individual pairs, one pair for the gate (job 155), two for the merged projection (job 163) and one per seed for the residual add and RMSNorm (jobs 387 and 388). They were measured at different points in the project, when a step took about 458, 410 and 307 ms. The dashed line is the calculated 33 ms from counting the gate's bytes."
 %}
 
-Figure 4 puts the three changes side by side. The gate fusion saved about four
+Figure 5 puts the three changes side by side. The gate fusion saved about four
 times as much step time as the next one. All three changes follow one rule. Whenever a matrix multiply's output goes
 straight into elementwise work, or into a reduction over rows the tile already
 holds, that work can happen in registers and the intermediate never touches
 memory. In training, the gated MLP still had to store $$g$$ and $$u$$ for the
 backward pass, and Part 4 looks at recomputing them instead.
+
+{% include spark-kernels-next.liquid %}

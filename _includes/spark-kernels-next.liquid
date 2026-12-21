@@ -1,0 +1,5 @@
+{% assign next_part = page.part | plus: 1 %}
+{% assign next = site.posts | where: "series", "spark-kernels" | where: "part", next_part | first %}
+{% if next %}
+<p style="border-top: 1px solid var(--global-divider-color); padding-top: 1rem; margin-top: 2rem;"><b>Next, Part {{ next.part }}:</b> <a href="{{ next.url | relative_url }}">{{ next.short_title }}</a></p>
+{% endif %}

@@ -21,7 +21,6 @@ from style import AFTER, BEFORE, INK, INK2, INK3, MATMUL, MEMORY, OUT, save
 
 ms.use("blog")
 
-# ---- Figure 1: GIF of one output tile through the K loop and the epilogue ------------------
 K_STEPS = 512 // 32
 W_IN, H_IN, DPI = 4.8, 3.05, 150
 
@@ -60,6 +59,108 @@ def arrow(ax, a, b, color, lw=1.2):
                                  shrinkA=0, shrinkB=0))
 
 
+def grab(fig):
+    buf = io.BytesIO()
+    fig.savefig(buf, dpi=DPI, facecolor="white")
+    plt.close(fig)
+    buf.seek(0)
+    return Image.open(buf).convert("RGB")
+
+
+def save_gif(frames, durations, name):
+    # One shared palette so the tile colours don't flicker between frames.
+    # Large swatches of the key colours keep them in the palette even though they cover few pixels.
+    w, h = frames[0].size
+    sheet = Image.new("RGB", (w, h * 5), "white")
+    for i, f in enumerate([frames[0], frames[len(frames) // 2], frames[-2], frames[-1]]):
+        sheet.paste(f, (0, i * h))
+    for i, c in enumerate([MATMUL, MEMORY, INK, INK2, INK3]):
+        sheet.paste(Image.new("RGB", (120, h), tuple(int(255 * v) for v in to_rgb(c))), (i * 120, 4 * h))
+    pal = sheet.quantize(colors=96, method=Image.Quantize.MEDIANCUT)
+    rgb = pal.getpalette()
+    white = max(range(len(rgb) // 3), key=lambda k: sum(rgb[3 * k:3 * k + 3]))
+    rgb[3 * white:3 * white + 3] = [255, 255, 255]
+    pal.putpalette(rgb)
+    pframes = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    pframes[0].save(OUT / f"{name}.gif", save_all=True, append_images=pframes[1:],
+                    duration=durations, loop=0, optimize=True)
+
+
+# ---- Figure 1: GIF of a plain matrix multiply, one program and its tile ----------------------
+def matmul_frame(phase, step=0):
+    """C is 4 x 5 tiles and K has 8 steps, both illustrative. Tiles and slices keep their real proportions."""
+    n, u = 8, 4                                # steps along K, axes units per 64 rows or columns
+    ax0, cx0, y0, by0 = 6, 34, 5, 41           # left of A, left of C and B, bottom of A and C, bottom of B
+    row, col = 1, 2                            # the tile this program owns, row counted from the top
+    ty, tx = y0 + (3 - row) * 2 * u, cx0 + col * u
+    fig = plt.figure(figsize=(W_IN, 3.75))
+    ax = fig.add_axes([0.02, 0.0, 0.96, 0.83])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 67.5)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    fig.text(0.03, 0.96, "A matrix multiply builds its output tile by tile", fontsize=10.5, fontweight="bold",
+             color=INK, va="top")
+    fig.text(0.03, 0.895, {
+        "start": "C is split into tiles. One program computes the outlined one.",
+        "loop": f"Loop along K, step {step} of {n}: multiply two slices, add to the sum",
+        "epilogue": "Epilogue: round the finished sum to bf16, still in registers",
+        "write": "Write the finished tile to memory",
+        "all": "The other programs fill in the other tiles the same way",
+    }[phase], fontsize=8.5, color=INK2, va="top")
+
+    for r in range(4):
+        for k in range(n):
+            mine = r == row and phase == "loop"
+            fc = MATMUL if mine and k + 1 == step else mix(MATMUL, 0.22) if mine and k + 1 < step else "white"
+            ax.add_patch(Rectangle((ax0 + k * 3, y0 + (3 - r) * 2 * u), 3, 2 * u, fc=fc, ec=INK3, lw=0.4))
+    for c in range(5):
+        for k in range(n):
+            mine = c == col and phase == "loop"
+            fc = MATMUL if mine and k + 1 == step else mix(MATMUL, 0.22) if mine and k + 1 < step else "white"
+            ax.add_patch(Rectangle((cx0 + c * u, by0 + (n - 1 - k) * 3), u, 3, fc=fc, ec=INK3, lw=0.4))
+        for r in range(4):
+            full = phase == "all" or (phase == "write" and (r, c) == (row, col))
+            ax.add_patch(Rectangle((cx0 + c * u, y0 + (3 - r) * 2 * u), u, 2 * u, fc=MATMUL if full else "white",
+                                   ec="white" if full else INK3, lw=0.4))
+    ax.add_patch(Rectangle((ax0, ty), 3 * n, 2 * u, fc="none", ec=INK, lw=1.0))
+    ax.add_patch(Rectangle((tx, by0), u, 3 * n, fc="none", ec=INK, lw=1.0))
+    ax.add_patch(Rectangle((tx, ty), u, 2 * u, fc="none", ec=INK, lw=1.4))
+    ax.text(ax0 + 1.5 * n, y0 + 8 * u + 1, "$A$", ha="center", va="bottom", fontsize=10, color=INK)
+    ax.text(cx0 - 1.5, by0 + 1.5 * n, "$B$", ha="right", va="center", fontsize=10, color=INK)
+    ax.text(cx0 + 2.5 * u, y0 - 1, "$C$", ha="center", va="top", fontsize=10, color=INK)
+    ax.text(ax0 + 1.5 * n, y0 - 1, "$K$ →", ha="center", va="top", fontsize=8, color=INK2)
+
+    # The program's registers, at twice the scale of the matrices.
+    ax.add_patch(FancyBboxPatch((63, 12), 34, 51, boxstyle="round,pad=0,rounding_size=1.2", fc="none", ec=INK3,
+                                lw=0.8, ls=(0, (3, 2))))
+    ax.text(80, 60.5, "Registers of one program", ha="center", va="top", fontsize=7.5, color=INK2)
+    live = phase == "loop"
+    ec, tc = (INK2, INK) if live else (mix(INK3, 0.5), mix(INK3, 0.6))
+    ax.add_patch(Rectangle((68, 39), 4, 16, fc=MATMUL if live else "white", ec=ec, lw=0.8))
+    ax.text(77, 47, "×", ha="center", va="center", fontsize=11, color=tc)
+    ax.add_patch(Rectangle((82, 45), 8, 4, fc=MATMUL if live else "white", ec=ec, lw=0.8))
+    ax.text(70, 38, "128 × 32", ha="center", va="top", fontsize=7, color=tc)
+    ax.text(86, 44, "32 × 64", ha="center", va="top", fontsize=7, color=tc)
+    if live:
+        arrow(ax, (77, 38.5), (77, 32), INK2, 1.0)
+        ax.text(78.5, 35.5, "add", ha="left", va="center", fontsize=7.5, color=INK2)
+    done = step / n if live else 0 if phase == "start" else 1
+    tile(ax, 73, 15, 8, 16, 0.08 + 0.92 * done, "", 0.35 if phase == "all" else 1.0)
+    ax.text(82.5, 23, {"start": "sum = 0", "loop": "running\nsum,\nfloat32"}.get(phase, "finished\ntile,\nbf16"),
+            ha="left", va="center", fontsize=7.5, color=INK2, linespacing=1.2)
+    if phase == "write":
+        arrow(ax, (72.6, 23), (tx + u + 0.4, ty + u), MEMORY, 1.8)
+    return grab(fig)
+
+
+steps = range(1, 9)
+matmul_frames = ([matmul_frame("start")] + [matmul_frame("loop", k) for k in steps]
+                 + [matmul_frame(p) for p in ("epilogue", "write", "all")])
+save_gif(matmul_frames, [2200] + [500] * 7 + [900, 2200, 2000, 2600], "p3-matmul")
+
+
+# ---- Figure 2: GIF of one output tile through the K loop and the epilogue ------------------
 GX, HX, UX, TW = 46, 57.5, 69, 6     # gate tile, h tile, up tile x positions, tile width
 TY, TH = 19, 8                       # tile row y and height
 SY, SH = 31, 21                      # weight strips y and height
@@ -121,11 +222,7 @@ def frame(phase, step=0):
         ax.text(HX + TW + 2, 5.25, "16 KiB in bf16", ha="left", va="center",
                 fontsize=7.5, color=INK2)
 
-    buf = io.BytesIO()
-    fig.savefig(buf, dpi=DPI, facecolor="white")
-    plt.close(fig)
-    buf.seek(0)
-    return Image.open(buf).convert("RGB")
+    return grab(fig)
 
 
 frames, durations = [], []
@@ -139,21 +236,10 @@ durations.append(1800)
 frames.append(frame("write"))
 durations.append(2600)
 
-# One shared palette so the tile colours don't flicker between frames.
-# Large swatches of the key colours keep them in the palette even though they cover few pixels.
-sheet = Image.new("RGB", (frames[0].width, frames[0].height * 5), "white")
-for i, f in enumerate([frames[0], frames[8], frames[-2], frames[-1]]):
-    sheet.paste(f, (0, i * f.height))
-for i, c in enumerate([MATMUL, MEMORY, INK, INK2, INK3]):
-    rgb = tuple(int(255 * v) for v in to_rgb(c))
-    sheet.paste(Image.new("RGB", (120, frames[0].height), rgb), (i * 120, 4 * frames[0].height))
-pal = sheet.quantize(colors=96, method=Image.Quantize.MEDIANCUT)
-pframes = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
-pframes[0].save(OUT / "p3-epilogue.gif", save_all=True, append_images=pframes[1:],
-                duration=durations, loop=0, optimize=True)
+save_gif(frames, durations, "p3-epilogue")
 frames[-1].save(OUT / "p3-epilogue-final.webp", lossless=True)
 
-# ---- Figure 2: bytes of the 224 MiB intermediates per MLP layer (calculated) ----------------
+# ---- Figure 3: bytes of the 224 MiB intermediates per MLP layer (calculated) ----------------
 T = 65536 * 1792 * 2 / 2**20      # MiB per (65,536 x 1,792) bf16 tensor = 224
 rows = [  # (label, tensors moved with separate kernels, with the fused kernel)
     # separate: matmuls write g, u, gate kernel reads g, u, writes h. Fused: writes g, u, h.
@@ -185,7 +271,7 @@ save(fig, "p3-bytes")
 plt.close(fig)
 
 
-# ---- Figure 3: where the merged QKV saving shows up in the profile (measured) ----------------
+# ---- Figure 4: where the merged QKV saving shows up in the profile (measured) ----------------
 def qkv_waterfall():
     """GPU time per step, all on (job 162 dump) minus merged-qkv switched back (job 163 dump),
     from results/adopt_merged_qkv.md, "Where the time goes"."""
@@ -224,7 +310,7 @@ def qkv_waterfall():
     plt.close(fig)
 
 
-# ---- Figure 4: step time saved by the three fusions in this post (measured) -----------------
+# ---- Figure 5: step time saved by the three fusions in this post (measured) -----------------
 def three_fusions():
     """Paired step-time savings in ms. Gate: job 155 (adopt_gated_mlp.md), one pair.
     Merged QKV: job 163 (adopt_merged_qkv.md), two pairs. Residual and RMSNorm in the down

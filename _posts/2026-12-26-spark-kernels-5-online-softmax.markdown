@@ -189,3 +189,5 @@ fusion. Online softmax is why there was a single attention kernel to fuse into.
 
 The next post covers the long tail of smaller changes, from persistent kernels
 to overlapping work, that took the step the rest of the way to 281 ms.
+
+{% include spark-kernels-next.liquid %}
