@@ -101,7 +101,7 @@ tile of $$u$$ at the same rows and columns. Both tiles need the same rows of
 $$x$$, so each step of the loop loads one slice of $$x$$, multiplies it by a
 slice of each weight, and updates two running sums. With $$K = 512$$ and steps
 of 32, the loop runs 16 times. The epilogue then computes
-$$\mathrm{silu}(g) \odot u$$ on the two tiles and writes only $$h$$. An MLP
+$$\mathrm{silu}(g) \odot u$$ on the two tiles and writes the result. An MLP
 call launches $$512 \times 28 = 14{,}336$$ such programs, since
 $$65536 / 128 = 512$$ and $$1792 / 64 = 28$$.
 
@@ -110,17 +110,15 @@ $$65536 / 128 = 512$$ and $$1792 / 64 = 28$$.
     class="img-fluid"
     zoomable=true
     num=3
-    alt="Animation of one program of the fused kernel. A row strip of x and column strips of W_gate and W_up are each split into 16 slices along K. Step by step, one slice of each is highlighted and two tiles labelled g and u, inside a dashed box labelled Registers, get darker. Then arrows from g and u point to a new tile h between them, and an orange arrow carries h down into a band labelled Memory."
-    caption="One program of the fused gate and up kernel. Over the 16 steps of the K loop (K = 512 in steps of 32, as in the real kernel), a slice of x and a slice of each weight are multiplied into two tiles held in registers, drawn darker as they accumulate. The epilogue computes h = silu(g) · u, and only h is written to memory. The drawn sizes are illustrative. This is the kernel without gradients. In training it also stored g and u, as explained below."
+    alt="Animation of one program of the fused kernel. A row strip of x and column strips of W_gate and W_up are each split into 16 slices along K. Step by step, one slice of each is highlighted and two tiles labelled g and u, inside a dashed box labelled Registers, get darker. Then arrows from g and u point to a new tile h between them, and orange arrows carry g, h and u down into a band labelled Memory."
+    caption="One program of the fused gate and up kernel. Over the 16 steps of the K loop (K = 512 in steps of 32, as in the real kernel), a slice of x and a slice of each weight are multiplied into two tiles held in registers, drawn darker as they accumulate. The epilogue computes h = silu(g) · u, and then all three tiles are written to memory. The drawn sizes are illustrative."
 %}
 
-In training the picture needs one correction. The backward pass needs $$g$$ and
-$$u$$ to compute the gate's gradients, so the version I measured also stored
-both pre-activations, side by side in one buffer, next to $$h$$. It still skips
-reading $$g$$ and $$u$$ back, but it writes as much as the separate kernels
-did. Part 4 is about not storing them at all, by recomputing them in the
-backward pass. In evaluation nothing needs them later, so there the kernel
-writes $$h$$ alone.
+The kernel stores $$g$$ and $$u$$ because the backward pass needs them for the
+gate's gradients. So it writes as much as the separate kernels did, and what it
+saves is reading $$g$$ and $$u$$ back to compute $$h$$. In evaluation there is no
+backward pass, so it writes $$h$$ alone. Part 4 gets rid of the two writes in
+training too, by recomputing $$g$$ and $$u$$ in the backward pass.
 
 The backward pass gets the same treatment. The gradient of the loss with
 respect to $$h$$, which I'll write $$\mathrm{d}h$$, comes from a matrix

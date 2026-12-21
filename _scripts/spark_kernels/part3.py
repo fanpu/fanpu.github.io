@@ -236,7 +236,7 @@ def frame(phase, step=0):
         "start": "One program computes a 128 × 64 tile of g and of u",
         "loop": f"K loop, step {step} of {K_STEPS}: add 32 more columns of x into both tiles",
         "epilogue": "Epilogue: compute h = silu(g) · u in registers",
-        "write": "Write h to memory. Without gradients, g and u are never stored.",
+        "write": "Write h to memory, and g and u for the backward pass",
     }[phase]
     fig.text(0.03, 0.875, sub, fontsize=8.5, color=INK2, va="top")
 
@@ -257,11 +257,10 @@ def frame(phase, step=0):
     ax.add_patch(FancyBboxPatch((GX - 2.5, TY - 4.6), UX + TW - GX + 5, TH + 7.2,
                                 boxstyle="round,pad=0,rounding_size=1.2", fc="none", ec=INK3,
                                 lw=0.8, ls=(0, (3, 2))))
-    ax.text(GX - 1.6, TY - 3.6, "Registers", ha="left", va="bottom", fontsize=7.5, color=INK2)
+    ax.text(UX + TW + 4, TY + TH / 2, "Registers", ha="left", va="center", fontsize=7.5, color=INK2)
 
-    fade = 0.35 if phase == "write" else 1.0
-    tile(ax, GX, TY, TW, TH, 0.12 + 0.88 * done, "$g$", fade)
-    tile(ax, UX, TY, TW, TH, 0.12 + 0.88 * done, "$u$", fade)
+    tile(ax, GX, TY, TW, TH, 0.12 + 0.88 * done, "$g$")
+    tile(ax, UX, TY, TW, TH, 0.12 + 0.88 * done, "$u$")
 
     if phase in ("epilogue", "write"):
         tile(ax, HX, TY, TW, TH, 1.0, "$h$")
@@ -273,11 +272,11 @@ def frame(phase, step=0):
                                 fc=mix(INK3, 0.12), ec=INK3, lw=0.8))
     ax.text(4, 5.25, "Memory", ha="left", va="center", fontsize=8, color=INK2)
     if phase == "write":
-        arrow(ax, (HX + TW / 2, TY - 0.3), (HX + TW / 2, 7.9), MEMORY, 1.8)
-        ax.add_patch(Rectangle((HX, 2.6), TW, 5.3, fc=MATMUL, ec=INK2, lw=0.8))
-        ax.text(HX + TW / 2, 5.25, "$h$", ha="center", va="center", fontsize=9, color="white")
-        ax.text(HX + TW + 2, 5.25, "16 KiB in bf16", ha="left", va="center",
-                fontsize=7.5, color=INK2)
+        for x, name in ((GX, "$g$"), (HX, "$h$"), (UX, "$u$")):
+            arrow(ax, (x + TW / 2, TY - 0.3), (x + TW / 2, 7.9), MEMORY, 1.8)
+            ax.add_patch(Rectangle((x, 2.6), TW, 5.3, fc=MATMUL, ec=INK2, lw=0.8))
+            ax.text(x + TW / 2, 5.25, name, ha="center", va="center", fontsize=9, color="white")
+        ax.text(UX + TW + 2, 5.25, "16 KiB each, bf16", ha="left", va="center", fontsize=7.5, color=INK2)
 
     return grab(fig)
 
