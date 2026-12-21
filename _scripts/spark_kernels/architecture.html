@@ -91,9 +91,9 @@ const split = (c, inY, y0, leftY, rightY) => wire([[c, inY], [c, y0], [c-38, y0]
 // SiLU on the left column, times the right column, meeting at height m.
 const gate = (c, gTop, uTop, s, m) => arrow(c-38, gTop, s+15) + box(c-38, s, 46, 30, ['SiLU'], 'elementwise', 14)
   + wire([[c-38, s-15], [c-38, m], [c-11, m]]) + wire([[c+38, uTop], [c+38, m], [c+11, m]]) + times(c, m);
-// g and u leave the kernel for the backward pass, along the panel's sides.
-const saved = (c, y0, y1, name = true) => wire([[c-38, y0], [c-69, y0], [c-69, y1]]) + wire([[c+38, y0], [c+69, y0], [c+69, y1]])
-  + (name ? label(c-69, y1-6, tensor('g')) + label(c+69, y1-6, tensor('u')) : '');
+// g and u leave their kernels sideways at heights gy and uy and run up to the top, saved for the backward pass.
+const saved = (c, gy, uy, outY, dx) => [[-1, gy, 'g'], [1, uy, 'u']].map(([d, y0, name]) =>
+  wire([[c+d*38, y0], [c+d*dx, y0], [c+d*dx, outY]]) + label(c+d*dx, outY-6, tensor(name)) + label(c+d*dx, outY-21, 'saved', 12)).join('');
 const gateBackward = ({c, outY, input, output}, m, inputs = [[-50, 'g'], [-5, 'u'], [45, 'dy']]) =>
   box(c, m, 146, 68, ['Gate backward', `${tensor('dg')} = ${tensor('dh')} · ${tensor('u')} · SiLU′(${tensor('g')})`, `${tensor('du')} = ${tensor('dh')} · SiLU(${tensor('g')})`], 'elementwise') + arrow(c-38, m-34, outY) + arrow(c+38, m-34, outY)
   + inputs.map(([x, s]) => input(x, tensor(s))).join('') + output(-38, tensor('dg')) + output(38, tensor('du'));
@@ -194,16 +194,16 @@ const FIGURES = {
       alt: 'The MLP forward on a time axis. Torch compiled takes 8.76 ms and fused takes 6.44 ms.', pxPerMs: 48,
       columns: [
         {title: 'Torch compiled', times: [32.10/16, 32.10/16, 23.352/8, 14.65/8], draw: q => {
-          const {c, y, edge, inY, kernel, input, memory} = q, g = y(edge[1]/2)-4, u = y((edge[1]+edge[2])/2)-4, s = y(edge[2])-52, m = y(edge[3])+30;
-          return kernel(0, -76, 72) + kernel(1, 4, 72) + kernel(2, -76, 152) + down(q, 3, m-11) + split(c, inY, y(0)+18, g+19, u+19)
+          const {c, y, edge, inY, outY, kernel, input, memory} = q, g = y(edge[1]/2)-4, u = y((edge[1]+edge[2])/2)-4, s = y(edge[2])-52, m = y(edge[3])+30;
+          return kernel(0, -72, 68) + kernel(1, 4, 68) + kernel(2, -72, 144) + down(q, 3, m-11) + split(c, inY, y(0)+18, g+19, u+19)
             + box(c-38, g, 56, 38, ['Linear', 'gate'], 'matmul') + box(c+38, u, 56, 38, ['Linear', 'up'], 'matmul')
-            + gate(c, g-19, u-19, s, m) + input(0, tensor('x')) + memory(-38, 0, tensor('g')) + memory(38, 1, tensor('u')) + memory(0, 2, tensor('h'));
+            + gate(c, g-19, u-19, s, m) + saved(c, g-29, u-29, outY, 82) + input(0, tensor('x')) + memory(-38, 0, tensor('g')) + memory(38, 1, tensor('u')) + memory(0, 2, tensor('h'));
         }},
         {title: 'Fused', times: [36.837/8, 14.65/8], draw: q => {
-          const {c, y, edge, inY, kernel, input, memory} = q, g = y(0)-50, s = g-70, m = y(edge[1])+30;
+          const {c, y, edge, inY, outY, kernel, input, memory} = q, g = y(0)-50, s = g-70, m = y(edge[1])+30;
           return kernel(0, -76, 152) + down(q, 1, m-11) + split(c, inY, y(0)+18, g+19, g+19)
             + box(c-38, g, 56, 38, ['Linear', 'gate'], 'matmul') + box(c+38, g, 56, 38, ['Linear', 'up'], 'matmul')
-            + gate(c, g-19, g-19, s, m) + saved(c, g-28, y(edge[1])-16) + input(0, tensor('x')) + memory(0, 0, tensor('h'));
+            + gate(c, g-19, g-19, s, m) + saved(c, g-28, g-28, outY, 67) + input(0, tensor('x')) + memory(0, 0, tensor('h'));
         }},
       ]});
   },
@@ -265,10 +265,10 @@ const FIGURES = {
   // Part 4, Figures 3 and 4. Job 171 (results/gated_v2.md).
   'p4-gate-forward': () => {
     const fused = keep => ({c, y, edge, inY, outY, kernel, input, output}) => {
-      const g = y(0)-46, s = g-52, m = s-34;
+      const g = y(0)-46, s = g-58, m = s-32;
       return kernel(0, -76, 152) + split(c, inY, y(0)+18, g+19, g+19) + box(c-38, g, 56, 38, ['Linear', 'gate'], 'matmul') + box(c+38, g, 56, 38, ['Linear', 'up'], 'matmul')
         + gate(c, g-19, g-19, s, m) + arrow(c, m-11, outY) + input(0, tensor('x')) + output(0, tensor('h'))
-        + (keep ? saved(c, g-28, outY, false) + output(-69, tensor('g')) + output(69, tensor('u')) : '');
+        + (keep ? saved(c, g-26, g-26, outY, 67) : '');
     };
     return timeFigure({
       alt: 'The fused gate forward on a time axis. Storing g and u takes 4.58 ms and not storing them takes 2.82 ms.', pxPerMs: 58,

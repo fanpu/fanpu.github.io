@@ -135,7 +135,7 @@ Figures 3 and 4 show the two kernels before and after, for one layer.
     zoomable=true
     num=3
     alt="The MLP's fused forward kernel on a shared time axis, read from bottom to top. Storing, it computes the gate and up multiplies, the SiLU and the product and writes g, h and u in 4.58 ms. Recomputing, it does the same operations, writes only h and takes 2.82 ms."
-    caption="One layer's fused forward kernel when it stores the pre-activations g and u and when it leaves them for the backward pass to recompute, read from bottom to top. Each grey panel is one kernel and its height is the GPU time it took. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. Times are measured, as the mean per call in a profiled training step (job 171)."
+    caption="One layer's fused forward kernel when it stores the pre-activations g and u and when it leaves them for the backward pass to recompute, read from bottom to top. Each grey panel is one kernel and its height is the GPU time it took. The lines marked saved are the tensors that recomputing no longer has to store. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. Times are measured, as the mean per call in a profiled training step (job 171)."
 %}
 
 {% include figure.liquid
