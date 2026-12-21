@@ -120,41 +120,72 @@ saves is reading $$g$$ and $$u$$ back to compute $$h$$. In evaluation there is n
 backward pass, so it writes $$h$$ alone. Part 4 gets rid of the two writes in
 training too, by recomputing $$g$$ and $$u$$ in the backward pass.
 
-The backward pass gets the same treatment. The gradient of the loss with
-respect to $$h$$, which I'll write $$\mathrm{d}h$$, comes from a matrix
-multiply of the MLP's output gradient with the down projection weight. The
-fused backward kernel computes a tile of $$\mathrm{d}h$$ in its loop, loads the
-matching tiles of $$g$$ and $$u$$ in its epilogue, and applies the derivative
-of the gate there,
+## The backward pass
+
+The backward pass gets the same treatment. I'll write $$y = h W_{\mathrm{down}}$$
+for the MLP's output, and $$\mathrm{d}y$$ for the gradient of the loss with
+respect to $$y$$, and the same for the other tensors. The gradient arrives as
+$$\mathrm{d}y$$ and works its way back to $$g$$ and $$u$$ in two stages. The
+first is a matrix multiply and the second is elementwise,
 
 $$
-\mathrm{d}g = \mathrm{d}h \odot u \odot \mathrm{silu}'(g), \qquad
-\mathrm{d}u = \mathrm{d}h \odot \mathrm{silu}(g),
+\begin{aligned}
+\mathrm{d}h &= \mathrm{d}y\, W_{\mathrm{down}}^{\top}, \\
+\mathrm{d}g &= \mathrm{d}h \odot u \odot \mathrm{silu}'(g), \\
+\mathrm{d}u &= \mathrm{d}h \odot \mathrm{silu}(g),
+\end{aligned}
 $$
 
-where $$\mathrm{silu}'$$ is the derivative of silu. So $$\mathrm{d}h$$ never
-goes to memory either.
+where the derivative of silu is
+
+$$
+\mathrm{silu}'(z) = \sigma(z)\,\bigl(1 + z\,(1 - \sigma(z))\bigr).
+$$
+
+That's the same shape as the forward pass, a matrix multiply feeding elementwise
+work, so it fuses the same way. The loop builds a tile of $$\mathrm{d}h$$, and
+the epilogue turns it into tiles of $$\mathrm{d}g$$ and $$\mathrm{d}u$$. The
+epilogue also has to read $$g$$ and $$u$$ from memory, where the forward pass
+left them.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p3-epilogue-bwd.gif"
+    class="img-fluid"
+    zoomable=true
+    num=4
+    alt="Animation of one program of the fused backward kernel, with a Memory panel on the left and a Registers panel on the right. Memory holds a row strip of dy, a column strip of W_down transposed, and tiles of g and u saved by the forward pass. Over 8 steps, one slice of each strip is read and a dh tile in registers gets darker. Then g and u are read into registers, dg and du are computed from them and dh, and dg and du are written to memory. The dh tile is dropped."
+    caption="One program of the fused backward kernel. Orange arrows are memory traffic. The K loop reads slices of dy and of the down projection weight (K = 512 in steps of 64, so 8 steps), and the epilogue reads the g and u tiles. Only dg and du are written. The drawn sizes are illustrative."
+%}
+
+The remaining gradients are matrix multiplies with no elementwise work to
+absorb, so they stay as separate kernels,
+
+$$
+\begin{aligned}
+\mathrm{d}x &= \mathrm{d}g\, W_{\mathrm{gate}}^{\top} + \mathrm{d}u\, W_{\mathrm{up}}^{\top}, &
+\mathrm{d}W_{\mathrm{down}} &= h^{\top} \mathrm{d}y, \\
+\mathrm{d}W_{\mathrm{gate}} &= x^{\top} \mathrm{d}g, &
+\mathrm{d}W_{\mathrm{up}} &= x^{\top} \mathrm{d}u.
+\end{aligned}
+$$
 
 ## Counting the bytes
 
 We can estimate the saving by counting reads and writes of the 224 MiB tensors,
-leaving out $$x$$ and the weights, which are smaller and read either way.
+leaving out $$x$$, $$\mathrm{d}y$$ and the weights, which are smaller and read
+either way.
 
-In the training forward pass, the separate kernels write $$g$$ and $$u$$, read
-them back and write $$h$$, which is five tensors or 1,120 MiB. The fused kernel
-writes $$g$$, $$u$$ and $$h$$, three tensors or 672 MiB. In the backward pass,
-the separate path writes $$\mathrm{d}h$$ from a matrix multiply, and then a
-gate kernel reads $$\mathrm{d}h$$, $$g$$ and $$u$$ and writes $$\mathrm{d}g$$
-and $$\mathrm{d}u$$, which is six tensors. The fused kernel never writes or
-reads $$\mathrm{d}h$$, so it moves four.
+Figure 5 lists every one of those reads and writes. In the training forward
+pass, fusing removes the two reads of $$g$$ and $$u$$. In the backward pass it
+removes the write and the read of $$\mathrm{d}h$$.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-bytes.webp"
     class="img-fluid"
     zoomable=true
-    num=4
-    alt="Grouped horizontal bar chart of MiB read plus written per MLP layer. Forward in training, separate kernels 1,120 and fused 672. Forward in evaluation, separate 1,120 and fused 224. Backward, separate 1,344 and fused 896."
-    caption="Calculated memory traffic on the 224 MiB tensors (g, u, h and their gradients) for one MLP layer, with separate kernels (grey) and the fused kernels (green). Each bar is a whole number of 224 MiB tensors. Reads of x and of the weights are not counted. The evaluation row assumes the separate path runs the same three kernels as in training."
+    num=5
+    alt="Rows of blocks, one block per read or write of a 224 MiB tensor in one MLP layer. Forward in training, separate kernels write g, write u, read g, read u and write h, 1,120 MiB, and the fused kernel keeps write g, write u and write h, 672 MiB. Forward in evaluation, the same five for separate kernels and only write h for the fused kernel, 224 MiB. Backward, separate kernels write dh, read dh, read g, read u, write dg and write du, 1,344 MiB, and the fused kernel drops the write and read of dh, 896 MiB."
+    caption="Calculated memory traffic on the 224 MiB tensors for one MLP layer. Each block is one tensor read (light) or written (dark), and a dashed outline is a transfer the fused kernel no longer makes. Reads of x, dy and the weights are not counted. The evaluation rows assume the separate path runs the same three kernels as in training."
 %}
 
 The forward and backward passes each save two tensors, so 896 MiB per layer. Over 8 layers that's
@@ -172,49 +203,38 @@ times as long as a cuBLAS matrix multiply of the same size with no gate (jobs
 
 ## The result
 
-In the full compiled trainer, timing 200 steps after 20 warmup steps, turning
-on the fused kernels took the step from 458.45 ms to 417.38 ms, 41.1 ms less
-(job 155). That's more than the 33 ms the bytes account for. The same change
-also rearranged the gradient matrix multiplies around the fused kernels, and I
-didn't measure how the remaining 8 ms splits. In the kernel repo's table of
-projected run times (9,375 steps plus 100 evaluations), the change
-took the projection from 74.52 to 66.85 minutes, 10.3% less. No other single
-kernel change in the project saved as much.
-
-Evaluation, where the kernel writes $$h$$ alone, got faster too. One compiled
-pass over the validation split went from 2.62 s to 2.05 s (job 155).
-
-## The same idea in two smaller places
-
-The query, key and value projections of attention all multiply the same
-normalized input by a 512 × 512 weight. Merging the three weights into one
-512 × 1,536 matrix turns them into one matrix multiply. Here the saving comes
-from the K loop rather than the epilogue, though it rests on the same fact that
-a running sum in registers can do work that would otherwise go through memory.
-Most of the gain came in the backward pass, where the gradient with respect to
-the input is a sum of three products,
-
-$$
-\mathrm{d}x = \mathrm{d}q\, W_q^{\top} + \mathrm{d}k\, W_k^{\top} + \mathrm{d}v\, W_v^{\top}.
-$$
-
-With the merged weight this is a single matrix multiply with $$K = 1{,}536$$,
-so the three products are added inside the K loop. The step got 10.3 ms
-faster, averaged over two pairs of runs (job 163), and the projected run time
-dropped 2.7%. Figure 5 shows where the profile changed. Most of the saving was
-in the backward matrix multiplies and in the normalization backward that
-receives $$\mathrm{d}x$$, which now reads a single gradient. Against that, the
-merged path needs the query, key and value gradients in one buffer, and copying
-the value gradient into it cost 4.9 ms.
+Turning on the two fused kernels made the full compiled trainer 41.1 ms faster
+per step, and evaluation, where the kernel writes $$h$$ alone, sped up by more
+in relative terms.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-qkv-profile.webp"
+    path="/assets/img/posts/spark-kernels/p3-result.webp"
     class="img-fluid"
     zoomable=true
-    num=5
-    alt="Horizontal waterfall chart of the change in GPU time per step from merging the query, key and value projections. Backward matmuls minus 7.91 ms, normalization backward minus 5.73 ms, value gradient copy plus 4.85 ms, forward matmuls minus 1.05 ms, other kernels plus 0.19 ms, ending at a total of minus 9.65 ms for all GPU kernels."
-    caption="Measured change in GPU kernel time per step from merging the query, key and value projections, from two profiles of 3 steps each (job 162 with the merge, job 163 without it). Each bar starts where the one above it ends. Blue bars are matrix multiplies and vermilion bars are memory-bound kernels. The normalization backward bar covers all compiler-generated backward kernels, most of which is the normalization backward. The value gradient copy is the extra time of the merged rotary backward kernel. Other kernels is the remainder, calculated as the total minus the four bars above it. The 9.65 ms total is kernel time in these profiles, which is why it differs from the 10.3 ms of step time saved in the paired runs."
+    num=6
+    alt="Three pairs of bars, separate kernels against fused. Training step 458 to 417 ms, 9% less. Evaluation pass 2.62 to 2.05 s, 22% less. Projected full run 74.52 to 66.85 minutes, 10% less."
+    caption="The trainer with the separate kernels (grey) and the fused ones (green). The training step (200 timed steps after 20 warmup steps) and one compiled pass over the validation split are measured (job 155). The full run is a projection from measured times, for 9,375 steps plus 100 evaluations. Each panel has its own units and starts at zero."
 %}
+
+Figure 7 shows where the time went, kernel by kernel. The fused forward kernel
+takes 4.60 ms, against 6.93 ms for the three kernels it replaces, and the
+backward one takes 4.66 ms against 6.90 ms.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p3-gate-kernels.webp"
+    class="img-fluid"
+    zoomable=true
+    num=7
+    alt="Four stacks of boxes. Forward, separate: x W_gate 2.01 ms, x W_up 2.01 ms and silu(g) times u 2.92 ms, 6.93 ms in total. Forward, fused: one kernel, 4.60 ms. Backward, separate: dy W_down transposed 2.02 ms and gate backward 4.88 ms, 6.90 ms in total. Backward, fused: one kernel, 4.66 ms."
+    caption="The kernels of one MLP layer before and after fusing the gate, from bottom to top. Box heights are mean times per call from profiles of the compiled step, all on one scale (job 96 for separate, job 155 for fused). Blue is a matrix multiply, orange is elementwise and green is fused. Totals are computed before rounding. The multiplies that didn't change are left out."
+%}
+
+That's about 4.6 ms per layer, or 36.5 ms over 8 layers, close to the 33 ms the
+bytes account for. The same change also rearranged the gradient matrix
+multiplies around the fused kernels, and I didn't measure how the rest of the
+41.1 ms splits. No other single kernel change in the project saved as much.
+
+## Another epilogue fusion, the residual add and RMSNorm
 
 Much later, when a step took about 307 ms, I folded the residual add and the
 next layer's RMSNorm into the epilogue of the down projection. RMSNorm divides
@@ -222,25 +242,83 @@ each row by its root mean square, so it needs the whole 512-wide row. That
 works because each program's tile here is 32 rows by all 512 columns. The
 epilogue adds the MLP output to the residual stream, computes each row's RMS,
 and writes both the updated residual and the normalized row the next layer
-needs. It runs at the seven boundaries between layers. Averaged over two seeds, the step went from 307.32 ms to 304.44 ms
-(jobs 387 and 388), and the projected run time dropped 0.94%. The tensors at
-this boundary are 512 wide, under a third of the MLP's 1,792, so there are
-fewer bytes to save.
+needs. It runs at the seven boundaries between layers.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p3-residual-kernels.webp"
+    class="img-fluid"
+    zoomable=true
+    num=8
+    alt="Two stacks of boxes. Separate: h W_down, 1.48 ms, writes the 64 MiB output y, then the residual add and RMSNorm kernel, 1.80 ms, reads y and the 128 MiB residual and writes the new residual and the normalized output, 3.28 ms in total. Fused: one kernel reads h and the residual and writes the same two outputs in 2.95 ms."
+    caption="The kernels at one boundary between layers, before and after the fusion, from bottom to top. Box heights are mean times per call in profiles of the compiled step (job 352 for separate, job 389 for fused). The only transfer that disappears is y, which was written once and read once."
+%}
+
+
+Averaged over two seeds, the step went from 307.32 ms to 304.44 ms (jobs 387
+and 388), and the projected run time dropped 0.94%. The saving is small because
+the tensor that no longer touches memory, $$y$$, is 512 wide, under a third of
+the MLP's 1,792.
+
+## A different trick, merging matrix multiplies
+
+This last change is not epilogue fusion. Nothing is added after the loop.
+Instead, three matrix multiplies become one, and the saving comes from inside
+the K loop. It belongs in this post because it also keeps intermediate results
+in registers.
+
+The query, key and value projections of attention all multiply the same
+normalized input by a 512 × 512 weight. Placing the three weights side by side
+in one 512 × 1,536 matrix turns them into one matrix multiply. Most of the gain
+came in the backward pass, where the gradient with respect to the input is a sum
+of three products,
+
+$$
+\mathrm{d}x = \mathrm{d}q\, W_q^{\top} + \mathrm{d}k\, W_k^{\top} + \mathrm{d}v\, W_v^{\top}.
+$$
+
+As separate kernels, each product is written to memory, and all three are read
+back to be added. With the merged weight this is a single matrix multiply with
+$$K = 1{,}536$$. The loop runs over the query part, then the key part, then the
+value part, and adds everything into the same running sum. Only the finished
+$$\mathrm{d}x$$ is written.
+
+Figure 9 shows the kernels before and after. The six backward multiplies took
+3.91 ms per layer and the two merged ones take 2.81 ms. The normalization
+backward that receives $$\mathrm{d}x$$ also gets faster, because it reads one
+gradient and no longer has to add three. One kernel gets slower. The merged
+multiply needs $$\mathrm{d}q$$, $$\mathrm{d}k$$ and $$\mathrm{d}v$$ side by side in
+one buffer, so the rotary backward now also copies $$\mathrm{d}v$$ into it.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p3-qkv-kernels.webp"
+    class="img-fluid"
+    zoomable=true
+    num=9
+    alt="Two stacks of boxes for one layer's backward pass. Three weights: rotary backward 2.02 ms, three weight gradient multiplies at 0.67 ms each, three input gradient multiplies at 0.63 ms each, then a kernel that adds the three parts and runs the RMSNorm backward, 2.73 ms. The total is 8.66 ms. One merged weight: rotary backward plus copying dv 2.56 ms, one weight gradient multiply 1.22 ms, one input gradient multiply 1.60 ms, RMSNorm backward 2.12 ms. The total is 7.50 ms."
+    caption="The backward kernels around the query, key and value projections in one layer, from bottom to top. Box heights are mean times per call in profiles of the compiled step (job 145 for three weights, job 149 for one). dW is the gradient of a weight. Orange boxes are elementwise or normalization kernels. These profiles are of the first version of the merge, before it was cleaned up for the trainer."
+%}
+
+In the version the trainer uses, the step got 10.3 ms faster, averaged over two
+pairs of runs (job 163), and the projected run time dropped 2.7%.
+
+## The three changes side by side
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-three-fusions.webp"
     class="img-fluid"
     zoomable=true
-    num=6
-    alt="Horizontal bar chart of step time saved. SiLU gate in the MLP 41.1 ms, with a dashed line at 33 ms labelled calculated from bytes. Merged query, key and value 10.3 ms. Residual add and RMSNorm 2.9 ms. Dots on the bar ends mark individual paired runs."
-    caption="Measured step time saved by each fusion in this post, from timing the trainer with and without it in the same job. Bars are means and dots are the individual pairs, one pair for the gate (job 155), two for the merged projection (job 163) and one per seed for the residual add and RMSNorm (jobs 387 and 388). They were measured at different points in the project, when a step took about 458, 410 and 307 ms. The dashed line is the calculated 33 ms from counting the gate's bytes."
+    num=10
+    alt="Horizontal bar chart of step time saved. SiLU gate in the MLP 41.1 ms, with a dashed line at 33 ms labelled calculated from bytes. Residual add and RMSNorm 2.9 ms. Merged query, key and value 10.3 ms, labelled K loop. Dots on the bar ends mark individual paired runs."
+    caption="Measured step time saved by each change in this post, from timing the trainer with and without it in the same job. Bars are means and dots are the individual pairs, one pair for the gate (job 155), one per seed for the residual add and RMSNorm (jobs 387 and 388) and two for the merged projection (job 163). They were measured at different points in the project, when a step took about 458, 307 and 410 ms. The first two are epilogue fusions and the third is not. The dashed line is the calculated 33 ms from counting the gate's bytes."
 %}
 
-Figure 6 puts the three changes side by side. The gate fusion saved about four
-times as much step time as the next one. All three changes follow one rule. Whenever a matrix multiply's output goes
-straight into elementwise work, or into a reduction over rows the tile already
-holds, that work can happen in registers and the intermediate never touches
-memory. In training, the gated MLP still had to store $$g$$ and $$u$$ for the
-backward pass, and Part 4 looks at recomputing them instead.
+The gate fusion saved about four times as much step time as the next one.
+
+The two epilogue fusions follow one rule. Whenever a matrix multiply's output
+goes straight into elementwise work, or into a reduction over rows the tile
+already holds, that work can happen in registers and the intermediate never
+touches memory. Merging the projections applies the same thinking to a sum of
+matrix multiplies. In training, the gated MLP still had to store $$g$$ and
+$$u$$ for the backward pass, and Part 4 looks at recomputing them instead.
 
 {% include spark-kernels-next.liquid %}

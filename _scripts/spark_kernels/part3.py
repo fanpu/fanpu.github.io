@@ -4,8 +4,10 @@ p3-epilogue.gif: one program of the fused gate and up kernel (training/fast_ops.
 `_gate_up_tiles` and `_gated_fwd_kernel` at commit 27cfa80). The 16 steps of the K loop are
 real (K = 512, BK = 32). Tile sizes on screen are illustrative.
 
-p3-bytes: bytes of the 65,536 x 1,792 bf16 intermediates (g, u, h, dh, dg, du) read plus
-written per MLP layer, calculated. Weights and x are not counted.
+p3-epilogue-bwd.gif: one program of the fused backward kernel (`_gated_bwd_kernel`), same rules.
+
+p3-bytes: reads and writes of the 65,536 x 1,792 bf16 intermediates (g, u, h, dh, dg, du)
+per MLP layer, calculated. Weights and x are not counted.
 """
 import io
 
@@ -295,86 +297,351 @@ durations.append(2600)
 save_gif(frames, durations, "p3-epilogue")
 frames[-1].save(OUT / "p3-epilogue-final.webp", lossless=True)
 
-# ---- Figure 4: bytes of the 224 MiB intermediates per MLP layer (calculated) ----------------
+# ---- Figure 4: GIF of one output tile through the fused backward kernel ----------------------
+def backward_frame(phase, step=0):
+    """`_gated_bwd_kernel`: tiles are 64 x 128 and K = 512 in steps of 64, so 8 steps. K is drawn compressed."""
+    n, tw, th, k = 8, 12, 6, 2.6                       # K steps, tile width and height, one K step
+    ya, yb, yc = 42, 23.5, 5                           # bottoms of the loop, epilogue and write rows
+    m1, m2, r1, r2 = 8, 29, 63, 80                     # tile columns in memory and in registers
+    fig = plt.figure(figsize=(W_IN, 4.05))
+    ax = fig.add_axes([0.02, 0.0, 0.96, 0.845])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 74.2)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    fig.text(0.03, 0.965, "The backward kernel reads g and u, never dh", fontsize=10.5, fontweight="bold",
+             color=INK, va="top")
+    fig.text(0.03, 0.905, {
+        "start": r"One program computes a 64 × 128 tile of $\mathrm{d}g$ and of $\mathrm{d}u$",
+        "loop": rf"K loop, step {step} of {n}: read two slices, add their product to $\mathrm{{d}}h$",
+        "load": r"Epilogue: read the matching tiles of $g$ and $u$",
+        "compute": r"Epilogue: compute $\mathrm{d}g$ and $\mathrm{d}u$ in registers",
+        "write": r"Write $\mathrm{d}g$ and $\mathrm{d}u$. The $\mathrm{d}h$ tile is dropped",
+    }[phase], fontsize=8.5, color=INK2, va="top")
+
+    ax.add_patch(FancyBboxPatch((1, 1.5), 45, 71, boxstyle="round,pad=0,rounding_size=1.2", fc=mix(INK3, 0.12),
+                                ec=INK3, lw=0.8))
+    ax.add_patch(FancyBboxPatch((57, 1.5), 42, 71, boxstyle="round,pad=0,rounding_size=1.2", fc="none", ec=INK3,
+                                lw=0.8, ls=(0, (3, 2))))
+    ax.text(3, 71, "Memory", ha="left", va="top", fontsize=8, color=INK2)
+    ax.text(59, 71, "Registers of one program", ha="left", va="top", fontsize=8, color=INK2)
+
+    def empty(x, y, name):
+        ax.add_patch(Rectangle((x, y), tw, th, fc="white", ec=INK3, lw=0.8, ls=(0, (2, 2))))
+        ax.text(x + tw / 2, y + th / 2, name, ha="center", va="center", fontsize=9, color=INK3)
+
+    def transfer(y, text, right):
+        arrow(ax, (46.6, y) if right else (56.4, y), (56.4, y) if right else (46.6, y), MEMORY, 1.8)
+        ax.text(51.5, y + 1.6, text, ha="center", va="bottom", fontsize=7.5, color=MEMORY)
+
+    # Row 1, the K loop.
+    cur = step if phase == "loop" else 0
+    strip(ax, 4, ya + n * k / 2 - th / 2, n * k, th, n, True, cur)
+    ax.text(4 + n * k / 2, ya + n * k / 2 + th / 2 + 1, r"$\mathrm{d}y$", ha="center", va="bottom", fontsize=9,
+            color=INK)
+    strip(ax, m2, ya, tw, n * k, n, False, cur)
+    ax.text(m2 + tw / 2, ya + n * k + 0.6, r"$W_{\mathrm{down}}^{\top}$", ha="center", va="bottom", fontsize=9,
+            color=INK)
+    done = 0 if phase == "start" else step / n if phase == "loop" else 1
+    yd = ya + n * k / 2 - th / 2
+    if phase == "write":
+        empty(72, yd, r"$\mathrm{d}h$")
+        ax.text(78, yd - 1.2, "never written", ha="center", va="top", fontsize=7.5, color=INK2)
+    else:
+        tile(ax, 72, yd, tw, th, 0.12 + 0.88 * done, r"$\mathrm{d}h$")
+    if phase == "loop":
+        transfer(yd + th / 2, "read", True)
+
+    # Row 2, the forward pass's g and u.
+    for x, name in ((m1, "$g$"), (m2, "$u$")):
+        tile(ax, x, yb, tw, th, 1.0, name)
+    ax.text((m1 + m2 + tw) / 2, yb + th + 1, "saved by the forward pass", ha="center", va="bottom", fontsize=7.5,
+            color=INK2)
+    if phase in ("load", "compute"):
+        for x, name in ((r1, "$g$"), (r2, "$u$")):
+            tile(ax, x, yb, tw, th, 1.0, name)
+    if phase == "load":
+        transfer(yb + th / 2, "read", True)
+
+    # Row 3, the results.
+    for x, name in ((m1, r"$\mathrm{d}g$"), (m2, r"$\mathrm{d}u$")):
+        tile(ax, x, yc, tw, th, 1.0, name) if phase == "write" else empty(x, yc, name)
+    if phase in ("compute", "write"):
+        for x, name in ((r1, r"$\mathrm{d}g$"), (r2, r"$\mathrm{d}u$")):
+            tile(ax, x, yc, tw, th, 1.0, name)
+    if phase == "compute":
+        ax.text(78, 20.2, r"$\mathrm{d}g = \mathrm{d}h \odot u \odot \mathrm{silu}'(g)$", ha="center", va="center",
+                fontsize=8, color=INK)
+        ax.text(78, 15.2, r"$\mathrm{d}u = \mathrm{d}h \odot \mathrm{silu}(g)$", ha="center", va="center",
+                fontsize=8, color=INK)
+    if phase == "write":
+        transfer(yc + th / 2, "write", False)
+    return grab(fig)
+
+
+bwd = ([backward_frame("start")] + [backward_frame("loop", k) for k in range(1, 9)]
+       + [backward_frame(p) for p in ("load", "compute", "write")])
+save_gif(bwd, [2200] + [500] * 7 + [900, 2200, 2600, 3000], "p3-epilogue-bwd")
+
+
+# ---- Figure 5: each read and write of a 224 MiB tensor per MLP layer (calculated) ------------
 T = 65536 * 1792 * 2 / 2**20      # MiB per (65,536 x 1,792) bf16 tensor = 224
-rows = [  # (label, tensors moved with separate kernels, with the fused kernel)
-    # separate: matmuls write g, u, gate kernel reads g, u, writes h. Fused: writes g, u, h.
-    ("Forward, training", 5, 3),
-    # fused without gradients writes only h
-    ("Forward, evaluation", 5, 1),
-    # separate: matmul writes dh, gate backward reads dh, g, u, writes dg, du.
-    # fused: reads g, u, writes dg, du
-    ("Backward", 6, 4),
-]
 assert T == 224
 
-fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.42))
-y = np.arange(len(rows))[::-1]
-h = 0.36
-for yi, (_, a, b) in zip(y, rows):
-    ax.barh(yi + h / 2, a * T, height=h, color=BEFORE)
-    ax.barh(yi - h / 2, b * T, height=h, color=AFTER)
-    for v, off in ((a * T, h / 2), (b * T, -h / 2)):
-        ax.annotate(f"{v:,.0f}", (v, yi + off), xytext=(4, 0), textcoords="offset points",
-                    va="center", fontsize=8, color=INK2)
-ax.set_yticks(y, [r[0] for r in rows])
-ax.tick_params(axis="y", length=0)
-ax.set_xlim(0, 1600)
-ax.set_xlabel("MiB read plus written per MLP layer (calculated)")
-ms.titles(ax, "Fusing the gate cuts traffic on the 224 MiB tensors",
-          key={"Separate kernels": BEFORE, "Fused kernel": AFTER})
-save(fig, "p3-bytes")
-plt.close(fig)
 
-
-# ---- Figure 5: where the merged QKV saving shows up in the profile (measured) ----------------
-def qkv_waterfall():
-    """GPU time per step, all on (job 162 dump) minus merged-qkv switched back (job 163 dump),
-    from results/adopt_merged_qkv.md, "Where the time goes"."""
-    parts = [  # (label, change in ms, colour)
-        ("Backward matmuls", 101.531 - 109.438, MATMUL),
-        ("Normalization backward", 57.278 - 63.009, MEMORY),
-        ("Value gradient copy", 19.150 - 14.299, MEMORY),
-        ("Forward matmuls", 38.293 - 39.341, MATMUL),
+def bytes_figure():
+    g, u, h, dh, dg, du = "$g$", "$u$", "$h$", r"$\mathrm{d}h$", r"$\mathrm{d}g$", r"$\mathrm{d}u$"
+    fwd = [("write", g), ("write", u), ("read", g), ("read", u), ("write", h)]
+    bwd = [("write", dh), ("read", dh), ("read", g), ("read", u), ("write", dg), ("write", du)]
+    groups = [  # (pass, transfers with separate kernels, indices the fused kernel keeps)
+        ("Forward, training", fwd, {0, 1, 4}),
+        ("Forward, evaluation", fwd, {4}),
+        ("Backward", bwd, {2, 3, 4, 5}),
     ]
-    total = 396.586 - 406.234
-    parts.append(("Other kernels", total - sum(p[1] for p in parts), INK3))
-
-    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.5))
-    n = len(parts) + 1
-    y = np.arange(n)[::-1]
-    h = 0.62
-    run = 0.0
-    for yi, (_, d, c) in zip(y, parts):
-        ax.barh(yi, d, left=run, height=h, color=c)
-        end = run + d
-        ax.plot([end, end], [yi - h / 2, yi - 1 + h / 2], color=INK3, lw=0.7)
-        ax.annotate(f"{d:+.2f}".replace("-", "−"), (min(run, end), yi), xytext=(-4, 0),
-                    textcoords="offset points", ha="right", va="center", fontsize=8, color=INK2)
-        run = end
-    ax.barh(y[-1], total, height=h, color=INK)
-    ax.annotate(f"{total:.2f}".replace("-", "−"), (total, y[-1]), xytext=(-4, 0),
-                textcoords="offset points", ha="right", va="center", fontsize=8, color=INK2)
-    ax.axvline(0, color=INK, lw=0.8)
-    ax.set_yticks(y, [p[0] for p in parts] + ["All GPU kernels"])
-    ax.tick_params(axis="y", length=0)
-    ax.set_xlim(-16.5, 1.5)
-    ax.set_xticks([-16, -12, -8, -4, 0])
-    ax.set_xlabel("Change in GPU time per step (ms)")
-    ms.titles(ax, "Most of the saving came in the backward pass")
-    save(fig, "p3-qkv-profile")
+    fig = plt.figure(figsize=(W_IN, 3.9))
+    ax = fig.add_axes([0.02, 0.01, 0.96, 0.9])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 71)
+    ax.axis("off")
+    fig.text(0.03, 0.97, "Fusing the gate removes these reads and writes", fontsize=10.5, fontweight="bold",
+             color=INK, va="top")
+    x0, w, bh = 17, 11.6, 7.2
+    ly = 67
+    for x, fc, ls, text in ((2, mix(MEMORY, 0.25), "-", "Read"), (17, MEMORY, "-", "Write"),
+                            (33, "white", (0, (2, 2)), "Removed by fusing")):
+        ax.add_patch(Rectangle((x, ly), 3.4, 3.4, fc=fc, ec=INK3 if fc == "white" else MEMORY, lw=0.8, ls=ls))
+        ax.text(x + 4.8, ly + 1.7, text, ha="left", va="center", fontsize=8, color=INK2)
+    ax.text(98, ly + 1.7, "1 block = 224 MiB", ha="right", va="center", fontsize=8, color=INK2)
+    top = 63
+    for name, ops, keep in groups:
+        ax.text(2, top, name, ha="left", va="top", fontsize=8.5, fontweight="bold", color=INK)
+        for row, kept in enumerate((set(range(len(ops))), keep)):
+            y = top - 11 - row * (bh + 0.9)
+            ax.text(x0 - 1.5, y + bh / 2, ("Separate", "Fused")[row], ha="right", va="center", fontsize=8, color=INK2)
+            for i, (op, t) in enumerate(ops):
+                on, write = i in kept, op == "write"
+                ax.add_patch(Rectangle((x0 + i * w + 0.3, y), w - 0.6, bh,
+                                       fc="white" if not on else MEMORY if write else mix(MEMORY, 0.25),
+                                       ec=MEMORY if on else INK3, lw=0.8, ls="-" if on else (0, (2, 2))))
+                if on:
+                    ax.text(x0 + (i + 0.5) * w, y + bh / 2, f"{op} {t}", ha="center", va="center", fontsize=8,
+                            color="white" if write else INK)
+            ax.text(98, y + bh / 2, f"{len(kept) * T:,.0f}", ha="right", va="center", fontsize=8.5, color=INK,
+                    fontweight="bold")
+        top -= 21.3
+    ax.text(98, 63, "MiB", ha="right", va="top", fontsize=8, color=INK2)
+    save(fig, "p3-bytes")
     plt.close(fig)
 
 
-# ---- Figure 6: step time saved by the three fusions in this post (measured) -----------------
+bytes_figure()
+
+
+# ---- Figure 6: the gate fusion's result (measured, and a projection) -------------------------
+def result_figure():
+    """Step and evaluation: job 155 (results/adopt_gated_mlp.md). Full run: README rows 7 and 8,
+    calculated from 9,375 steps and 100 evaluations."""
+    panels = [
+        ("Training step", "ms", 458.45, 417.38, "{:.0f}"),
+        ("Evaluation pass", "s", 2.6242, 2.0513, "{:.2f}"),
+        ("Projected full run", "min", 74.52, 66.85, "{:.2f}"),
+    ]
+    fig, axes = plt.subplots(1, 3, figsize=(W_IN, 2.7), layout="none")
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.76, bottom=0.12, wspace=0.18)
+    for ax, (name, unit, a, b, fmt) in zip(axes, panels):
+        ax.bar([0, 1], [a, b], width=0.72, color=[BEFORE, AFTER])
+        for x, v in enumerate((a, b)):
+            ax.annotate(f"{fmt.format(v)} {unit}", (x, v), xytext=(0, 3), textcoords="offset points", ha="center",
+                        va="bottom", fontsize=8.5, color=INK2)
+        ax.text(1, b / 2, f"−{(1 - b / a) * 100:.0f}%", ha="center", va="center", fontsize=8.5, fontweight="bold",
+                color="white")
+        ax.set_title(name, fontsize=9, color=INK, pad=6)
+        ax.set_xticks([0, 1], ["Separate", "Fused"])
+        ax.tick_params(axis="x", length=0)
+        ax.set_yticks([])
+        ax.set_xlim(-0.6, 1.6)
+        ax.set_ylim(0, a * 1.15)
+        for side in ("left", "right", "top"):
+            ax.spines[side].set_visible(False)
+    fig.text(0.5, 0.97, "The fused gate speeds up training and evaluation", fontsize=10.5, fontweight="bold",
+             color=INK, ha="center", va="top")
+    save(fig, "p3-result")
+    plt.close(fig)
+
+
+result_figure()
+
+
+# ---- Figures 7, 8 and 9: kernels before and after each change, drawn to time ----------------
+def diagram(name, title, height, draw):
+    """Blank canvas, 100 units wide, with a title above it. draw(ax) fills it."""
+    fig = plt.figure(figsize=(W_IN, W_IN * height / 100 + 0.35))
+    ax = fig.add_axes([0, 0, 1, W_IN * height / 100 / (W_IN * height / 100 + 0.35)])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, height)
+    ax.axis("off")
+    fig.text(0.5, 0.985, title, fontsize=10.5, fontweight="bold", color=INK, ha="center", va="top")
+    draw(ax)
+    save(fig, name)
+    plt.close(fig)
+
+
+def kernel(ax, xc, y, w, t, ms_h, text, colour, fs=8, sep="\n"):
+    """One kernel, its height proportional to its time. Returns the y of its top edge."""
+    h = t * ms_h
+    ax.add_patch(FancyBboxPatch((xc - w / 2, y), w, h, boxstyle="round,pad=0,rounding_size=1",
+                                fc=mix(colour, 0.25), ec=INK, lw=1.1))
+    ax.text(xc, y + h / 2, f"{text}{sep}{t:.2f} ms", ha="center", va="center", fontsize=fs, color=INK,
+            linespacing=1.3)
+    return y + h
+
+
+def note(ax, x, y, text, ha="left", fs=7.5, color=INK2, **kw):
+    ax.text(x, y, text, ha=ha, va="center", fontsize=fs, color=color, linespacing=1.25, **kw)
+
+
+def gate_diagram():
+    """Before: job 96 (results/compiled_kernels). After: job 155, split weight gradient
+    (results/adopt_gated_mlp.md). ms per call."""
+    mm, silu = 32.10 / 16, 23.352 / 8
+    dh, gate_b = 2.02, 4.88
+    fwd, bwd = 36.837 / 8, 37.290 / 8
+    s, w, gap, y0 = 7.5, 22, 8, 9
+    print(f"gate per layer: forward {2 * mm + silu:.2f} -> {fwd:.2f}, backward {dh + gate_b:.2f} -> {bwd:.2f}")
+
+    def draw(ax):
+        def ends(x, top, total, below, above):
+            arrow(ax, (x, y0 - 5), (x, y0 - 0.2), INK)
+            note(ax, x, y0 - 6.8, below, "center")
+            arrow(ax, (x, top), (x, top + 5), INK)
+            note(ax, x, top + 6.8, above, "center")
+            note(ax, x, top + 11, f"{total:.2f} ms", "center", 9.5, INK, fontweight="bold")
+
+        x = 13
+        y = kernel(ax, x, y0, w, mm, s, r"$x\,W_{\mathrm{gate}}$", MATMUL)
+        y = kernel(ax, x, y, w, mm, s, r"$x\,W_{\mathrm{up}}$", MATMUL)
+        arrow(ax, (x, y), (x, y + gap - 0.2), INK)
+        note(ax, x + 1.5, y + gap / 2, "$g$, $u$")
+        y = kernel(ax, x, y + gap, w, silu, s, r"$\mathrm{silu}(g) \odot u$", MEMORY)
+        ends(x, y, 2 * mm + silu, "$x$", "$h$")
+        x = 37
+        y = kernel(ax, x, y0, w, fwd, s, "Both multiplies\nand the gate", AFTER)
+        ends(x, y, fwd, "$x$", "$g$, $u$, $h$")
+        x = 63
+        y = kernel(ax, x, y0, w, dh, s, r"$\mathrm{d}y\,W_{\mathrm{down}}^{\top}$", MATMUL)
+        arrow(ax, (x, y), (x, y + gap - 0.2), INK)
+        note(ax, x + 1.5, y + gap / 2, r"$\mathrm{d}h$")
+        y = kernel(ax, x, y + gap, w, gate_b, s, "Gate\nbackward", MEMORY)
+        ends(x, y, dh + gate_b, r"$\mathrm{d}y$", r"$\mathrm{d}g$, $\mathrm{d}u$")
+        x = 87
+        y = kernel(ax, x, y0, w, bwd, s, "Multiply and\ngate backward", AFTER)
+        ends(x, y, bwd, r"$\mathrm{d}y$", r"$\mathrm{d}g$, $\mathrm{d}u$")
+        ax.plot([50, 50], [3, H - 8], color=INK3, lw=0.8, ls=(0, (3, 2)))
+        for x, t in ((25, "Forward"), (75, "Backward")):
+            note(ax, x, H - 2, t, "center", 9.5, INK, fontweight="bold")
+        for x, t in ((13, "Separate"), (37, "Fused"), (63, "Separate"), (87, "Fused")):
+            note(ax, x, H - 6.5, t, "center", 8.5)
+
+    H = y0 + (2 * mm + silu) * s + gap + 22
+    diagram("p3-gate-kernels", "Fusing the gate saves over 2 ms per pass", H, draw)
+
+
+def residual_diagram():
+    """Before: job 352. After: job 389 (results/hill/profile*.json, forward tables)."""
+    down, norm, fused = 11.8583 / 8, 12.5838 / 7, 20.6446 / 7
+    s, w, gap, y0 = 14, 34, 9, 9
+    H = y0 + (down + norm) * s + gap + 20
+    print(f"residual per boundary: {down + norm:.2f} -> {fused:.2f}")
+
+    def draw(ax):
+        def outputs(x, top, total):
+            for dx, t, ha in ((-9, "new residual\n128 MiB", "right"), (9, "normalized\n64 MiB", "left")):
+                arrow(ax, (x + dx, top), (x + dx, top + 7), INK)
+                note(ax, x + dx + (1.5 if dx > 0 else -1.5), top + 4, t, ha)
+            note(ax, x, top + 11, f"{total:.2f} ms", "center", 9.5, INK, fontweight="bold")
+
+        x = 25
+        arrow(ax, (x, y0 - 6), (x, y0 - 0.2), INK)
+        note(ax, x + 1.5, y0 - 4, "$h$, 224 MiB")
+        y = kernel(ax, x, y0, w, down, s, r"$h\,W_{\mathrm{down}}$", MATMUL, 8.5)
+        arrow(ax, (x + 7, y), (x + 7, y + gap - 0.2), INK)
+        note(ax, x + 8.5, y + gap / 2, "$y$, 64 MiB")
+        arrow(ax, (x - 7, y + 2.5), (x - 7, y + gap - 0.2), INK)
+        note(ax, x - 8.5, y + gap / 2, "residual\n128 MiB", "right")
+        y = kernel(ax, x, y + gap, w, norm, s, "Residual add\nand RMSNorm", MEMORY, 8.5)
+        outputs(x, y, down + norm)
+        x = 75
+        for dx, t, ha in ((-7, "residual\n128 MiB", "right"), (7, "$h$, 224 MiB", "left")):
+            arrow(ax, (x + dx, y0 - 6), (x + dx, y0 - 0.2), INK)
+            note(ax, x + dx + (1.5 if dx > 0 else -1.5), y0 - 4, t, ha)
+        y = kernel(ax, x, y0, w, fused, s, "$h\\,W_{\\mathrm{down}}$,\nresidual add\nand RMSNorm", AFTER, 8.5)
+        outputs(x, y, fused)
+        for x, t in ((25, "Separate"), (75, "Fused")):
+            note(ax, x, H - 2.5, t, "center", 9.5, INK)
+
+    diagram("p3-residual-kernels", "The add and the norm join the down projection", H, draw)
+
+
+def qkv_diagram():
+    """One layer's backward pass. Before: job 145. After: job 149 (results/merged_qkv.md)."""
+    rot, dx1, dw1, norm = 16.16 / 8, 15.17 / 24, 16.11 / 24, 19.14 / 7
+    rot2, dx2, dw2, norm2 = 20.47 / 8, 1.60, 9.75 / 8, 14.87 / 7
+    s, w, gap, y0 = 10, 45, 8, 8
+    before, after = rot + 3 * dx1 + 3 * dw1 + norm, rot2 + dx2 + dw2 + norm2
+    H = y0 + before * s + 2 * gap + 18
+    print(f"qkv backward per layer: {before:.2f} -> {after:.2f}")
+
+    def draw(ax):
+        def finish(x, top, total):
+            arrow(ax, (x, top), (x, top + 5), INK)
+            note(ax, x, top + 9, f"{total:.2f} ms", "center", 9.5, INK, fontweight="bold")
+
+        x = 25
+        arrow(ax, (x, y0 - 5), (x, y0 - 0.2), INK)
+        y = kernel(ax, x, y0, w, rot, s, "Rotary backward", MEMORY)
+        arrow(ax, (x, y), (x, y + gap - 0.2), INK)
+        note(ax, x + 1.2, y + gap / 2, r"$\mathrm{d}q$, $\mathrm{d}k$, $\mathrm{d}v$")
+        y += gap
+        for c in "qkv":
+            y = kernel(ax, x, y, w, dw1, s, rf"$\mathrm{{d}}W_{c}$", MATMUL, sep="   ")
+        for c in "qkv":
+            y = kernel(ax, x, y, w, dx1, s, rf"$\mathrm{{d}}{c}\,W_{c}^{{\top}}$", MATMUL, sep="   ")
+        arrow(ax, (x, y), (x, y + gap - 0.2), INK)
+        note(ax, x + 1.2, y + gap / 2, "3 parts of $\\mathrm{d}x$")
+        y = kernel(ax, x, y + gap, w, norm, s, "Add the 3 parts,\nRMSNorm backward", MEMORY)
+        finish(x, y, before)
+        x = 75
+        arrow(ax, (x, y0 - 5), (x, y0 - 0.2), INK)
+        y = kernel(ax, x, y0, w, rot2, s, "Rotary backward,\nplus copying $\\mathrm{d}v$", MEMORY)
+        arrow(ax, (x, y), (x, y + gap - 0.2), INK)
+        note(ax, x + 1.2, y + gap / 2, r"$\mathrm{d}q$, $\mathrm{d}k$, $\mathrm{d}v$ in one buffer")
+        y = kernel(ax, x, y + gap, w, dw2, s, r"$\mathrm{d}W_{qkv}$", MATMUL)
+        y = kernel(ax, x, y, w, dx2, s,
+                   r"$\mathrm{d}q\,W_q^{\top} + \mathrm{d}k\,W_k^{\top} + \mathrm{d}v\,W_v^{\top}$", MATMUL)
+        arrow(ax, (x, y), (x, y + gap - 0.2), INK)
+        note(ax, x + 1.2, y + gap / 2, r"$\mathrm{d}x$")
+        y = kernel(ax, x, y + gap, w, norm2, s, "RMSNorm backward", MEMORY)
+        finish(x, y, after)
+        for x, t in ((25, "Three weights"), (75, "One merged weight")):
+            note(ax, x, H - 2.5, t, "center", 9.5, INK)
+
+    diagram("p3-qkv-kernels", "Six backward multiplies become two", H, draw)
+
+
+gate_diagram()
+residual_diagram()
+qkv_diagram()
+
+
+# ---- Figure 10: step time saved by the three changes in this post (measured) -----------------
 def three_fusions():
     """Paired step-time savings in ms. Gate: job 155 (adopt_gated_mlp.md), one pair.
     Merged QKV: job 163 (adopt_merged_qkv.md), two pairs. Residual and RMSNorm in the down
     projection: jobs 387 and 388 (hill/README.md), one pair per seed."""
     rows = [  # (label, per-pair savings in ms)
         ("SiLU gate in\nthe MLP", [458.45 - 417.38]),
-        ("Merged query,\nkey and value", [410.03 - 399.97, 410.75 - 400.22]),
         ("Residual add\nand RMSNorm", [307.53 - 303.84, 307.11 - 305.05]),
+        ("Merged query,\nkey and value\n(K loop)", [410.03 - 399.97, 410.75 - 400.22]),
     ]
     bytes_ms = 7168 * 2**20 / 228e9 * 1e3   # Part 3's calculated estimate for the gate, 33 ms
 
@@ -402,7 +669,6 @@ def three_fusions():
     plt.close(fig)
 
 
-qkv_waterfall()
 three_fusions()
 
 print("ok", (OUT / "p3-epilogue.gif").stat().st_size)
