@@ -140,11 +140,60 @@ The profile confirms this. Every compiler-generated elementwise or reduction
 kernel that took more than 1 ms per step ran at 176 to 267 GB/s, which is the
 same rate as a plain copy. For example, the forward SiLU gate took 23.4 ms per
 step over its 8 calls and ran at 241 GB/s. These kernels are already as fast
-as the memory allows. A faster version of any of them has to move fewer bytes.
+as a copy, and a much faster version of any of them has to move fewer bytes.
 
-That one sentence is the theme of the rest of the series. Almost every kernel
-we'll look at is a way to avoid writing a tensor to memory and reading it
-back.
+## How close each operation is to its limit
+
+The same reasoning gives every operation in the step a theoretical minimum
+time. NVIDIA quotes 273 GB/s for the Spark's memory, so an operation that
+moves $$B$$ bytes needs at least $$B / 273 \text{ GB/s}$$. The SiLU gate, for
+example, moves 15.0 GB per step over the 8 layers, forward and backward. That
+takes at least 55.1 ms, and it measured 62.4 ms, so 88% of its time was
+unavoidable for a kernel that moves those bytes.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p1-limits.webp"
+    class="img-fluid"
+    zoomable=true
+    num=3
+    alt="Horizontal bars of measured GPU time per step, with the theoretical minimum as the solid part of each bar. The minimum is 69% of the measured time for matrix multiplies, 82% for residual add and RMSNorm, 37% for attention, 88% for the SiLU gate, 85% for the rotary embedding, 78% for the query/key norm backward, 85% for the loss, 91% for the gradient cast and 91% for the query/key norm forward."
+    caption="Theoretical against measured time for each operation. The whole bar is the measured time from Figure 1. The solid part is the calculated minimum, the bytes the operation moves divided by 273 GB/s, and the percentage is the minimum as a share of the measured time. The optimizer is left out because I didn't record its bytes."
+%}
+
+The orange operations are at 78 to 91% of their limit, so there's little to
+gain from running the same kernels faster. The matrix multiplies are at 69%.
+Attention is the outlier at 37%, and Part 5 comes back to it.
+
+Table 1 has the numbers behind the figure, along with how much arithmetic each
+operation does. The SiLU gate's 15 billion FLOPs would take about 0.5 ms on
+the GPU's ordinary cores, which can do at most 29.5 TFLOPS in float32 (6,144
+cores, 2 FLOPs per cycle each, 2.4 GHz). That is about a hundredth of the time
+its bytes need. For the matrix multiplies the two are close. At the 95.5 TFLOPS
+I measured, their arithmetic would take 134 ms, the same as their bytes.
+
+<table class="data-table">
+  <thead>
+    <tr><th>Operation</th><th>FLOPs<br>(billions)</th><th>Memory<br>moved (GB)</th><th>Minimum<br>(ms)</th><th>Measured<br>(ms)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Matrix multiplies</td><td>12,782</td><td>36.6</td><td>134.2</td><td>195.9</td></tr>
+    <tr><td>Residual add and RMSNorm</td><td>8.6</td><td>16.1</td><td>59.1</td><td>71.7</td></tr>
+    <tr><td>Attention</td><td>1,924</td><td>6.4</td><td>23.6</td><td>63.2</td></tr>
+    <tr><td>SiLU gate</td><td>15.0</td><td>15.0</td><td>55.1</td><td>62.4</td></tr>
+    <tr><td>Rotary embedding</td><td>4.3</td><td>7.2</td><td>26.2</td><td>30.7</td></tr>
+    <tr><td>Query/key norm backward</td><td>3.8</td><td>4.7</td><td>17.3</td><td>22.2</td></tr>
+    <tr><td>Loss</td><td>2.7</td><td>4.8</td><td>17.7</td><td>20.9</td></tr>
+    <tr><td>Gradient cast to bf16</td><td>0</td><td>3.0</td><td>11.1</td><td>12.2</td></tr>
+    <tr><td>Query/key norm forward</td><td>0.9</td><td>2.8</td><td>10.4</td><td>11.4</td></tr>
+  </tbody>
+</table>
+
+<p class="table-caption"><b>Table 1.</b> Arithmetic, memory traffic and time per training step. Only the last column is measured. The FLOPs of the orange operations in Figure 3 are approximate hand counts, with each add, multiply, divide, exponential and square root as one. Bytes come from the sizes of the tensors each kernel reads and writes. For attention they are the least it could move, which is its inputs and outputs once each.</p>
+
+These minimums assume an operation has to move the bytes it moves now. The way
+past them is to move fewer, and that is the theme of the rest of the series.
+Almost every kernel we'll look at is a way to avoid writing a tensor to memory
+and reading it back.
 
 ## Two free wins first
 
@@ -153,7 +202,7 @@ model. I'll measure them by projected run time, which is 9,375 times the step
 time plus 100 times the evaluation time.
 
 **Upgrading PyTorch.** Moving from PyTorch 2.9.1 to 2.14.1 made every matrix
-multiply I measured faster, as Figure 3 shows. The 8192³ one went from 62.9 to
+multiply I measured faster, as Figure 4 shows. The 8192³ one went from 62.9 to
 95.5 TFLOPS, and the training-shape ones gained between 3.3 and 20.3 TFLOPS
 each. The step time
 went from 578.3 to 500.1 ms, and the projected run from 101.8 to 89.6 minutes,
@@ -163,7 +212,7 @@ went from 578.3 to 500.1 ms, and the projected run from 101.8 to 89.6 minutes,
     path="/assets/img/posts/spark-kernels/p1-upgrade.webp"
     class="img-fluid"
     zoomable=true
-    num=3
+    num=4
     alt="Paired dot plot of bf16 matrix multiply throughput on PyTorch 2.9.1 and 2.14.1. The 8192 cubed multiply goes from 62.9 to 95.5 TFLOPS, a gain of 32.6. The four training shapes gain 3.3 (attention projection), 14.2 (MLP up), 20.3 (MLP down) and 9.2 (output head) TFLOPS."
     caption="Throughput of plain bf16 matrix multiplies on PyTorch 2.9.1 (grey) and 2.14.1 (green). Each dot is measured, the median of 10 runs in pasar job 66. The number beside each pair is the gain in TFLOPS, calculated from the two dots. Each training shape multiplies the 65,536 × 512 or 65,536 × 1,792 activations by one weight matrix, 512 × 512 for the attention projection, 512 × 1,792 for MLP up, 1,792 × 512 for MLP down and 512 × 4,096 for the output head."
 %}
@@ -171,7 +220,16 @@ went from 578.3 to 500.1 ms, and the projected run from 101.8 to 89.6 minutes,
 **Compiling evaluation.** The trainer compiled the training step but ran
 evaluation eagerly. Compiling the evaluation forward pass took each evaluation
 from 6.88 to 2.70 seconds, and cut the projected run by another 7.8%, to
-82.6 minutes.
+82.6 minutes. Figure 5 shows what each change took off a full run.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p1-projected.webp"
+    class="img-fluid"
+    zoomable=true
+    num=5
+    alt="Stacked horizontal bars of projected run time in minutes. PyTorch 2.9.1 takes 90.4 for training steps plus 11.5 for evaluations, 101.8 in total. PyTorch 2.14.1 takes 78.1 plus 11.4, 89.6 in total. PyTorch 2.14.1 with compiled evaluation takes 78.1 plus 4.5, 82.6 in total."
+    caption="Projected time for a full run, calculated from the measured time per training step and per evaluation. The PyTorch upgrade shortens the training steps and leaves evaluation almost unchanged. Compiling evaluation cuts its share from 11.4 to 4.5 minutes."
+%}
 
 With both in place a full run took 83m 59s, and that's the baseline for the
 rest of the series. All the later wins come from kernels.
