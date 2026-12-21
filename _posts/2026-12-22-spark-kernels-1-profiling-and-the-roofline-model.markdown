@@ -241,9 +241,16 @@ time plus 100 times the evaluation time.
 **Upgrading PyTorch.** Moving from PyTorch 2.9.1 to 2.14.1 made every matrix
 multiply I measured faster, as Figure 6 shows. The 8192³ one went from 62.9 to
 95.5 TFLOPS, and the training-shape ones gained between 3.3 and 20.3 TFLOPS
-each. The step time
-went from 578.3 to 500.1 ms, and the projected run from 101.8 to 89.6 minutes,
-12% less.
+each. The step time went from 578.3 to 500.1 ms, and the projected run from
+101.8 to 89.6 minutes, 12% less.
+
+The speedup comes from cuBLAS, NVIDIA's matrix multiply library, which each
+PyTorch release ships its own copy of. I checked by swapping the copies. PyTorch
+2.9.1 with the newer cuBLAS reached 96.3 TFLOPS on the 8192³ multiply, and
+2.14.1 with the older one fell back to 62.7 (job 1435). NVIDIA's
+[release notes](https://docs.nvidia.com/cuda/archive/13.0.2/cuda-toolkit-release-notes/index.html)
+for CUDA 13.0 Update 2, whose cuBLAS falls between the two I swapped, list
+improved bf16 matrix multiply performance on the DGX Spark.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p1-upgrade.webp"
