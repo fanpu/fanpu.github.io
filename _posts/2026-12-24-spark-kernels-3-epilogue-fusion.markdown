@@ -76,17 +76,20 @@ up pre-activations. The down projection then maps $$h$$ back to width 512.
 
 Each of $$g$$, $$u$$ and $$h$$ holds 65,536 × 1,792 bf16 values, which is
 $$65536 \times 1792 \times 2 = 234{,}881{,}024$$ bytes, or 224 MiB. That's 3.5
-times the size of $$x$$. The compiled trainer runs the MLP's forward as the four
-kernels in Figure 2.
+times the size of $$x$$. Figure 2 shows how the pieces connect.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-swiglu.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=2
-    alt="Diagram of the MLP, read from bottom to top. The input x, 64 MiB, goes to two matrix multiplies side by side, x W_gate and x W_up, 2.01 ms each. Their outputs g and u, 224 MiB each, go into the SiLU gate, 2.92 ms, which writes h, 224 MiB. The down projection, 1.83 ms, turns h into the 64 MiB output. A dashed box around the first three kernels says this post makes them one kernel."
-    caption="The forward pass of one MLP, from bottom to top. Each box is one kernel and its height is the time it took, the mean per call in a profiled step (job 96). Each arrow is a tensor written to memory and read back. Blue boxes are matrix multiplies and the orange one is elementwise. The gate and up multiplies are drawn side by side, but the GPU runs them one after the other. The casts of the weights to bf16, about 0.03 ms each, are left out."
+    alt="Diagram of the MLP, read from bottom to top. The input x, 64 MiB, goes to two linear layers side by side, gate and up. The gate's output g, 224 MiB, goes through SiLU and is multiplied elementwise by the up projection's output u, 224 MiB. The product h, 224 MiB, goes through the down projection to give the output y, 64 MiB."
+    caption="The forward pass of one MLP, from bottom to top. Blue boxes are matrix multiplies, the orange one is elementwise and ⊙ is an elementwise product. The sizes are calculated for the 65,536 tokens of a training step in bf16."
 %}
+
+The torch compiled trainer runs this as four kernels. The gate and up multiplies
+take 2.01 ms each, the SiLU and the product together take 2.92 ms, and the down
+projection takes 1.83 ms (job 96).
 
 The SiLU gate does the least arithmetic of the four and takes the longest. It
 reads $$g$$ and $$u$$ back from memory and writes $$h$$, about 705 MB in total,
@@ -216,17 +219,26 @@ in relative terms.
     caption="The trainer with the separate kernels (grey) and the fused ones (green). The training step (200 timed steps after 20 warmup steps) and one compiled pass over the validation split are measured (job 155). The full run is a projection from measured times, for 9,375 steps plus 100 evaluations. Each panel has its own units and starts at zero."
 %}
 
-Figure 7 shows where the time went, kernel by kernel. The fused forward kernel
+Figures 7 and 8 show where the time went, kernel by kernel. The fused forward kernel
 takes 4.60 ms, against 6.93 ms for the three kernels it replaces, and the
 backward one takes 4.66 ms against 6.90 ms.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-gate-kernels.webp"
-    class="img-fluid"
+    path="/assets/img/posts/spark-kernels/p3-gate-forward.webp"
+    class="img-fluid arch-figure"
     zoomable=true
     num=7
-    alt="Four stacks of boxes. Forward, separate: x W_gate 2.01 ms, x W_up 2.01 ms and silu(g) times u 2.92 ms, 6.93 ms in total. Forward, fused: one kernel, 4.60 ms. Backward, separate: dy W_down transposed 2.02 ms and gate backward 4.88 ms, 6.90 ms in total. Backward, fused: one kernel, 4.66 ms."
-    caption="The kernels of one MLP layer before and after fusing the gate, from bottom to top. Box heights are mean times per call from profiles of the compiled step, all on one scale (job 96 for separate, job 155 for fused). Blue is a matrix multiply, orange is elementwise and green is fused. Totals are computed before rounding. The multiplies that didn't change are left out."
+    alt="Kernels for one MLP's forward pass on a shared time axis, read from bottom to top. Torch compiled, the gate multiply takes 2.01 ms, the up multiply 2.01 ms, the SiLU and product 2.92 ms and the down projection 1.83 ms, 8.76 ms in total. Fused, one kernel does the gate and up multiplies, the SiLU and the product in 4.60 ms, and the down projection takes 1.83 ms, 6.44 ms in total."
+    caption="The forward kernels of one MLP before and after fusing the gate, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The fused kernel still writes g and u, because the backward pass needs them. Times are measured, as the mean per call in a profiled training step (job 96 for torch compiled, job 155 for fused). The down projection didn't change, so both columns use its time from job 96."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p3-gate-backward.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=8
+    alt="Kernels for one MLP's gate backward on a shared time axis, read from bottom to top. Torch compiled, the multiply by the transposed down weight takes 2.02 ms and writes dh, then the gate backward reads g, u and dh and writes dg and du in 4.88 ms, 6.90 ms in total. Fused, one kernel does both in 4.66 ms."
+    caption="The backward kernels that turn dy, the gradient of the MLP's output, into dg and du, read like Figure 7. Linear down with a T is the multiply by the transposed down weight. The matrix multiplies for the weight gradients and for dx are left out. Times are measured, as the mean per call in a profiled training step (job 96 for torch compiled, job 155 for fused)."
 %}
 
 That's about 4.6 ms per layer, or 36.5 ms over 8 layers, close to the 33 ms the
@@ -242,17 +254,16 @@ each row by its root mean square, so it needs the whole 512-wide row. That
 works because each program's tile here is 32 rows by all 512 columns. The
 epilogue adds the MLP output to the residual stream, computes each row's RMS,
 and writes both the updated residual and the normalized row the next layer
-needs. It runs at the seven boundaries between layers.
+needs. It runs at the seven boundaries between layers (Figure 9).
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-residual-kernels.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
-    num=8
-    alt="Two stacks of boxes. Separate: h W_down, 1.48 ms, writes the 64 MiB output y, then the residual add and RMSNorm kernel, 1.80 ms, reads y and the 128 MiB residual and writes the new residual and the normalized output, 3.28 ms in total. Fused: one kernel reads h and the residual and writes the same two outputs in 2.95 ms."
-    caption="The kernels at one boundary between layers, before and after the fusion, from bottom to top. Box heights are mean times per call in profiles of the compiled step (job 352 for separate, job 389 for fused). The only transfer that disappears is y, which was written once and read once."
+    num=9
+    alt="Kernels at one boundary between layers on a shared time axis, read from bottom to top. Torch compiled, the down projection takes 1.48 ms and writes y, 64 MiB, then a second kernel adds the 128 MiB residual and applies RMSNorm in 1.80 ms, 3.28 ms in total. Fused, one kernel does all three in 2.95 ms. Both versions write the new residual and the normalized output."
+    caption="The kernels at one boundary between layers, before and after the fusion, read like Figure 7. The only transfer that disappears is y, which was written once and read once. Times are measured, as the mean per call in a profiled training step (job 352 for torch compiled, job 389 for fused)."
 %}
-
 
 Averaged over two seeds, the step went from 307.32 ms to 304.44 ms (jobs 387
 and 388), and the projected run time dropped 0.94%. The saving is small because
@@ -282,7 +293,7 @@ $$K = 1{,}536$$. The loop runs over the query part, then the key part, then the
 value part, and adds everything into the same running sum. Only the finished
 $$\mathrm{d}x$$ is written.
 
-Figure 9 shows the kernels before and after. The six backward multiplies took
+Figure 10 shows the kernels before and after. The six backward multiplies took
 3.91 ms per layer and the two merged ones take 2.81 ms. The normalization
 backward that receives $$\mathrm{d}x$$ also gets faster, because it reads one
 gradient and no longer has to add three. One kernel gets slower. The merged
@@ -291,11 +302,11 @@ one buffer, so the rotary backward now also copies $$\mathrm{d}v$$ into it.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-qkv-kernels.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
-    num=9
-    alt="Two stacks of boxes for one layer's backward pass. Three weights: rotary backward 2.02 ms, three weight gradient multiplies at 0.67 ms each, three input gradient multiplies at 0.63 ms each, then a kernel that adds the three parts and runs the RMSNorm backward, 2.73 ms. The total is 8.66 ms. One merged weight: rotary backward plus copying dv 2.56 ms, one weight gradient multiply 1.22 ms, one input gradient multiply 1.60 ms, RMSNorm backward 2.12 ms. The total is 7.50 ms."
-    caption="The backward kernels around the query, key and value projections in one layer, from bottom to top. Box heights are mean times per call in profiles of the compiled step (job 145 for three weights, job 149 for one). dW is the gradient of a weight. Orange boxes are elementwise or normalization kernels. These profiles are of the first version of the merge, before it was cleaned up for the trainer."
+    num=10
+    alt="Kernels for one layer's query, key and value backward on a shared time axis, read from bottom to top. With three weights, the RoPE and norm backward takes 2.02 ms, then each of q, k and v has a weight gradient multiply of 0.67 ms and an input gradient multiply of 0.63 ms, then one kernel adds the three parts and runs the RMSNorm backward in 2.73 ms, 8.66 ms in total. Merged, the RoPE and norm backward plus a copy of dv takes 2.56 ms, one weight gradient multiply 1.22 ms, one input gradient multiply 1.60 ms and the RMSNorm backward 2.12 ms, 7.50 ms in total."
+    caption="The backward kernels around the query, key and value projections in one layer, read like Figure 7. RoPE is the rotary embedding, dW is the gradient of a weight and dx is the gradient of the projections' input. The dW outputs and the tensors saved in the forward pass are left out, and the order of the multiplies is schematic. Times are measured, as the mean per call in a profiled training step (job 145 for three weights, job 149 for merged). They are from the first version of the merge, before it was cleaned up for the trainer."
 %}
 
 In the version the trainer uses, the step got 10.3 ms faster, averaged over two
@@ -307,7 +318,7 @@ pairs of runs (job 163), and the projected run time dropped 2.7%.
     path="/assets/img/posts/spark-kernels/p3-three-fusions.webp"
     class="img-fluid"
     zoomable=true
-    num=10
+    num=11
     alt="Horizontal bar chart of step time saved. SiLU gate in the MLP 41.1 ms, with a dashed line at 33 ms labelled calculated from bytes. Residual add and RMSNorm 2.9 ms. Merged query, key and value 10.3 ms, labelled K loop. Dots on the bar ends mark individual paired runs."
     caption="Measured step time saved by each change in this post, from timing the trainer with and without it in the same job. Bars are means and dots are the individual pairs, one pair for the gate (job 155), one per seed for the residual add and RMSNorm (jobs 387 and 388) and two for the merged projection (job 163). They were measured at different points in the project, when a step took about 458, 307 and 410 ms. The first two are epilogue fusions and the third is not. The dashed line is the calculated 33 ms from counting the gate's bytes."
 %}
