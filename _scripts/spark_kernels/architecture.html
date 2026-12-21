@@ -8,7 +8,7 @@ main{max-width:460px;margin:auto;padding:14px}
 svg{display:block;width:100%;height:auto;margin:0 0 40px;font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:300}
 </style></head><body><main id="out"></main><script>
 // ---------- Kit. Coordinates are in a 360-wide viewBox, about one phone screen. ----------
-const FILL = {matmul:'#BFDBEB', elementwise:'#F5D7BF', attention:'#EFD3E2', panel:'#F2F3F5'};
+const FILL = {matmul:'#BFDBEB', elementwise:'#F5D7BF', attention:'#EFD3E2', panel:'#F2F3F5', plain:'#fff'};
 const LINE = 2.6;
 const text = (x, y, s, {anchor='middle', size=15, weight=300, color='#000'} = {}) =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${color}">${s}</text>`;
@@ -97,6 +97,19 @@ const saved = (c, gy, uy, outY, dx) => [[-1, gy, 'g'], [1, uy, 'u']].map(([d, y0
 const gateBackward = ({c, outY, input, output}, m, inputs = [[-50, 'g'], [-5, 'u'], [45, 'dy']]) =>
   box(c, m, 146, 68, ['Gate backward', `${tensor('dg')} = ${tensor('dh')} · ${tensor('u')} · SiLU′(${tensor('g')})`, `${tensor('du')} = ${tensor('dh')} · SiLU(${tensor('g')})`], 'elementwise') + arrow(c-38, m-34, outY) + arrow(c+38, m-34, outY)
   + inputs.map(([x, s]) => input(x, tensor(s))).join('') + output(-38, tensor('dg')) + output(38, tensor('du'));
+
+// A strip of the bits in one value, 10 px a bit. fields is [[bits, name, fill], ...], and x is where it starts.
+const bits = (y, name, size, fields, x = 20, dash = '') => {
+  const x0 = x;
+  return text(x0, y-6, name, {anchor:'start', size:13}) + fields.map(([n, s, fill]) => {
+    const r = `<rect x="${x}" y="${y}" width="${n*10}" height="28" fill="${fill}" stroke="#000" stroke-width="2" stroke-dasharray="${dash}"/>` + text(x+n*5, y+18, s && (n < 5 ? s : `${s}, ${n}`), {size:12});
+    x += n*10;
+    return r;
+  }).join('') + (size && text(x, y-6, size, {anchor:'end', size:13, weight:500}));
+};
+const FP32 = [[1, '', FILL.attention], [8, 'exponent', FILL.elementwise], [23, 'mantissa', '#fff']];
+const BF16 = [[1, '', FILL.attention], [8, 'exponent', FILL.elementwise], [7, 'mantissa', '#fff']];
+const arrowRight = (x0, x1, y) => wire([[x0, y], [x1, y]]);
 
 // ---------- Figures ----------
 const FIGURES = {
@@ -293,7 +306,7 @@ const FIGURES = {
 
   // Part 5, Figure 2. Jobs 96 and 99 (results/onepass_ce.md).
   'p5-loss-backward': () => timeFigure({
-    alt: 'The loss backward on a time axis. Torch compiled takes 18.79 ms and the kernel written by hand takes 4.41 ms.', pxPerMs: 26, step: 2,
+    alt: 'The loss backward on a time axis. Torch compiled takes 18.79 ms and the fused kernel takes 4.41 ms.', pxPerMs: 26, step: 2,
     columns: [
       {title: 'Torch compiled', times: [5.650, .076, 4.134, 8.933], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
         const f = y(2.8), s = y((edge[2]+edge[3])/2), m = y((edge[3]+edge[4])/2);
@@ -302,7 +315,7 @@ const FIGURES = {
           + box(c, m, 144, 44, ['softmax − target'], 'elementwise', 14) + arrow(c, m-22, outY) + kernel(1, -76, 130, {showTime:false})
           + text(c-82, y(edge[2])-6, '0.08', {anchor:'start', size:13, weight:500}) + input(-54, 'targets') + input(58, 'logits', '512 MiB') + output(0, 'd logits');
       }},
-      {title: 'By hand', times: [4.413], draw: ({c, y, inY, outY, kernel, input, output}) => {
+      {title: 'Fused', times: [4.413], draw: ({c, y, inY, outY, kernel, input, output}) => {
         const m = y(2.2)-4;
         return kernel(0, -76, 152, {timeX:-60}) + arrow(c-66, inY, m+22) + arrow(c+66, inY, m+22) + box(c, m, 144, 44, ['softmax − target'], 'elementwise', 14) + arrow(c, m-22, outY)
           + input(-54, 'targets') + input(58, 'logits', '512 MiB') + output(0, 'd logits');
@@ -404,6 +417,84 @@ const FIGURES = {
         }},
       ]});
   },
+  // Part 6, Figure 4. A schematic. Nothing here is timed or to scale.
+  'p6-tma': () => {
+    const L = 92, R = 268, small = (x, y, s, o) => text(x, y, s, {size:12, ...o});
+    // The tensor in memory with one tile marked, and the tile's copy in shared memory.
+    const cells = (x, y, nx, ny, w, on) => Array.from({length: nx*ny}, (_, i) => [i % nx, Math.floor(i/nx)]).map(([a, b]) =>
+      `<rect x="${x+a*w}" y="${y+b*w}" width="${w}" height="${w}" fill="${on(a, b) ? FILL.matmul : '#fff'}" stroke="#000" stroke-width="1"/>`).join('');
+    const base = (c, tileC, col) => panel(c-82, 40, 164, 232) + small(c-74, 58, 'Thread block', {anchor:'start'})
+      + box(tileC, 84, 76, 28, ['Multiply'], 'matmul') + arrow(tileC, 134, 98)
+      + cells(tileC-28, 137, 4, 2, 14, () => true) + small(tileC-4, 181, 'shared memory', {size:11})
+      + panel(c-82, 356, 164, 100) + small(c-74, 448, 'Tensor in memory', {anchor:'start'}) + cells(c-70, 366, 10, 5, 14, (a, b) => a >= col && a < col+4 && b < 2);
+    const threads = [-60, -20, 20, 60];
+    return svg(466, base(L, L, 3) + base(R, R-28, 1)
+      + threads.map((x, i) => box(L+x, 236, 34, 28, ['thread'], 'plain', 10) + wire([[L-21+i*14, 366], [L-21+i*14, 330-Math.abs(i-1.5)*8], [L+x, 330-Math.abs(i-1.5)*8], [L+x, 250]], {r:6})
+        + wire([[L+x, 222], [L+x, 204-Math.abs(i-1.5)*4], [L-21+i*14, 204-Math.abs(i-1.5)*4], [L-21+i*14, 186]], {r:5})).join('')
+      + arrow(R-28, 366, 333) + box(R-28, 316, 76, 34, ['TMA'], 'plain', 15) + arrow(R-28, 299, 186)
+      + box(R+48, 236, 58, 28, ['threads'], 'plain', 12) + wire([[R+48, 250], [R+48, 316], [R+10, 316]]) + small(R+48, 338, 'one request')
+      + box(R+51, 151, 50, 26, ['barrier'], 'plain', 12) + arrow(R+48, 164, 222) + wire([[R-28, 202], [R+13, 202], [R+13, 151], [R+26, 151]], {r:6})
+      + text(L, 18, 'Threads copy', {size:16, weight:500}) + text(R, 18, 'TMA copies', {size:16, weight:500}),
+      'A schematic of a tile being copied into shared memory by a block\'s threads and by the TMA');
+  },
+
+  // Part 6, Figure 5. Job 1027 (results/hill/gate_taper42.json), the mean start and end of each kernel over
+  // six layers and two batches, in ms from the start of the first projection slice.
+  'p6-overlap': () => {
+    const column = (title, seqs, proj, gates, key = () => '') => ({title, times: [gates[3][1]], draw: ({c, y}) => {
+      const lane = (x, runs) => runs.map(([a, b], i) => panel(c+x, y(b), 70, y(a)-y(b), 8) + box(c+x+35, (y(a)+y(b))/2, 56, 34, [`slice ${i+1}`, `${seqs[i]} seqs`], 'matmul', 12)).join('');
+      const waits = [1, 2, 3].map(i => [gates[i-1][1], proj[i][1]]).filter(([a, b]) => b - a > .04).map(([a, b]) => `<rect x="${c+6}" y="${y(b)}" width="70" height="${y(a)-y(b)}" fill="#E07A3F"/>`).join('');
+      return waits + key(c, y) + lane(-76, proj) + lane(6, gates) + wire([[c-6, y(.23)], [c+41, y(.23)], [c+41, y(gates[0][0])]])
+        + ['Attention', 'projection'].map((s, i) => text(c-41, y(0)+18+i*15, s, {size:13})).join('') + ['MLP', 'gate'].map((s, i) => text(c+41, y(0)+18+i*15, s, {size:13})).join('');
+    }});
+    return timeFigure({
+      alt: 'The attention output projection and the MLP gate running at the same time in slices. Even slices take 4.19 ms and tapered slices take 4.04 ms.', pxPerMs: 112,
+      columns: [
+        column('Even slices', [16, 16, 16, 16], [[0, .465], [.465, 1.521], [1.523, 2.555], [2.558, 3.564]], [[.465, 1.441], [1.523, 2.469], [2.558, 3.491], [3.570, 4.187]],
+          (c, y) => `<rect x="${c-74}" y="${y(3.76)-10}" width="11" height="11" fill="#E07A3F"/>` + text(c-60, y(3.76), 'gate waits', {anchor:'start', size:12})),
+        column('Tapered slices', [19, 17, 15, 13], [[0, .561], [.561, 1.687], [1.705, 2.679], [2.699, 3.519]], [[.562, 1.699], [1.705, 2.698], [2.699, 3.550], [3.550, 4.044]]),
+      ]});
+  },
+
+  // Part 6, Figure 6. The orders come from the tile formulas in kernels/attn_interleave.py (first version),
+  // kernels/attn_interleave_schedule.py (row 23) and kernels/dq_round.py (row 29).
+  'p6-tiles': () => {
+    const Q = FILL.attention, K = '#A8618A', N = 16, w = 12, gx = 40, gy = 44, range = [...Array(N).keys()];
+    const cell = (q, k) => `<rect x="${gx+k*w}" y="${gy+q*w}" width="${w}" height="${w}" fill="${q === 12 ? Q : k === 12 ? K : '#fff'}" stroke="#000" stroke-width=".8"/>`;
+    const orders = [
+      ['First version', 'long blocks first, short ones last', p => [N-p, N-p]],
+      ['Row 23', 'long and short take turns', p => [N-p, p+1]],
+      ['Row 29', 'each colour takes turns too', p => { const r = p % 2 ? N-1-(p-1)/2 : p/2; return [N-r, r+1]; }],
+    ];
+    const strip = ([name, what, order], j) => {
+      const y0 = 336 + j*96;
+      return text(28, y0-58, `<tspan font-weight="500">${name}</tspan>, ${what}`, {anchor:'start', size:13})
+        + range.flatMap(order).map((n, i) => `<rect x="${28+i*10}" y="${y0-n*3}" width="10" height="${n*3}" fill="${i % 2 ? K : Q}" stroke="#000" stroke-width=".8"/>`).join('')
+        + text(23, y0-43, 16, {anchor:'end', size:11}) + text(23, y0+1, 0, {anchor:'end', size:11});
+    };
+    const note = (y, fill, lines) => `<rect x="246" y="${y-11}" width="13" height="13" fill="${fill}" stroke="#000"/>` + lines.map((l, i) => text(i ? 246 : 265, y+i*16, l, {anchor:'start', size:13, weight: i ? 300 : 500})).join('');
+    return svg(564, text(gx+N*w/2, 16, 'Key tile', {size:13}) + `<text transform="translate(12 ${gy+N*w/2}) rotate(-90)" text-anchor="middle" font-size="13">Query tile</text>`
+      + [1, 13, 16].map(i => text(gx+(i-.5)*w, gy-6, i, {size:11}) + text(gx-5, gy+(i-.5)*w+4, i, {anchor:'end', size:11})).join('')
+      + range.flatMap(q => range.slice(0, q+1).map(k => cell(q, k))).join('')
+      + `<path d="M${gx+12*w},${gy+13*w}h${w}v${-w}z" fill="${K}" stroke="#000" stroke-width=".8"/>` + note(72, Q, ['Query block', 'does one row.', 'Tile 13 has', '13 pairs.']) + note(164, K, ['Key block', 'does one column.', 'Tile 13 has', '4 pairs.'])
+      + orders.map(strip).join('') + arrowRight(28, 348, 553) + text(188, 545, 'order in which the GPU starts the blocks', {size:12}),
+      'Work per thread block in the attention backward, and three orders for starting the blocks');
+  },
+
+  // Part 6, Figure 7. results/hill/skip_reverse.md and kernels/skip_lowbits.py. The sizes are calculated.
+  'p6-skip-bits': () => svg(270, text(180, 16, 'Before, 192 MiB written', {size:16, weight:500}) + bits(44, 'FP32 gradient', '128 MiB', FP32)
+      + bits(96, 'bf16 copy', '64 MiB', BF16) + text(180, 164, 'Packed, 132 MiB written', {size:16, weight:500}) + bits(192, 'bf16 copy', '64 MiB', BF16)
+      + bits(192, '&#160;&#160;&#160;low 16 bits', '64 MiB', [[16, 'mantissa', '#fff']], 180) + bits(230, '', '', [[1, '', '#333']], 170) + text(186, 248, 'carry bit, 4 MiB', {anchor:'start', size:13}),
+      'The bits stored for the skip gradient before and after packing'),
+
+  // Part 6, Figure 8. results/hill/residual28.md.
+  'p6-residual-bits': () => svg(330, bits(24, 'FP32 residual', '32 bits', FP32) + bits(84, 'Packed', '28 bits', [[4, 'code', FILL.elementwise], [1, '', FILL.attention], [23, 'mantissa', '#fff']], 60)
+      + bits(144, 'Escape plane, 8 bits, read only for code 15', '', [[8, 'exponent', FILL.elementwise]], 30, '4 3')
+      + text(180, 216, 'The codes when the row\'s RMS is 1', {size:14, weight:500})
+      + [...Array(16).keys()].map(i => `<rect x="${20+i*20}" y="244" width="20" height="24" fill="${i === 12 ? FILL.elementwise : i === 15 ? '#D9DCE0' : '#fff'}" stroke="#000" stroke-width="1.4"/>` + text(30+i*20, 260, i, {size:12, weight: i === 12 ? 500 : 300})).join('')
+      + text(20, 237, 'code', {anchor:'start', size:12}) + text(30, 286, '115', {size:12}) + text(270, 286, '127', {size:12, weight:500}) + text(310, 286, '129', {size:12}) + text(342, 286, 'other', {size:12})
+      + text(150, 286, 'FP32 exponent', {size:12}) + text(270, 304, '1.0 is here', {size:12, weight:500}),
+      'The bits stored for the residual before and after packing, and what the 4-bit codes mean'),
 };
 const only = new URLSearchParams(location.search).get('fig');
 document.getElementById('out').innerHTML = (only ? [only] : Object.keys(FIGURES)).map(k => FIGURES[k]()).join('');
