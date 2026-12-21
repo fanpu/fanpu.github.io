@@ -153,7 +153,7 @@ The weights level off in the order the formula predicts. The final weight RMS is
 
 Some of that gap is time. At weight decay 0.0333 the weights are still growing at the end. Stepping Equation 1 forward for the same number
 of steps, shown by the dashed curves, accounts for this. Five of the six runs then end 4% to 6% below the prediction. The run at weight
-decay 0.9 stays 13% below, and we do not know why. Momentum is not the main reason, since it lowers the equilibrium by only 1.3% there.
+decay 0.9 stays 13% below. Momentum is not the main reason, since it lowers the equilibrium by only 1.3% there. We look for the cause at the end of the post.
 
 The gradients behave in the opposite way. The runs with the smallest weights have the largest gradients, so larger gradients do not
 produce larger weights. For the query and key matrices there is a reason to expect this. The model normalizes queries and keys, so scaling
@@ -211,8 +211,47 @@ predicts. At learning rate 0.003, $$\eta\sqrt{t}$$ gives 0.29 after 9,375 steps.
 
 Smaller weights tend to come with larger gradients in every layer type that has weight decay, including those without query and key normalization.
 
-## What We Did Not Check
+## How Far Are We From the Toy Model?
 
-We did not log Adam's updates, so (A1) and (A2) are tested only through the weight sizes they predict. Real gradients are not independent
-between steps (A1), and Adam's running estimate lags when they change size (A2). Either could cause the remaining gap. Logging the size of each
-update and its angle to the weights would test both directly. Each setting was also run with one seed.
+The formula could come out nearly right for the wrong reasons, so we also want to check the assumptions themselves. The first six runs satisfy (A4) after warmup, and we have already solved the toy model without (A3). That leaves (A1) and (A2).
+
+### Do the Updates Grow the Weights as Fast as the Toy Model Says?
+
+In Equation 1, the updates add $$\eta^2$$ to the mean squared weight at every step. We can measure what they add in a real run. Let $$u_t$$ now be the update that AdamW actually makes, with momentum. The formula for the squared norm after one step says that the updates add $$\eta^2$$ times
+
+$$
+\underbrace{\frac{1}{n} \lVert u_t \rVert^2}_{\text{size}} \; \underbrace{- \; \frac{2(1 - \eta\lambda)}{\eta} \cdot \frac{1}{n}\, w_t \cdot u_t}_{\text{alignment}}.
+$$
+
+The first part is the size of the update. The second is positive when the step $$-\eta u_t$$ points along the current weights. The toy model with momentum gives 0.05 for the size and 0.92 to 0.95 for the alignment. The alignment is the larger part because momentum makes each step continue the last few.
+
+{% include figure.liquid
+    path="/assets/img/posts/equilibrium_norm/p7_assumptions.webp"
+    class="z-depth-1"
+    zoomable=true
+    num=5
+    alt="Stacked bars at four weight decays, with a line for the toy model just below or at 1 above each bar. The alignment part falls from 0.92 at weight decay 0.0333 to 0.89, 0.84 and 0.71 at 0.9. The size part stays between 0.04 and 0.05. The gap to the toy model is widest at weight decay 0.9."
+    caption="What one update adds to the mean squared weight, in units of LR², split into the two parts above. Attention and MLP weights at the last step of the four runs at LR 0.003. The black lines are the toy model with momentum. One step of one seed."
+%}
+
+The updates grow the weights more slowly than the toy model says, and almost all of the difference is in the alignment. The difference is also larger at higher weight decay. At weight decay 0.9 the two parts add up to 0.75, where the toy model gives 0.98.
+
+This is the 13% gap seen from another side. At equilibrium, weight decay removes exactly what the updates add, so the weights settle at $$\sqrt{0.75} \approx 0.87$$ of the formula. The split tells us which part falls short, but not yet why.
+
+### Is It Because Adam Has to Estimate the Gradient Size?
+
+This would be a failure of (A2). Adam divides by a running estimate of the gradient size, and with $$\beta_2 = 0.95$$ that estimate averages over only about 20 steps. It also includes the current gradient, so an unusually large gradient is divided by an unusually large estimate.
+
+We can test this without training anything, by simulating the toy model with Adam's estimate in place of $$\sigma$$ and with $$\beta_1 = 0.9$$. The weights then settle 1.3% below the formula at weight decay 0.1 and 2.1% below at 0.9. If we draw the gradients from a distribution with heavier tails (Student's t with 5 degrees of freedom), the gaps become 2.7% and 3.4%.
+
+So (A2) and (A3) together could explain a good part of the 4% gap at weight decay 0.1, but only a small part of the 13% gap at 0.9.
+
+### Are the Gradients Really Independent?
+
+What remains at weight decay 0.9 points to (A1). If each gradient tended to undo part of the earlier updates, the updates would line up less with the weights, which is what we see. This is our best guess and we have not tested it directly. That would take the gradients of many consecutive steps, and we only have the state at the end of each run.
+
+### Does the Toy Model Know When Training Breaks?
+
+It does not, because it has no loss. We varied $$\beta_1$$ in d8 runs with linear learning rate decay and weight decay 0.1, where the toy model predicts a final weight RMS of 0.084. For $$\beta_1$$ from 0 to 0.95, the final RMS is between 0.080 and 0.085, so momentum matters as little as the toy model says. At $$\beta_1 = 0.99$$ training broke down. The loss ended at 5.17, against 2.93 at $$\beta_1 = 0.9$$, and the weight RMS reached 1.2.
+
+Every setting in this post was run with one seed, and the split in Figure 5 comes from a single step of each run.
