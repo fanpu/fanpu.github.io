@@ -127,11 +127,33 @@ step went from 401.8 to 388.9 ms and from 402.3 to 389.3 ms, saving 12.96 and
 The projected run time (9,375 steps plus 100 evaluations, as in Part 1) fell
 3.1%, from 65.8 to 63.8 minutes.
 
+Figures 3 and 4 show the two kernels before and after, for one layer.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p4-gate-forward.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=3
+    alt="The MLP's fused forward kernel on a shared time axis, read from bottom to top. Storing, it computes the gate and up multiplies, the SiLU and the product and writes g, h and u in 4.58 ms. Recomputing, it does the same operations, writes only h and takes 2.82 ms."
+    caption="One layer's fused forward kernel when it stores the pre-activations g and u and when it leaves them for the backward pass to recompute, read from bottom to top. Each grey panel is one kernel and its height is the GPU time it took. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. Times are measured, as the mean per call in a profiled training step (job 171)."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p4-gate-backward.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=4
+    alt="The MLP's fused backward kernel on a shared time axis, read from bottom to top. Storing, it reads g, u and dy, multiplies dy by the transposed down weight and computes dg and du in 4.66 ms. Recomputing, it reads only x and dy, computes g and u with two more matrix multiplies and takes 4.72 ms."
+    caption="One layer's fused backward kernel, read like Figure 3. The recomputing kernel reads x, which is 64 MiB, where the storing one reads g and u, which are 224 MiB each. It does three matrix multiplies where the other does one. Times are measured, as the mean per call in a profiled training step (job 171)."
+%}
+
+Figure 5 adds up all 8 layers and compares each kernel with its roofline floor.
+
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p4-kernel-times.webp"
     class="img-fluid"
     zoomable=true
-    num=3
+    num=5
     alt="Paired bar chart of kernel time per training step. Forward kernel, 36.6 ms when it stores the pre-activations and 22.5 ms when it doesn't. Backward kernel, 37.3 ms when it reads them and 37.8 ms when it recomputes them. Dashed marks show calculated roofline floors at 27.2, 20.1, 35.4 and 30.2 ms."
     caption="Time per training step of the MLP's forward and backward kernels, summed over the 8 layers. The bars are measured in a profiled step (job 171). The dashed marks are the roofline floors, calculated from each kernel's FLOPs and bytes at 95.5 TFLOPS and 228 GB/s. The forward kernel got 14.1 ms faster, and the backward kernel, with three times the arithmetic, only 0.44 ms slower."
 %}
@@ -153,7 +175,7 @@ and how many of those loads it keeps in flight ahead of the arithmetic
 recomputing kernel took 5.76 ms per call with the old configuration, against
 5.06 ms for the version that read the stored values (job 169). Of the 21
 configurations timed for the recomputing kernel, most were slower than reading
-the stored values, and a few tied with it (Figure 4). The fastest was the forward kernel's own
+the stored values, and a few tied with it (Figure 6). The fastest was the forward kernel's own
 configuration, at 4.81 ms.
 These isolated times were only used to pick a configuration. In the
 profiled training step the two versions ended up within 0.06 ms per call of
@@ -165,7 +187,7 @@ what made that hold in practice.
     path="/assets/img/posts/spark-kernels/p4-launch-configs.webp"
     class="img-fluid"
     zoomable=true
-    num=4
+    num=6
     alt="Dot plot with one row per launch configuration of the recomputing backward kernel, 21 rows sorted by time per call. A grey band at about 5.0 ms marks the kernel that reads the stored pre-activations. Only the top row, the forward kernel's configuration at 4.72 to 4.83 ms, sits clearly left of the band. The old configuration sits at 5.61 to 5.82 ms. The slowest two run off the axis at 14.8 and 20.8 ms."
     caption="Isolated time per call of the recomputing backward kernel at the training shape, one row per launch configuration, measured with triton.testing.do_bench in jobs 169 and 170. Configurations timed more than once have one dot per timing, and rows are sorted by their mean. The grey band spans the two timings of the backward kernel that reads the stored pre-activations with the old configuration, 5.00 and 5.06 ms. Four configurations land inside the band, so they tie with reading the stored values. The two slowest run off the right edge, with their times written there."
 %}
