@@ -10,7 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from mlstyle import mpl as ms
 
-from style import AFTER, ATTENTION, BEFORE, DASH, INK, MATMUL, MEMORY, YELLOW, names, note, save
+from style import (AFTER, ATTENTION, BEFORE, DASH, GREY, INK, LINE, MATMUL, MEMORY, REST, YELLOW, dots, names, note,
+                   save, strong)
 
 # ---- Figure 1: waterfall of projected run time over README rows 1 to 42 ---------------------
 # (row, step ms, eval s, projected min from the README, group)
@@ -63,9 +64,8 @@ def waterfall(ax, lo, hi):
     for i in range(lo, hi):
         g = groups[i]
         ax.fill_between([x[i] - 0.5, x[i] + 0.5], proj[i], color=GROUPS[g][0] if g in GROUPS else "white", lw=0, zorder=1)
-    ax.stairs(proj[lo:hi], np.arange(lo, hi + 1) - 0.5, baseline=None, color=INK, lw=2.3, zorder=3)
+    ax.stairs(proj[lo:hi], np.arange(lo, hi + 1) - 0.5, baseline=None, color=INK, lw=LINE, zorder=3)
     ax.set_xlim(lo - 0.5, hi - 0.5)
-    ax.grid(False, axis="x")
     ax.set_xticks([ids.index(r) for r in ("1", "5", "10", "15", "20", "25", "30", "35", "42") if lo <= ids.index(r) < hi],
                   [r for r in ("1", "5", "10", "15", "20", "25", "30", "35", "42") if lo <= ids.index(r) < hi])
     ax.set_ylabel("Projected run time (min)")
@@ -84,7 +84,7 @@ note(bot, "53.9 min", (x[i15 + 1] - 0.5, proj[i15 + 1]), 6, 5, va="bottom", halo
 note(bot, "46.2 min", (x[-1] + 0.5, proj[-1]), -6, 24, "right", "bottom", halo=False)
 bot.set_xlabel("Change, by row of the README table")
 ms.titles(bot, "Rows 16 to 42, y-axis zoomed in", small=True)
-ms.fig_titles(fig, "Projected run time after each change", key={lab: c for c, lab in GROUPS.values()})
+ms.fig_titles(fig, "Projected run time after each change", key={lab: c for c, lab in GROUPS.values()}, mark="bar")
 save(fig, "p6-waterfall")
 plt.close(fig)
 
@@ -105,19 +105,19 @@ print(f"pairs: control {ctrl.mean():.2f} -> trial {trial.mean():.2f}, saving {ct
 fig, ax = plt.subplots(figsize=(4.8, 4.0))
 y = np.array([4.4, 3.4, 1.5, 0.5])
 for yi, c, t in zip(y, ctrl, trial):
-    ax.plot([c, t], [yi, yi], color=INK, lw=1.7, zorder=1)
+    ax.plot([c, t], [yi, yi], color=GREY, zorder=1)
     d = c - t
     note(ax, f"{d:.2f} ms faster" if d > 0 else f"{-d:.2f} ms slower", (max(c, t), yi), 10)
-ms.dots(ax, ctrl, y, BEFORE)
-ms.dots(ax, trial, y, AFTER)
+dots(ax, ctrl, y, BEFORE)
+dots(ax, trial, y, AFTER)
 names(ax, y, [p[0].replace(", ", "\n") for p in pairs])
 for yy, lab in ((5.2, "Control ran first"), (2.3, "Trial ran first")):
-    note(ax, lab, (282.4, yy), 7, fontweight=500)
-ax.axhline(2.8, color=INK, lw=1.2)
+    note(ax, lab, (282.4, yy), 7, fontweight=600)
+ax.axhline(2.8, color=INK, lw=LINE)
 ax.set_ylim(0, 5.7)
 ax.set_xlim(282.4, 287.4)
 ax.set_xlabel("Training time per update (ms)")
-ms.titles(ax, "One change, four paired runs", key={"Control": BEFORE, "Trial": AFTER})
+ms.titles(ax, "One change, four paired runs", key=strong({"Control": BEFORE, "Trial": AFTER}))
 save(fig, "p6-paired")
 plt.close(fig)
 
@@ -201,14 +201,14 @@ def savings_figure():
     y = np.arange(len(rows))[::-1].astype(float)
     for yi, (_, m, pct, per) in zip(y, rows):
         ax.barh(yi, pct, height=0.7, color=AFTER, zorder=2)
-        ms.dots(ax, per, [yi] * len(per), "white", scale=0.6)
+        dots(ax, per, [yi] * len(per), INK, scale=0.55)
         note(ax, f"{m:.2f}", (1, yi), 7, xycoords=("axes fraction", "data"))
     ref = SAME_CODE * 100
     top = y[0] + 1.35
-    ax.axvline(ref, color=INK, lw=1.7, ls=DASH, zorder=1)
-    ax.axvline(0, color=INK, lw=1.7, zorder=3)
+    ax.axvline(ref, color=INK, lw=LINE, ls=DASH, zorder=1)
+    ax.axvline(0, color=INK, lw=0.9, zorder=3)
     note(ax, f"Same code on\ntwo days ({ref:.1f}%)", (ref, top), -6, ha="right")
-    note(ax, "ms", (1, top), 7, xycoords=("axes fraction", "data"), fontweight=500)
+    note(ax, "ms", (1, top), 7, xycoords=("axes fraction", "data"), fontweight=600)
     names(ax, y, [r[0] for r in rows])
     ax.set_ylim(-0.7, top + 0.95)
     ax.set_xlim(-0.35, 1.72)
@@ -231,14 +231,14 @@ def order_figure():
     fig, ax = plt.subplots(figsize=(4.8, 4.4))
     y = np.arange(len(keys))[::-1].astype(float)
     for yi, a, b in zip(y, cf, tf):
-        ax.plot([a, b], [yi, yi], color=INK, lw=1.7, zorder=1)
-    ms.dots(ax, tf, y, INK)
-    ms.dots(ax, cf, y, "white")
+        ax.plot([a, b], [yi, yi], color=GREY, zorder=1)
+    dots(ax, tf, y, INK)
+    dots(ax, cf, y, REST)
     names(ax, y, [LABELS[k] for k in keys])
     ax.set_ylim(-0.6, y[0] + 0.6)
     ax.set_xlim(0, 4.6)
     ax.set_xlabel("Step time saved (ms)")
-    ms.titles(ax, "Savings looked larger\nwhen the trial ran first", key={"Control ran first": "white", "Trial ran first": INK})
+    ms.titles(ax, "Savings looked larger\nwhen the trial ran first", key={"Control ran first": REST, "Trial ran first": INK})
     save(fig, "p6-order")
     plt.close(fig)
 

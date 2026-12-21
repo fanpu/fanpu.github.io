@@ -11,7 +11,7 @@ import numpy as np
 from mlstyle import figsize
 from mlstyle import mpl as ms
 
-from style import AFTER, BEFORE, DASH, INK, names, note, save
+from style import AFTER, BEFORE, DASH, INK, LINE, STRONG, dots, names, note, save, strong
 
 M, K, N, LAYERS = 65536, 512, 1792, 8
 MiB, GiB = 2**20, 2**30
@@ -33,18 +33,17 @@ t = np.arange(len(stored))
 
 fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.8))
 for held, color in ((stored, BEFORE), (recomp, AFTER)):
-    ax.stairs(held[:-1], t, fill=True, fc=color, ec=INK, lw=2.3)
-ax.axvline(LAYERS, color=INK, lw=1.4, ls=DASH)
+    ax.stairs(held[:-1], t, fill=True, fc=color, ec=INK, lw=LINE)
+ax.axvline(LAYERS, color=INK, lw=LINE, ls=DASH)
 ax.annotate("", (LAYERS + 0.5, recomp.max()), xytext=(LAYERS + 0.5, stored.max()),
-            arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=2, shrinkA=1, shrinkB=1))
+            arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=LINE, shrinkA=1, shrinkB=1))
 note(ax, "3.5 GiB", (LAYERS + 0.8, 3.65), halo=False)
 ax.set_xticks([LAYERS / 2, LAYERS + LAYERS / 2], ["Forward", "Backward"])
-ax.grid(False, axis="x")
 ax.set_xlim(0, 2 * LAYERS)
 ax.set_ylim(0, 6.9)
 ax.set_yticks([0, 2, 4, 6])
 ms.titles(ax, "Recomputing frees 3.5 GiB at the peak", ylabel="Saved MLP tensors (GiB)",
-          key={"Store pre-activations": BEFORE, "Recompute in backward": AFTER})
+          key={"Store pre-activations": BEFORE, "Recompute in backward": AFTER}, mark="bar")
 save(fig, "p4-saved-memory")
 plt.close(fig)
 
@@ -75,15 +74,14 @@ for gi, group in enumerate(["Forward", "Backward"]):
         ax.bar(x, measured, width=width, color=color)
         note(ax, f"{measured:.1f}", (x, measured), dy=4, ha="center", va="bottom")
         fl = floor_ms(flops, nbytes)
-        ax.plot([x - width / 2, x + width / 2], [fl, fl], color=INK, lw=2, ls=(0, (1.6, 1)), solid_capstyle="butt")
+        ax.plot([x - width / 2, x + width / 2], [fl, fl], color=INK, lw=1.4, ls=(0, (2.5, 1.5)), solid_capstyle="butt")
 note(ax, "Roofline floor\n(calculated)", (GAP + width, floor_ms(*kernels[("Backward", "after")][:2])), dx=6)
 ax.set_xticks([0, GAP], ["Forward", "Backward"])
-ax.grid(False, axis="x")
 ax.set_xlim(-0.65, 2.65)
 ax.set_ylim(0, 44)
 ms.titles(ax, "Forward 14 ms faster, backward 0.4 ms slower",
           ylabel="Time per step, 8 calls (ms)",
-          key={"Store pre-activations": BEFORE, "Recompute in backward": AFTER})
+          key={"Store pre-activations": BEFORE, "Recompute in backward": AFTER}, mark="bar")
 save(fig, "p4-kernel-times")
 plt.close(fig)
 
@@ -97,7 +95,7 @@ def roofline():
     fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.95))
     x = np.logspace(np.log10(40), np.log10(3000), 400)
     ax.plot(x, np.minimum(PEAK, BW * x) / 1e12, color=INK, zorder=1)
-    ax.plot([ridge, ridge], [8, PEAK / 1e12], color=INK, lw=1.4, ls=DASH, zorder=0)
+    ax.plot([ridge, ridge], [8, PEAK / 1e12], color=INK, lw=LINE, ls=DASH, zorder=0)
     note(ax, f"Ridge ≈ {ridge:.0f}", (ridge, 8.6), dx=6, va="bottom")
     note(ax, "Compute roof, 95.5 TFLOPS", (2800, PEAK / 1e12), dy=26, ha="right", va="bottom")
     # state -> offset, alignment of the number beside its dot
@@ -110,12 +108,12 @@ def roofline():
             i = flops / nbytes
             t = min(PEAK, BW * i) / 1e12
             pts.append((i, t))
-            ms.dots(ax, [i], [t], color, scale=1.15)
+            dots(ax, [i], [t], color)
             dx, dy, ha, va = place[(group, state)]
             note(ax, f"{i:.0f}", (i, t), dx, dy, ha=ha, va=va)
         ax.annotate("", pts[1], xytext=pts[0], arrowprops=dict(
-            arrowstyle="-|>", color=INK, lw=2, shrinkA=8, shrinkB=8, connectionstyle=f"arc3,rad={rad}"))
-        note(ax, group, label_at, va="top", fontweight=500)
+            arrowstyle="-|>", color=INK, lw=LINE, shrinkA=7, shrinkB=8, connectionstyle=f"arc3,rad={rad}"))
+        note(ax, group, label_at, va="top", fontweight=600)
     ms.log_axis(ax, "x", [50, 100, 200, 500, 1000, 2000], fmt=lambda v, _: f"{v:g}")
     ms.log_axis(ax, "y", [10, 20, 50, 100], fmt=lambda v, _: f"{v:g}")
     ax.set_xlim(40, 3000)
@@ -124,7 +122,7 @@ def roofline():
     ax.set_xlabel("Arithmetic intensity (FLOPs per byte, log scale)")
     ms.titles(ax, "Recomputing moves both MLP kernels past the ridge",
               ylabel="Throughput (TFLOPS, log scale)",
-              key={"Store pre-activations": BEFORE, "Recompute in backward": AFTER})
+              key=strong({"Store pre-activations": BEFORE, "Recompute in backward": AFTER}))
     save(fig, "p4-roofline")
     plt.close(fig)
 
@@ -158,18 +156,18 @@ def launch_configs():
     XMAX = 8.0
 
     fig, ax = plt.subplots(figsize=figsize("blog", aspect=1.5))
-    ax.axvspan(min(STORED.values()), max(STORED.values()), color=BEFORE, ec=INK, lw=1.4, zorder=0.6)
+    ax.axvspan(min(STORED.values()), max(STORED.values()), color=BEFORE, ec=INK, lw=LINE, zorder=0.6)
     for row, cfg in enumerate(order):
         y = len(order) - 1 - row
         for _, t in times[cfg]:
             if t <= XMAX:
-                ms.dots(ax, [t], [y], AFTER, scale=1.2 if cfg in (OLD, CHOSEN) else 0.85)
+                dots(ax, [t], [y], AFTER, scale=1 if cfg in (OLD, CHOSEN) else 0.75)
             else:
-                ax.plot([XMAX], [y], ">", color=AFTER, mec=INK, mew=2, ms=10, clip_on=False, zorder=5)
+                ax.plot([XMAX], [y], ">", color=STRONG[AFTER], ms=8, clip_on=False, zorder=5)
                 note(ax, f"{t:.1f}", (XMAX, y), dx=-10, ha="right")
         if cfg in (OLD, CHOSEN):
             tmax = max(t for _, t in times[cfg])
-            note(ax, "Old configuration" if cfg == OLD else "Same as forward, chosen", (tmax, y), dx=18, fontweight=500)
+            note(ax, "Old configuration" if cfg == OLD else "Same as forward, chosen", (tmax, y), dx=18, fontweight=600)
     note(ax, "Reading the stored\npre-activations,\nold configuration", (max(STORED.values()), 2), dx=6)
     labels = [f"{c[0]}×{c[1]}×{c[2]}, {c[3]}, {c[4]}" for c in order][::-1]
     names(ax, range(len(order)), labels)

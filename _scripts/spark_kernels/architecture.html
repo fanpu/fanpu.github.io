@@ -1,27 +1,27 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Architecture figures for the Spark kernels series</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap">
 <style>
 body{margin:0;background:#fff}
 main{max-width:460px;margin:auto;padding:14px}
-svg{display:block;width:100%;height:auto;margin:0 0 40px;font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:300}
+svg{display:block;width:100%;height:auto;margin:0 0 40px;font-family:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;fill:#16181d}
 </style></head><body><main id="out"></main><script>
 // ---------- Kit. Coordinates are in a 360-wide viewBox, about one phone screen. ----------
-const FILL = {matmul:'#BFDBEB', elementwise:'#F5D7BF', attention:'#EFD3E2', panel:'#F2F3F5', plain:'#fff'};
-const LINE = 2.6;
-const text = (x, y, s, {anchor='middle', size=15, weight=300, color='#000'} = {}) =>
+const FILL = {matmul:'#b2d5e8', elementwise:'#eebf99', attention:'#d99abd', panel:'#F2F3F5', plain:'#fff'};
+const INK = '#16181d', LINE = 1.1;
+const text = (x, y, s, {anchor='middle', size=15, weight=400, color=INK} = {}) =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${color}">${s}</text>`;
-const tensor = s => `<tspan font-style="italic" font-weight="400">${s}</tspan>`;
+const tensor = s => `<tspan font-style="italic">${s}</tspan>`;
 const rect = (x, y, w, h, r, fill) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="#000" stroke-width="${LINE}"/>`;
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${INK}" stroke-width="${LINE}"/>`;
 const panel = (x, y, w, h, r = 11) => rect(x, y, w, h, r, FILL.panel);
 // (xc, yc) is the centre. The first line is the operation, the rest say which one it is.
 const box = (xc, yc, w, h, lines, fill, size = 13) => rect(xc - w/2, yc - h/2, w, h, 5, FILL[fill]) +
   lines.map((l, i) => text(xc, yc + size*.35 + (i - (lines.length-1)/2)*(size+2), l, {size: i ? size-1 : size})).join('');
-const circle = (x, y) => `<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#000" stroke-width="2.2"/>`;
+const circle = (x, y) => `<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="${INK}" stroke-width="${LINE}"/>`;
 const times = (x, y) => circle(x, y) + `<circle cx="${x}" cy="${y}" r="2.4"/>`;
-const plus = (x, y) => circle(x, y) + `<path d="M${x-5},${y}h10M${x},${y-5}v10" stroke="#000" stroke-width="2"/>`;
+const plus = (x, y) => circle(x, y) + `<path d="M${x-5},${y}h10M${x},${y-5}v10" stroke="${INK}" stroke-width="${LINE}"/>`;
 // A line through the points with rounded corners. The arrow's tip lands exactly on the last point.
 function wire(p, {head = true, r = 9} = {}) {
   const n = p.length, e = p[n-1], q = p[n-2], L = Math.hypot(e[0]-q[0], e[1]-q[1]);
@@ -34,7 +34,7 @@ function wire(p, {head = true, r = 9} = {}) {
   }
   d += ` L${head ? [e[0]-ux*6, e[1]-uy*6] : e}`;
   const at = (l, w) => `${e[0]-ux*l-uy*w},${e[1]-uy*l+ux*w}`;
-  return `<path d="${d}" fill="none" stroke="#000" stroke-width="${LINE}"/>` +
+  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${LINE}"/>` +
     (head ? `<polygon points="${e} ${at(11, 4.8)} ${at(8, 0)} ${at(11, -4.8)}"/>` : '');
 }
 const arrow = (x, y0, y1) => wire([[x, y0], [x, y1]]);
@@ -45,20 +45,26 @@ const label = (x, y, s, size = 14) => {
 };
 const svg = (h, body, alt) => `<svg viewBox="0 0 360 ${h}" role="img" aria-label="${alt}">${body}</svg>`;
 
+// A tensor's name and size, and its dimensions if there is room, centred on its wire. y is the baseline of the name.
+const sized = (x, y, name, lines, {w = 74, fill = '#fff'} = {}) => `<rect x="${x-w/2}" y="${y-13}" width="${w}" height="${lines.length*14+18}" fill="${fill}"/>`
+  + text(x, y, name, {size:14}) + lines.map((l, i) => text(x, y+14+i*14, l, {size:10.5})).join('');
+
 // Two columns of kernels on one time axis. pxPerMs sets the scale and step sets the gridlines, in ms.
-// Each column is {title, times: [ms, in launch order], draw}. draw gets
+// top is the room above the tallest column and bottom is extra room below the inputs.
+// shapes lists [names, dimensions, type and size] under the figure, for tensors whose dimensions don't fit on a wire.
+// Each column is {title, moved, times: [ms, in launch order], draw}. moved is what goes through memory in total. draw gets
 //   c        x of the column's centre. A full-width panel runs from -76 to 76 around it.
 //   y(ms)    y of a time
 //   edge[i]  the time at which kernel i starts. edge[i+1] is when it ends.
 //   inY      where input arrows start
 //   outY     where output arrows end
 //   kernel(i, x, w, {timeX, showTime})  the panel of kernel i, x relative to c, or a black sliver if it is too short
-//   input(x, name, size)   the name below an input arrow, with an optional second line
-//   output(x, name)        the name above an output arrow
+//   input(x, name, ...size)   the name below an input arrow, with the size under it
+//   output(x, name, size)     the name above an output arrow, with the size under it
 //   memory(x, i, name, size)   beside the line at x, just after it leaves kernel i through memory
-function timeFigure({alt, pxPerMs, step = 1, columns}) {
+function timeFigure({alt, pxPerMs, step = 1, top = 78, bottom = 0, shapes = [], columns}) {
   const totals = columns.map(col => col.times.reduce((a, b) => a + b, 0));
-  const base = 78 + Math.max(...totals)*pxPerMs, y = t => base - t*pxPerMs;
+  const base = top + Math.max(...totals)*pxPerMs, y = t => base - t*pxPerMs;
   let o = '', rows = 1;
   for (let t = 0; t <= Math.max(...totals) + .02*step; t += step)
     o += `<line x1="24" x2="354" y1="${y(t)}" y2="${y(t)}" stroke="#ddd"/>` + text(19, y(t)+4, +t.toFixed(2), {anchor:'end', size:12});
@@ -67,7 +73,7 @@ function timeFigure({alt, pxPerMs, step = 1, columns}) {
     const c = [108, 276][j], edge = [0];
     col.times.forEach(t => edge.push(edge[edge.length-1] + t));
     const outY = y(totals[j]) - 16;
-    const time = (x, yy, i, size = 13) => text(x, yy, col.times[i].toFixed(2), {anchor:'start', size, weight:500});
+    const time = (x, yy, i, size = 13) => text(x, yy, col.times[i].toFixed(2), {anchor:'start', size, weight:600});
     const kernel = (i, x, w, {timeX = x + (w < 80 ? 4 : 5), showTime = true} = {}) => {
       const h = col.times[i]*pxPerMs;
       if (h < 12) return `<rect x="${c+x}" y="${y(edge[i+1])}" width="${w}" height="${Math.max(h, 2)}"/>` +
@@ -76,11 +82,14 @@ function timeFigure({alt, pxPerMs, step = 1, columns}) {
         (showTime ? time(c+timeX, y(edge[i])-7, i, w < 50 ? 10 : w < 80 ? 12 : 13) : '');
     };
     o += col.draw({c, y, edge, inY: base+34, outY, kernel,
-      input: (x, ...lines) => { rows = Math.max(rows, lines.length); return lines.map((l, i) => label(c+x, base+48+i*16, l, i ? 12 : 14)).join(''); }, output: (x, s) => label(c+x, outY-6, s),
-      memory: (x, i, ...lines) => lines.map((l, k) => text(c+x+8, y(edge[i+1])-8-(lines.length-1-k)*14, l, {anchor:'start', size:12})).join('')});
-    o += text(c, 16, col.title, {size:16, weight:500}) + text(c, 34, totals[j].toFixed(2)+' ms', {size:13});
+      input: (x, ...lines) => { rows = Math.max(rows, lines.length); return lines.map((l, i) => label(c+x, base+48+i*14, l, i ? 10.5 : 14)).join(''); },
+      output: (x, s, size) => size ? label(c+x, outY-20, s) + label(c+x, outY-6, size, 10.5) : label(c+x, outY-6, s),
+      memory: (x, i, ...lines) => lines.map((l, k) => text(c+x+8, y(edge[i+1])-8-(lines.length-1-k)*13, l, {anchor:'start', size: k ? 10.5 : 12})).join('')});
+    o += text(c, 16, col.title, {size:16, weight:600}) + text(c, 34, totals[j].toFixed(2)+' ms'+(col.moved ? `, ${col.moved} MiB` : ''), {size:13});
   });
-  return svg(base+56+(rows-1)*16, o, alt);
+  const end = base+56+(rows-1)*14+bottom;
+  o += shapes.map(([names, dims, size], i) => text(24, end+20+i*17, names, {anchor:'start', size:12}) + text(148, end+20+i*17, dims, {anchor:'start', size:12}) + text(354, end+20+i*17, size, {anchor:'end', size:12})).join('');
+  return svg(end + (shapes.length && shapes.length*17+10), o, alt);
 }
 
 // ---------- Pieces shared by the MLP figures ----------
@@ -89,23 +98,28 @@ const downT = 'down<tspan dy="-4" font-size="8">T</tspan>';
 const split2 = (c, inY, y0, leftY, rightY) => wire([[c, inY], [c, y0], [c-38, y0], [c-38, leftY]]) + wire([[c-.1, y0], [c+40, y0], [c+40, rightY]]);
 const split = (c, inY, y0, leftY, rightY) => wire([[c, inY], [c, y0], [c-38, y0], [c-38, leftY]]) + wire([[c-.1, y0], [c+38, y0], [c+38, rightY]]);
 // SiLU on the left column, times the right column, meeting at height m.
-const gate = (c, gTop, uTop, s, m) => arrow(c-38, gTop, s+15) + box(c-38, s, 46, 30, ['SiLU'], 'elementwise', 14)
+const gate = (c, gTop, uTop, s, m) => arrow(c-38, gTop, s+15) + box(c-38, s, 38, 30, ['SiLU'], 'elementwise', 14)
   + wire([[c-38, s-15], [c-38, m], [c-11, m]]) + wire([[c+38, uTop], [c+38, m], [c+11, m]]) + times(c, m);
 // g and u leave their kernels sideways at heights gy and uy and run up to the top, saved for the backward pass.
 const saved = (c, gy, uy, outY, dx) => [[-1, gy, 'g'], [1, uy, 'u']].map(([d, y0, name]) =>
-  wire([[c+d*38, y0], [c+d*dx, y0], [c+d*dx, outY]]) + label(c+d*dx, outY-6, tensor(name)) + label(c+d*dx, outY-21, 'saved', 12)).join('');
+  wire([[c+d*38, y0], [c+d*dx, y0], [c+d*dx, outY]]) + label(c+d*dx, outY-20, tensor(name)) + label(c+d*dx, outY-6, '224 MiB', 10.5) + label(c+d*dx, outY-35, 'saved', 10.5)).join('');
 const gateBackward = ({c, outY, input, output}, m, inputs = [[-50, 'g'], [-5, 'u'], [45, 'dy']]) =>
   box(c, m, 146, 68, ['Gate backward', `${tensor('dg')} = ${tensor('dh')} · ${tensor('u')} · SiLU′(${tensor('g')})`, `${tensor('du')} = ${tensor('dh')} · SiLU(${tensor('g')})`], 'elementwise') + arrow(c-38, m-34, outY) + arrow(c+38, m-34, outY)
-  + inputs.map(([x, s]) => input(x, tensor(s))).join('') + output(-38, tensor('dg')) + output(38, tensor('du'));
+  + inputs.map(([x, s]) => input(x, tensor(s), s.length > 1 || s === 'x' ? '64 MiB' : '224 MiB')).join('') + output(-38, tensor('dg'), '224 MiB') + output(38, tensor('du'), '224 MiB');
+
+// The rows of shapes that the figures share.
+const NARROW = '65,536 × 512', WIDE = '65,536 × 1,792', B64 = 'bf16, 64 MiB', B224 = 'bf16, 224 MiB', F128 = 'fp32, 128 MiB';
+const HEADS = '<tspan font-size="9.5">64×8×1,024×64</tspan>', QK = [HEADS, 'bf16, 64 MiB'], ROTATED = [HEADS, 'fp32, 128 MiB'];
+const mlpShapes = (narrow, wide) => [[tensor(narrow), NARROW, B64], [tensor(wide), WIDE, B224]];
 
 // A strip of the bits in one value, 10 px a bit. fields is [[bits, name, fill], ...], and x is where it starts.
 const bits = (y, name, size, fields, x = 20, dash = '') => {
   const x0 = x;
   return text(x0, y-6, name, {anchor:'start', size:13}) + fields.map(([n, s, fill]) => {
-    const r = `<rect x="${x}" y="${y}" width="${n*10}" height="28" fill="${fill}" stroke="#000" stroke-width="2" stroke-dasharray="${dash}"/>` + text(x+n*5, y+18, s && (n < 5 ? s : `${s}, ${n}`), {size:12});
+    const r = `<rect x="${x}" y="${y}" width="${n*10}" height="28" fill="${fill}" stroke="${INK}" stroke-width="${LINE}" stroke-dasharray="${dash}"/>` + text(x+n*5, y+18, s && (n < 5 ? s : `${s}, ${n}`), {size:12});
     x += n*10;
     return r;
-  }).join('') + (size && text(x, y-6, size, {anchor:'end', size:13, weight:500}));
+  }).join('') + (size && text(x, y-6, size, {anchor:'end', size:13, weight:600}));
 };
 const FP32 = [[1, '', FILL.attention], [8, 'exponent', FILL.elementwise], [23, 'mantissa', '#fff']];
 const BF16 = [[1, '', FILL.attention], [8, 'exponent', FILL.elementwise], [7, 'mantissa', '#fff']];
@@ -117,66 +131,66 @@ const FIGURES = {
   // spark-llm-kernels. Times are the mean per call, over 14 calls per step for each kernel except the
   // backward rotary one, which has 15. The 2 MiB of norm scales is left out.
   'p2-split-kernels': () => timeFigure({
-    alt: 'The kernels for one query tensor on a time axis. Forward takes 1.67 ms and backward takes 2.40 ms.', pxPerMs: 150, step: .5,
+    alt: 'The kernels for one query tensor on a time axis. Forward takes 1.67 ms and backward takes 2.40 ms.', pxPerMs: 150, step: .5, top: 92,
+    shapes: [[tensor('q, q′, dq, dq′'), '64 × 8 × 1,024 × 64', B64], ['rotated '+tensor('q, dq'), '64 × 8 × 1,024 × 64', F128]],
     columns: [
-      {title: 'Forward', times: [11.988/14, 11.4164/14], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
+      {title: 'Forward', moved: 384, times: [11.988/14, 11.4164/14], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
         const rope = y(0)-39, rms = rope-49, scale = y((edge[1]+edge[2])/2)-2;
         return kernel(0, -76, 152) + kernel(1, -76, 152)
           + arrow(c, inY, rope+14) + box(c, rope, 104, 28, ['RoPE'], 'elementwise')
           + arrow(c, rope-14, rms+19) + box(c, rms, 104, 38, ['QK norm', 'find 1/RMS'], 'elementwise')
           + arrow(c, rms-19, scale+19) + box(c, scale, 104, 38, ['QK norm', '× 1/RMS'], 'elementwise') + arrow(c, scale-19, outY)
-          + input(0, tensor('q'), '64 MiB') + memory(0, 0, 'rotated '+tensor('q'), '128 MiB') + output(0, tensor('q′')+', 64 MiB');
+          + input(0, tensor('q'), '64 MiB') + memory(0, 0, 'rotated '+tensor('q'), '128 MiB') + output(0, tensor('q′'), '64 MiB');
       }},
-      {title: 'Backward', times: [22.1968/14, 12.2668/15], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
+      {title: 'Backward', moved: 512, times: [22.1968/14, 12.2668/15], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
         const norm = y(edge[1]/2), rope = y((edge[1]+edge[2])/2)-2;
         return kernel(0, -76, 152) + kernel(1, -76, 152)
           + arrow(c-40, inY, norm+22) + arrow(c+36, inY, norm+22) + box(c, norm, 140, 44, ['QK norm', 'backward'], 'elementwise', 14)
           + arrow(c, norm-22, rope+19) + box(c, rope, 104, 38, ['RoPE backward', 'cast to bf16'], 'elementwise') + arrow(c, rope-19, outY)
-          + input(-46, tensor('dq′'), '64 MiB') + input(36, 'rotated '+tensor('q'), '128 MiB, saved')
-          + memory(0, 0, 'rotated '+tensor('dq'), '128 MiB') + output(0, tensor('dq')+', 64 MiB');
+          + input(-46, tensor('dq′'), '64 MiB') + input(36, 'rotated '+tensor('q'), '128 MiB', 'saved')
+          + memory(0, 0, 'rotated '+tensor('dq'), '128 MiB') + output(0, tensor('dq'), '64 MiB');
       }},
     ]}),
 
-  // Part 2, Figures 3 and 4. One layer's queries and keys. Compiled: job 96, as above. Fused: job 160,
+  // Part 2, Figures 2 and 3. One layer's queries and keys. Compiled: job 96, as above. Fused: job 160,
   // results/rotary_v2.md. Torch compiled, k's backward ran before q's.
   'p2-rope-forward': () => {
-    const E = 'elementwise', ends = ({input, output}) =>
-      input(-40, tensor('q'), '64 MiB') + input(40, tensor('k'), '64 MiB') + output(-40, tensor('q′')) + output(40, tensor('k′'));
+    const E = 'elementwise', ends = (c, inY, outY) => [[-40, 'q'], [40, 'k']].map(([x, n]) =>
+      sized(c+x, inY+14, tensor(n), QK) + sized(c+x, outY-34, tensor(n+'′'), QK)).join('');
     return timeFigure({
-      alt: 'RoPE and QK norm forward on a time axis. Torch compiled takes 3.34 ms and fused takes 1.20 ms.', pxPerMs: 110, step: .5,
+      alt: 'RoPE and QK norm forward on a time axis, with the size of each tensor that goes through memory. Torch compiled takes 3.34 ms and moves 768 MiB. Fused takes 1.20 ms and moves 256 MiB.',
+      pxPerMs: 118, step: .5, top: 110, bottom: 28,
       columns: [
-        {title: 'Torch compiled', times: [.8563, .8563, .8155, .8155], draw: q => {
-          const {c, y, edge, inY, outY, kernel} = q;
-          return kernel(0, -76, 72) + kernel(1, 4, 72) + kernel(2, -76, 72) + kernel(3, 4, 72) + [[c-40, 0, 2], [c+40, 1, 3]].map(([x, i, j]) => {
-            const a = y(edge[i]), d = y(edge[j])-46;
+        {title: 'Torch compiled', moved: 768, times: [.8563, .8563, .8155, .8155], draw: ({c, y, edge, inY, outY, kernel}) =>
+          kernel(0, -76, 72) + kernel(1, 4, 72) + kernel(2, -76, 72) + kernel(3, 4, 72) + [[c-40, 0, 2, 'q'], [c+40, 1, 3, 'k']].map(([x, i, j, n]) => {
+            const a = y(edge[i]), d = y(edge[j])-48, mid = (y(edge[i+1]) + y(edge[j]))/2;
             return arrow(x, inY, a-20) + box(x, a-31, 60, 22, ['RoPE'], E, 12) + arrow(x, a-42, a-55) + box(x, a-72, 60, 34, ['QK norm', 'find 1/RMS'], E, 11)
-              + arrow(x, a-89, d+17) + box(x, d, 60, 34, ['QK norm', '× 1/RMS'], E, 11) + arrow(x, d-17, outY);
-          }).join('') + ends(q);
-        }},
-        {title: 'Fused', times: [9.63/8], draw: q => {
-          const {c, y, inY, outY, kernel} = q, a = y(0);
-          return kernel(0, -76, 152) + [c-40, c+40].map(x => arrow(x, inY, a-28) + box(x, a-41, 60, 26, ['RoPE'], E, 12) + arrow(x, a-54, a-78)
-            + box(x, a-91, 60, 26, ['QK norm'], E, 12) + arrow(x, a-104, outY)).join('') + ends(q);
+              + arrow(x, a-89, d+17) + box(x, d, 60, 34, ['QK norm', '× 1/RMS'], E, 11) + arrow(x, d-17, outY) + sized(x, mid-8, 'rotated '+tensor(n), ROTATED);
+          }).join('') + ends(c, inY, outY)},
+        {title: 'Fused', moved: 256, times: [9.63/8], draw: ({c, y, inY, outY, kernel}) => {
+          const a = y(0), reg = x => `<rect x="${x-32}" y="${a-79}" width="64" height="14" fill="${FILL.panel}"/>` + text(x, a-68, 'in registers', {size:10.5});
+          return kernel(0, -76, 152) + [c-40, c+40].map(x => arrow(x, inY, a-26) + box(x, a-38, 60, 24, ['RoPE'], E, 12) + arrow(x, a-50, a-94)
+            + reg(x) + box(x, a-106, 60, 24, ['QK norm'], E, 12) + arrow(x, a-118, outY)).join('') + ends(c, inY, outY);
         }},
       ]});
   },
   'p2-rope-backward': () => {
     const E = 'elementwise', stage = (x, a, d) => box(x, a, 60, 38, ['QK norm', 'backward'], E, 12) + arrow(x, a-19, d+19) + box(x, d, 60, 38, ['RoPE', 'backward'], E, 12);
-    const ends = ({input, output}) =>
-      input(-40, tensor('dq′'), '64 MiB') + input(40, tensor('dk′'), '64 MiB') + output(-40, tensor('dq')) + output(40, tensor('dk'));
+    // Each norm also reads a tensor that the forward pass saved.
+    const ends = (c, inY, outY, saved, size) => [[-40, 'q'], [40, 'k']].map(([x, n]) =>
+      sized(c+x, inY+14, tensor(`d${n}′`), [...QK, `and saved ${saved}${tensor(n)}`, size]) + sized(c+x, outY-34, tensor('d'+n), QK)).join('');
     return timeFigure({
-      alt: 'RoPE and QK norm backward on a time axis. Torch compiled takes 4.81 ms and fused takes 1.78 ms.', pxPerMs: 110, step: .5,
+      alt: 'RoPE and QK norm backward on a time axis, with the size of each tensor that goes through memory. Torch compiled takes 4.81 ms and moves 1,024 MiB. Fused takes 1.78 ms and moves 384 MiB.',
+      pxPerMs: 110, step: .5, top: 110, bottom: 56,
       columns: [
-        {title: 'Torch compiled', times: [1.5855, 1.5855, .8178, .8178], draw: q => {
-          const {c, y, edge, inY, outY, kernel} = q;
-          return kernel(0, 4, 72) + kernel(1, -76, 72) + kernel(2, 4, 72) + kernel(3, -76, 72) + [[c+40, 0, 2], [c-40, 1, 3]].map(([x, i, j]) => {
-            const a = y((edge[i]+edge[i+1])/2), d = y((edge[j]+edge[j+1])/2)-6;
-            return arrow(x, inY, a+19) + stage(x, a, d) + arrow(x, d-19, outY);
-          }).join('') + ends(q);
-        }},
-        {title: 'Fused', times: [1.77875], draw: q => {
-          const {c, y, inY, outY, kernel} = q, a = y(0)-58, d = y(0)-136;
-          return kernel(0, -76, 152) + [c-40, c+40].map(x => arrow(x, inY, a+19) + stage(x, a, d) + arrow(x, d-19, outY)).join('') + ends(q);
+        {title: 'Torch compiled', moved: '1,024', times: [1.5855, 1.5855, .8178, .8178], draw: ({c, y, edge, inY, outY, kernel}) =>
+          kernel(0, 4, 72) + kernel(1, -76, 72) + kernel(2, 4, 72) + kernel(3, -76, 72) + [[c+40, 0, 2, 'k'], [c-40, 1, 3, 'q']].map(([x, i, j, n]) => {
+            const a = y((edge[i]+edge[i+1])/2), d = y((edge[j]+edge[j+1])/2)-6, mid = (y(edge[i+1]) + y(edge[j]))/2;
+            return arrow(x, inY, a+19) + stage(x, a, d) + arrow(x, d-19, outY) + sized(x, mid-8, 'rotated '+tensor('d'+n), ROTATED);
+          }).join('') + ends(c, inY, outY, 'rot. ', 'fp32, 128 MiB')},
+        {title: 'Fused', moved: 384, times: [1.77875], draw: ({c, y, inY, outY, kernel}) => {
+          const a = y(0)-58, d = y(0)-136;
+          return kernel(0, -76, 152) + [c-40, c+40].map(x => arrow(x, inY, a+19) + stage(x, a, d) + arrow(x, d-19, outY)).join('') + ends(c, inY, outY, '', 'bf16, 64 MiB');
         }},
       ]});
   },
@@ -184,52 +198,55 @@ const FIGURES = {
   // Part 3, Figure 2. Sizes for 65,536 tokens in bf16, with widths 512 and 1,792.
   'p3-swiglu': () => {
     const gate = 105, up = 255, c = 180;
-    const flow = (x, y, name, size, anchor = 'start') => text(x, y, `${tensor(name)} ${size}`, {anchor, size:13});
+    const flow = (x, y, name, size, anchor = 'start') => text(x, y-6, `${tensor(name)} ${size}`, {anchor, size:13}) + text(x, y+7, size === '64 MiB' ? NARROW : WIDE, {anchor, size:10.5});
     return svg(452, panel(34, 58, 292, 330, 20)
       + wire([[c, 420], [c, 366], [gate, 366], [gate, 344]]) + wire([[c, 366], [up, 366], [up, 344]])
       + box(gate, 320, 112, 46, ['Linear', 'gate'], 'matmul', 16) + box(up, 320, 112, 46, ['Linear', 'up'], 'matmul', 16)
-      + arrow(gate, 297, 268) + box(gate, 250, 112, 34, ['SiLU'], 'elementwise', 16)
-      + wire([[gate, 233], [gate, 196], [c-11, 196]]) + wire([[up, 297], [up, 196], [c+11, 196]]) + times(c, 196)
+      + arrow(gate, 297, 261) + box(gate, 243, 112, 34, ['SiLU'], 'elementwise', 16)
+      + wire([[gate, 226], [gate, 196], [c-11, 196]]) + wire([[up, 297], [up, 196], [c+11, 196]]) + times(c, 196)
       + arrow(c, 185, 144) + box(c, 120, 112, 46, ['Linear', 'down'], 'matmul', 16) + arrow(c, 97, 34)
       + text(c, 24, 'Output', {size:18}) + text(c, 442, 'Input', {size:18})
-      + flow(c+8, 409, 'x', '64 MiB') + flow(gate+8, 288, 'g', '224 MiB') + flow(up-8, 262, 'u', '224 MiB', 'end')
-      + flow(c+8, 169, 'h', '224 MiB') + flow(c+8, 80, 'y', '64 MiB') + text(38, 409, '65,536 tokens', {anchor:'start', size:12}),
+      + flow(c+8, 409, 'x', '64 MiB') + flow(gate+8, 283, 'g', '224 MiB') + flow(up-8, 236, 'u', '224 MiB', 'end')
+      + flow(c+8, 169, 'h', '224 MiB') + flow(c+8, 80, 'y', '64 MiB') + text(38, 409, '65,536 tokens, bf16', {anchor:'start', size:12}),
       'The SwiGLU MLP with the size of each tensor');
   },
   // Part 3, Figure 7. Torch compiled: job 96. Fused: job 155 (results/adopt_gated_mlp.md), whose down
   // projection wasn't reported, so both columns use job 96's.
   'p3-gate-forward': () => {
     const down = ({c, y, edge, outY, kernel, output}, i, from) => {
-      const d = y((edge[i]+edge[i+1])/2) - 4;
-      return kernel(i, -54, 108) + arrow(c, from, d+19) + box(c, d, 66, 38, ['Linear', 'down'], 'matmul') + arrow(c, d-19, outY) + output(0, tensor('y'));
+      const d = y((edge[i]+edge[i+1])/2) - 12;
+      return kernel(i, -54, 108) + arrow(c, from, d+19) + box(c, d, 66, 38, ['Linear', 'down'], 'matmul') + arrow(c, d-19, outY) + output(0, tensor('y'), '64 MiB');
     };
     return timeFigure({
-      alt: 'The MLP forward on a time axis. Torch compiled takes 8.76 ms and fused takes 6.44 ms.', pxPerMs: 48,
+      alt: 'The MLP forward on a time axis. Torch compiled takes 8.76 ms and moves 1,536 MiB. Fused takes 6.44 ms and moves 1,024 MiB.', pxPerMs: 48, top: 106,
+      shapes: mlpShapes('x, y', 'g, u, h'),
       columns: [
-        {title: 'Torch compiled', times: [32.10/16, 32.10/16, 23.352/8, 14.65/8], draw: q => {
+        {title: 'Torch compiled', moved: '1,536', times: [32.10/16, 32.10/16, 23.352/8, 14.65/8], draw: q => {
           const {c, y, edge, inY, outY, kernel, input, memory} = q, g = y(edge[1]/2)-4, u = y((edge[1]+edge[2])/2)-4, s = y(edge[2])-52, m = y(edge[3])+30;
           return kernel(0, -72, 68) + kernel(1, 4, 68) + kernel(2, -72, 144) + down(q, 3, m-11) + split(c, inY, y(0)+18, g+19, u+19)
             + box(c-38, g, 56, 38, ['Linear', 'gate'], 'matmul') + box(c+38, u, 56, 38, ['Linear', 'up'], 'matmul')
-            + gate(c, g-19, u-19, s, m) + saved(c, g-29, u-29, outY, 82) + input(0, tensor('x')) + memory(-38, 0, tensor('g')) + memory(38, 1, tensor('u')) + memory(0, 2, tensor('h'));
+            + gate(c, g-19, u-19, s, m) + saved(c, g-29, u-29, outY, 82) + input(0, tensor('x'), '64 MiB')
+            + sized(c-38, y(edge[1])-34, tensor('g'), ['224 MiB'], {w:44}) + sized(c+38, y(edge[2])-34, tensor('u'), ['224 MiB'], {w:44, fill:FILL.panel}) + memory(0, 2, tensor('h'), '224 MiB');
         }},
-        {title: 'Fused', times: [36.837/8, 14.65/8], draw: q => {
+        {title: 'Fused', moved: '1,024', times: [36.837/8, 14.65/8], draw: q => {
           const {c, y, edge, inY, outY, kernel, input, memory} = q, g = y(0)-50, s = g-70, m = y(edge[1])+30;
           return kernel(0, -76, 152) + down(q, 1, m-11) + split(c, inY, y(0)+18, g+19, g+19)
             + box(c-38, g, 56, 38, ['Linear', 'gate'], 'matmul') + box(c+38, g, 56, 38, ['Linear', 'up'], 'matmul')
-            + gate(c, g-19, g-19, s, m) + saved(c, g-28, g-28, outY, 67) + input(0, tensor('x')) + memory(0, 0, tensor('h'));
+            + gate(c, g-19, g-19, s, m) + saved(c, g-28, g-28, outY, 62) + input(0, tensor('x'), '64 MiB') + memory(0, 0, tensor('h'), '224 MiB');
         }},
       ]});
   },
   // Part 3, Figure 8. Torch compiled: job 96. Fused: job 155.
   'p3-gate-backward': () => timeFigure({
-    alt: 'The gate backward on a time axis. Torch compiled takes 6.90 ms and fused takes 4.66 ms.', pxPerMs: 52,
+    alt: 'The gate backward on a time axis. Torch compiled takes 6.90 ms and moves 1,408 MiB. Fused takes 4.66 ms and moves 960 MiB.', pxPerMs: 52, top: 92,
+    shapes: mlpShapes('dy', 'g, u, dh, dg, du'),
     columns: [
-      {title: 'Torch compiled', times: [2.02, 4.88], draw: q => {
+      {title: 'Torch compiled', moved: '1,408', times: [2.02, 4.88], draw: q => {
         const {c, y, edge, inY, kernel, memory} = q, d = y(edge[1]/2)-5, m = y((edge[1]+edge[2])/2);
         return kernel(0, 14, 62) + kernel(1, -76, 152, {timeX:-44}) + arrow(c-50, inY, m+34) + arrow(c-5, inY, m+34)
-          + arrow(c+45, inY, d+19) + box(c+45, d, 48, 38, ['Linear', downT], 'matmul') + arrow(c+45, d-19, m+34) + gateBackward(q, m) + memory(45, 0, tensor('dh'));
+          + arrow(c+45, inY, d+19) + box(c+45, d, 48, 38, ['Linear', downT], 'matmul') + arrow(c+45, d-19, m+34) + gateBackward(q, m) + sized(c+45, y(edge[1])-34, tensor('dh'), ['224 MiB'], {w:44, fill:FILL.panel});
       }},
-      {title: 'Fused', times: [37.290/8], draw: q => {
+      {title: 'Fused', moved: 960, times: [37.290/8], draw: q => {
         const {c, y, edge, inY, kernel} = q, d = y(0)-54, m = y(edge[1])+62;
         return kernel(0, -76, 152, {timeX:-44}) + arrow(c-50, inY, m+34) + arrow(c-5, inY, m+34)
           + arrow(c+45, inY, d+19) + box(c+45, d, 48, 38, ['Linear', downT], 'matmul') + arrow(c+45, d-19, m+34) + gateBackward(q, m);
@@ -240,18 +257,20 @@ const FIGURES = {
     const body = ({c, inY, outY, input, output}, p, s, n) => arrow(c, inY, p+19) + box(c, p, 76, 38, ['Linear', 'down'], 'matmul') + arrow(c, p-19, s+11)
       + wire([[c+66, inY], [c+66, s], [c+11, s]]) + plus(c, s) + arrow(c, s-11, n+17) + wire([[c, s-26], [c+66, s-26], [c+66, outY]])
       + box(c, n, 86, 34, ['RMSNorm'], 'elementwise', 14) + arrow(c, n-17, outY)
-      + input(0, tensor('h'), '224 MiB') + input(57, 'residual', '128 MiB') + output(57, 'residual') + output(-12, 'normalized');
+      + input(0, tensor('h'), '224 MiB') + input(57, 'residual', '128 MiB') + output(57, 'residual', '128 MiB') + output(-12, 'normalized', '64 MiB');
     return timeFigure({
-      alt: 'Down projection, residual add and RMSNorm on a time axis. Torch compiled takes 3.28 ms and fused takes 2.95 ms.', pxPerMs: 110, step: .5,
+      alt: 'Down projection, residual add and RMSNorm on a time axis. Torch compiled takes 3.28 ms and moves 672 MiB. Fused takes 2.95 ms and moves 544 MiB.', pxPerMs: 110, step: .5, top: 92,
+      shapes: [[tensor('h'), WIDE, B224], [tensor('y')+', normalized', NARROW, B64], ['residual', NARROW, F128]],
       columns: [
-        {title: 'Torch compiled', times: [11.8583/8, 12.5838/7], draw: q => q.kernel(0, -54, 108) + q.kernel(1, -76, 152)
-          + body(q, q.y(.74)-4, q.y(q.edge[1])-56, q.y(q.edge[2])+44) + q.memory(0, 0, tensor('y')+' 64 MiB')},
-        {title: 'Fused', times: [20.6446/7], draw: q => q.kernel(0, -76, 152) + body(q, q.y(0)-62, q.y(0)-150, q.y(q.edge[1])+54)},
+        {title: 'Torch compiled', moved: 672, times: [11.8583/8, 12.5838/7], draw: q => q.kernel(0, -54, 108) + q.kernel(1, -76, 152)
+          + body(q, q.y(.74)-4, q.y(q.edge[1])-56, q.y(q.edge[2])+44) + q.memory(0, 0, tensor('y'), '64 MiB')},
+        {title: 'Fused', moved: 544, times: [20.6446/7], draw: q => q.kernel(0, -76, 152) + body(q, q.y(0)-62, q.y(0)-150, q.y(q.edge[1])+54)},
       ]});
   },
   // Part 3, Figure 10. Before: job 145. After: job 149 (results/merged_qkv.md).
   'p3-qkv-kernels': () => timeFigure({
-    alt: 'The query, key and value backward on a time axis. Three weights take 8.66 ms and one merged weight takes 7.50 ms.', pxPerMs: 72,
+    alt: 'The query, key and value backward on a time axis. Three weights take 8.66 ms and one merged weight takes 7.50 ms.', pxPerMs: 72, top: 92,
+    shapes: [[tensor('dq, dk, dv, dx'), NARROW, B64], ['merged gradient', '65,536 × 1,536', 'bf16, 192 MiB'], ['output gradient', NARROW, F128]],
     columns: [
       {title: 'Three weights', times: [16.16/8, 16.11/24, 15.17/24, 16.11/24, 15.17/24, 16.11/24, 15.17/24, 19.14/7], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
         const r = y(1.01)-6, n = y(edge[7])-58, m = y(edge[8])+44;
@@ -261,7 +280,7 @@ const FIGURES = {
             + box(c+x, a, 32, 20, [tensor('dW')], 'matmul', 12) + box(c+x, d, 32, 20, [tensor('dx')], 'matmul', 12) + arrow(w, d-10, n+13);
         }).join('') + arrow(c-38, inY, r+19) + arrow(c+2, inY, r+19) + box(c-24, r, 78, 38, ['RoPE + norm', 'backward'], 'elementwise', 12)
           + box(c, n, 144, 26, ['Add the 3 parts'], 'elementwise') + arrow(c, n-13, m+19) + box(c, m, 96, 38, ['RMSNorm', 'backward'], 'elementwise') + arrow(c, m-19, outY)
-          + input(-38, tensor('dq′')) + input(2, tensor('dk′')) + input(65, tensor('dv')) + output(0, 'gradient');
+          + input(-38, tensor('dq′'), '64 MiB') + input(2, tensor('dk′'), '64 MiB') + input(65, tensor('dv'), '64 MiB') + output(0, 'gradient', '128 MiB');
       }},
       {title: 'Merged', times: [20.47/8, 9.75/8, 1.59501, 14.87/7], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
         const r = y(1.28)-4, j = y(edge[1])+16, a = y((edge[1]+edge[2])/2)-6, d = y((edge[2]+edge[3])/2)-6, m = y((edge[3]+edge[4])/2)-4;
@@ -271,7 +290,7 @@ const FIGURES = {
           + wire([[c-20, r-19], [c-20, j]], {head:false}) + wire([[c+54, r-13], [c+54, j], [c-38, j], [c-38, a+15]]) + wire([[c+37.9, j], [c+38, j], [c+38, d+15]])
           + box(c-38, a, 56, 30, [tensor('dW')], 'matmul') + box(c+38, d, 56, 30, [tensor('dx')], 'matmul') + arrow(c+38, d-15, m+19)
           + box(c, m, 100, 38, ['RMSNorm', 'backward'], 'elementwise') + arrow(c, m-19, outY)
-          + input(-38, tensor('dq′')) + input(2, tensor('dk′')) + input(54, tensor('dv')) + output(0, 'gradient');
+          + input(-38, tensor('dq′'), '64 MiB') + input(2, tensor('dk′'), '64 MiB') + input(54, tensor('dv'), '64 MiB') + output(0, 'gradient', '128 MiB');
       }},
     ]}),
 
@@ -280,22 +299,24 @@ const FIGURES = {
     const fused = keep => ({c, y, edge, inY, outY, kernel, input, output}) => {
       const g = y(0)-46, s = g-58, m = s-32;
       return kernel(0, -76, 152) + split(c, inY, y(0)+18, g+19, g+19) + box(c-38, g, 56, 38, ['Linear', 'gate'], 'matmul') + box(c+38, g, 56, 38, ['Linear', 'up'], 'matmul')
-        + gate(c, g-19, g-19, s, m) + arrow(c, m-11, outY) + input(0, tensor('x')) + output(0, tensor('h'))
-        + (keep ? saved(c, g-26, g-26, outY, 67) : '');
+        + gate(c, g-19, g-19, s, m) + arrow(c, m-11, outY) + input(0, tensor('x'), '64 MiB') + output(0, tensor('h'), '224 MiB')
+        + (keep ? saved(c, g-26, g-26, outY, 62) : '');
     };
     return timeFigure({
-      alt: 'The fused gate forward on a time axis. Storing g and u takes 4.58 ms and not storing them takes 2.82 ms.', pxPerMs: 58,
-      columns: [{title: 'Store', times: [36.615/8], draw: fused(true)}, {title: 'Recompute', times: [22.542/8], draw: fused(false)}]});
+      alt: 'The fused gate forward on a time axis. Storing g and u takes 4.58 ms and moves 736 MiB. Not storing them takes 2.82 ms and moves 288 MiB.', pxPerMs: 58, top: 106,
+      shapes: mlpShapes('x', 'g, u, h'),
+      columns: [{title: 'Store', moved: 736, times: [36.615/8], draw: fused(true)}, {title: 'Recompute', moved: 288, times: [22.542/8], draw: fused(false)}]});
   },
   'p4-gate-backward': () => timeFigure({
-    alt: 'The fused gate backward on a time axis. Reading g and u takes 4.66 ms and recomputing them takes 4.72 ms.', pxPerMs: 58,
+    alt: 'The fused gate backward on a time axis. Reading g and u takes 4.66 ms and moves 960 MiB. Recomputing them takes 4.72 ms and moves 576 MiB.', pxPerMs: 58, top: 92,
+    shapes: mlpShapes('x, dy', 'g, u, dg, du'),
     columns: [
-      {title: 'Store', times: [37.314/8], draw: q => {
+      {title: 'Store', moved: 960, times: [37.314/8], draw: q => {
         const {c, y, edge, inY, kernel} = q, d = y(0)-60, m = y(edge[1])+70;
         return kernel(0, -76, 152, {timeX:-44}) + arrow(c-50, inY, m+34) + arrow(c-3, inY, m+34)
           + arrow(c+45, inY, d+19) + box(c+45, d, 42, 38, ['Linear', downT], 'matmul', 12) + arrow(c+45, d-19, m+34) + gateBackward(q, m, [[-50, 'g'], [-3, 'u'], [45, 'dy']]);
       }},
-      {title: 'Recompute', times: [37.754/8], draw: q => {
+      {title: 'Recompute', moved: 576, times: [37.754/8], draw: q => {
         const {c, y, edge, inY, kernel} = q, d = y(0)-60, m = y(edge[1])+70;
         return kernel(0, -76, 152, {timeX:-44}) + wire([[c-26, inY], [c-26, y(0)+18], [c-50, y(0)+18], [c-50, d+19]]) + wire([[c-26, y(0)+18], [c-3, y(0)+18], [c-3, d+19]]) + arrow(c+45, inY, d+19)
           + [[-50, 'gate', 'g'], [-3, 'up', 'u'], [45, downT, '']].map(([x, n, t]) => box(c+x, d, 42, 38, ['Linear', n], 'matmul', 12) + arrow(c+x, d-19, m+34)
@@ -306,19 +327,20 @@ const FIGURES = {
 
   // Part 5, Figure 2. Jobs 96 and 99 (results/onepass_ce.md).
   'p5-loss-backward': () => timeFigure({
-    alt: 'The loss backward on a time axis. Torch compiled takes 18.79 ms and the fused kernel takes 4.41 ms.', pxPerMs: 26, step: 2,
+    alt: 'The loss backward on a time axis. Torch compiled takes 18.79 ms and moves 4,093 MiB. The fused kernel takes 4.41 ms and moves 1,024 MiB.', pxPerMs: 26, step: 2, top: 92,
+    shapes: [['logits, d logits', '65,536 × 4,096', 'bf16, 512 MiB'], ['one-hot targets', '65,472 × 4,096', 'fp32, 1,023 MiB']],
     columns: [
-      {title: 'Torch compiled', times: [5.650, .076, 4.134, 8.933], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
+      {title: 'Torch compiled', moved: '4,093', times: [5.650, .076, 4.134, 8.933], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
         const f = y(2.8), s = y((edge[2]+edge[3])/2), m = y((edge[3]+edge[4])/2);
-        return kernel(0, -54, 108) + kernel(2, -54, 108) + kernel(3, -76, 152) + arrow(c-66, inY, y(edge[1])+2) + arrow(c+66, inY, m+22)
-          + box(c, f, 92, 38, ['Fill with 0', 'logits-sized'], 'elementwise') + arrow(c, f-19, s+19) + box(c, s, 92, 38, ['Sum', 'each row'], 'elementwise') + arrow(c, s-19, m+22)
+        return kernel(0, -54, 108) + kernel(2, -40, 100) + kernel(3, -76, 152, {timeX:-59}) + arrow(c-66, inY, y(edge[1])+2) + arrow(c-66, y(edge[2]), m+22) + arrow(c+66, inY, m+22)
+          + box(c, f, 92, 38, ['Fill with 0', 'logits-sized'], 'elementwise') + arrow(c, f-19, s+19) + box(c+10, s, 78, 38, ['Sum', 'each row'], 'elementwise') + arrow(c, s-19, m+22)
           + box(c, m, 144, 44, ['softmax − target'], 'elementwise', 14) + arrow(c, m-22, outY) + kernel(1, -76, 130, {showTime:false})
-          + text(c-82, y(edge[2])-6, '0.08', {anchor:'start', size:13, weight:500}) + input(-54, 'targets') + input(58, 'logits', '512 MiB') + output(0, 'd logits');
+          + text(c-62, y(edge[2])-5, '0.08', {anchor:'start', size:10, weight:600}) + text(c-59, y(edge[3])-42, 'one-hot', {anchor:'start', size:12}) + text(c-59, y(edge[3])-28, '1,023 MiB', {anchor:'start', size:10.5}) + input(-54, 'targets') + input(58, 'logits', '512 MiB') + output(0, 'd logits', '512 MiB');
       }},
-      {title: 'Fused', times: [4.413], draw: ({c, y, inY, outY, kernel, input, output}) => {
+      {title: 'Fused', moved: '1,024', times: [4.413], draw: ({c, y, inY, outY, kernel, input, output}) => {
         const m = y(2.2)-4;
         return kernel(0, -76, 152, {timeX:-60}) + arrow(c-66, inY, m+22) + arrow(c+66, inY, m+22) + box(c, m, 144, 44, ['softmax − target'], 'elementwise', 14) + arrow(c, m-22, outY)
-          + input(-54, 'targets') + input(58, 'logits', '512 MiB') + output(0, 'd logits');
+          + input(-54, 'targets') + input(58, 'logits', '512 MiB') + output(0, 'd logits', '512 MiB');
       }},
     ]}),
   // Part 5, Figure 3. Job 183 (results/head_loss.md).
@@ -326,54 +348,60 @@ const FIGURES = {
     const body = ({c, inY, outY, input, output}, p, s) => arrow(c, inY, p+19) + box(c, p, 84, 38, ['Linear', 'head'], 'matmul') + arrow(c, p-19, s+17)
       + box(c, s, 92, 34, ['Log-sum-exp'], 'elementwise') + arrow(c, s-17, outY) + input(0, tensor('x'), '64 MiB') + output(0, 'loss');
     return timeFigure({
-      alt: 'The output head and loss forward on a time axis. Torch compiled takes 6.83 ms and fused takes 3.85 ms.', pxPerMs: 64,
+      alt: 'The output head and loss forward on a time axis. Torch compiled takes 6.83 ms and moves 1,088 MiB. Fused takes 3.85 ms and moves 576 MiB.', pxPerMs: 64, top: 92,
+      shapes: [[tensor('x'), NARROW, B64], ['logits', '65,536 × 4,096', 'bf16, 512 MiB']],
       columns: [
-        {title: 'Torch compiled', times: [.074, 4.649, 2.075, .034], draw: q => {
+        {title: 'Torch compiled', moved: '1,088', times: [.074, 4.649, 2.075, .034], draw: q => {
           const {y, edge, kernel, memory} = q;
-          return kernel(1, -54, 108) + kernel(2, -54, 108) + body(q, y((edge[1]+edge[2])/2), y((edge[2]+edge[3])/2)-4) + kernel(0, -54, 108) + kernel(3, -54, 108) + memory(0, 1, 'logits');
+          return kernel(1, -54, 108) + kernel(2, -54, 108) + body(q, y((edge[1]+edge[2])/2), y((edge[2]+edge[3])/2)-4) + kernel(0, -54, 108) + kernel(3, -54, 108) + memory(0, 1, 'logits', '512 MiB');
         }},
-        {title: 'Fused', times: [.074, 3.720, .055], draw: q => {
+        {title: 'Fused', moved: 576, times: [.074, 3.720, .055], draw: q => {
           const {c, y, outY, kernel, output} = q, p = y(1.1), s = y(2.95);
           return kernel(1, -76, 152) + body(q, p, s) + kernel(0, -54, 108, {showTime:false}) + kernel(2, -54, 108, {showTime:false})
-            + text(c+18, y(0)+16, '0.07', {anchor:'start', size:13, weight:500}) + text(c-50, y(q.edge[3])-6, '0.06', {anchor:'start', size:13, weight:500})
-            + wire([[c, y(1.95)], [c+66, y(1.95)], [c+66, outY]]) + output(54, 'logits');
+            + text(c+18, y(0)+16, '0.07', {anchor:'start', size:13, weight:600}) + text(c-50, y(q.edge[3])-6, '0.06', {anchor:'start', size:13, weight:600})
+            + wire([[c, y(1.95)], [c+66, y(1.95)], [c+66, outY]]) + output(54, 'logits', '512 MiB');
         }},
       ]});
   },
   // Part 5, Figure 4. Jobs 183 and 188 (results/head_bwd.md).
   'p5-head-backward': () => timeFigure({
-    alt: 'The output head and loss backward on a time axis. Torch compiled takes 11.07 ms and fused takes 7.75 ms.', pxPerMs: 42,
+    alt: 'The output head and loss backward on a time axis. Torch compiled takes 11.07 ms and moves 2,176 MiB. Fused takes 7.75 ms and moves 1,152 MiB.', pxPerMs: 42, top: 92,
+    shapes: [['logits, d logits', '65,536 × 4,096', 'bf16, 512 MiB'], [tensor('dx'), NARROW, B64]],
     columns: [
-      {title: 'Torch compiled', times: [4.562, 3.332, 3.138, .037], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
+      {title: 'Torch compiled', moved: '2,176', times: [4.562, 3.332, 3.138, .037], draw: ({c, y, edge, inY, outY, kernel, input, output, memory}) => {
         const g = y(2.28), w = y((edge[1]+edge[2])/2), x = y((edge[2]+edge[3])/2);
         return kernel(0, -76, 152) + kernel(1, -76, 72) + kernel(2, 4, 72) + arrow(c, inY, g+22) + box(c, g, 136, 44, ['softmax − target'], 'elementwise', 14)
           + arrow(c-38, g-22, w+17) + arrow(c+38, g-22, x+17) + box(c-38, w, 58, 34, ['Linear', 'for '+tensor('dW')], 'matmul', 12) + box(c+38, x, 58, 34, ['Linear', 'for '+tensor('dx')], 'matmul', 12)
-          + arrow(c-38, w-17, outY) + arrow(c+38, x-17, outY) + kernel(3, -76, 72, {showTime:false}) + text(c-74, y(edge[4])-6, '0.04', {anchor:'start', size:13, weight:500})
-          + input(0, 'logits', '512 MiB') + output(-38, tensor('dW')) + output(38, tensor('dx'));
+          + arrow(c-38, w-17, outY) + arrow(c+38, x-17, outY) + kernel(3, -76, 72, {showTime:false}) + text(c-74, y(edge[4])-6, '0.04', {anchor:'start', size:13, weight:600})
+          + sized(c+38, y(edge[1])-60, 'd logits', ['512 MiB'], {w:52})
+          + input(0, 'logits', '512 MiB') + output(-38, tensor('dW'), '8 MiB') + output(38, tensor('dx'), '64 MiB');
       }},
-      {title: 'Fused', times: [3.941, 3.733, .077], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
+      {title: 'Fused', moved: '1,152', times: [3.941, 3.733, .077], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
         const z = y(0), u = y(edge[1]);
         return kernel(0, -76, 72) + kernel(1, 4, 72) + split(c, inY, z+16, z-32, u-32)
           + [[c-38, z, 'dW'], [c+38, u, 'dx']].map(([x, q, n]) => box(x, q-49, 58, 34, ['softmax', '− target'], 'elementwise', 12) + arrow(x, q-66, q-94)
             + box(x, q-111, 58, 34, ['Linear', 'for '+tensor(n)], 'matmul', 12) + arrow(x, q-128, outY)).join('')
-          + kernel(2, -76, 72, {showTime:false}) + text(c-74, y(edge[3])-6, '0.08', {anchor:'start', size:13, weight:500})
-          + input(0, 'logits', '512 MiB') + output(-38, tensor('dW')) + output(38, tensor('dx'));
+          + kernel(2, -76, 72, {showTime:false}) + text(c-74, y(edge[3])-6, '0.08', {anchor:'start', size:13, weight:600})
+          + input(0, 'logits', '512 MiB') + output(-38, tensor('dW'), '8 MiB') + output(38, tensor('dx'), '64 MiB');
       }},
     ]}),
   // Part 5, Figures 5 and 6. Job 189 (results/adopt_fused_attention.md).
   'p5-attention-forward': () => {
     const body = ({c, inY, outY, input, output}, r, a) => arrow(c-38, inY, r+19) + arrow(c+2, inY, r+19) + arrow(c+54, inY, a+22) + box(c-24, r, 78, 38, ['RoPE', '+ QK norm'], 'elementwise', 12)
       + arrow(c-38, r-19, a+22) + arrow(c+2, r-19, a+22) + box(c, a, 140, 44, ['Attention'], 'attention', 15) + arrow(c, a-22, outY)
-      + input(-38, tensor('q')) + input(2, tensor('k')) + input(54, tensor('v')) + output(0, tensor('o'));
+      + input(-38, tensor('q'), '64 MiB') + input(2, tensor('k'), '64 MiB') + input(54, tensor('v'), '64 MiB') + output(0, tensor('o'), '64 MiB');
     return timeFigure({
-      alt: 'Attention with RoPE and QK norm forward on a time axis. Separate kernels take 2.57 ms and the fused one takes 2.18 ms.', pxPerMs: 110, step: .5,
+      alt: 'Attention with RoPE and QK norm forward on a time axis. Separate kernels take 2.57 ms and the fused one takes 2.18 ms.', pxPerMs: 110, step: .5, top: 92,
+      shapes: [[tensor('q, k, v, q′, k′, o'), '64 × 8 × 1,024 × 64', B64]],
       columns: [
-        {title: 'Separate', times: [9.867/8, 10.672/8], draw: q => q.kernel(0, -76, 98) + q.kernel(1, -76, 152) + body(q, q.y(.6)-6, q.y((q.edge[1]+q.edge[2])/2)-4)},
+        {title: 'Separate', times: [9.867/8, 10.672/8], draw: q => q.kernel(0, -76, 98) + q.kernel(1, -76, 152, {timeX:23}) + body(q, q.y(.6)-6, q.y((q.edge[1]+q.edge[2])/2)-4)
+          + ['q′', 'k′'].map((n, i) => sized(q.c-38+i*40, q.y(q.edge[1])-26, tensor(n), ['64 MiB'], {w:36, fill:FILL.panel})).join('')},
         {title: 'Fused', times: [17.479/8], draw: q => q.kernel(0, -76, 152) + body(q, q.y(0)-62, q.y(0)-164)},
       ]});
   },
   'p5-attention-backward': () => timeFigure({
-    alt: 'Attention with RoPE and QK norm backward on a time axis. Separate kernels take 8.22 ms and fused ones take 4.79 ms.', pxPerMs: 62,
+    alt: 'Attention with RoPE and QK norm backward on a time axis. Separate kernels take 8.22 ms and fused ones take 4.79 ms.', pxPerMs: 62, top: 92,
+    shapes: [[tensor('do, dq, dk, dv'), '64 × 8 × 1,024 × 64', B64], [tensor('dq')+' before the cast', '64 × 8 × 1,024 × 64', F128]],
     columns: [
       {title: 'Separate', times: [10.665/8, 27.667/8, 7.946/8, 19.470/8], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
         const s = y(.666)-6, a = y((edge[1]+edge[2])/2), q = y((edge[2]+edge[3])/2)-7, r = y((edge[3]+edge[4])/2)-4;
@@ -382,7 +410,8 @@ const FIGURES = {
           + box(c, a, 140, 44, ['Attention', 'backward'], 'attention', 14) + arrow(c-38, a-22, q+12) + box(c-38, q, 58, 24, ['Cast '+tensor('dq')], 'elementwise', 12)
           + arrow(c-38, q-12, r+19) + arrow(c+8, a-22, r+19) + box(c-20, r, 78, 38, ['RoPE + norm', 'backward'], 'elementwise', 12) + arrow(c-38, r-19, outY) + arrow(c+8, r-19, outY)
           + arrow(c+54, a-22, r+13) + box(c+52, r, 38, 26, ['Copy'], 'elementwise', 12) + arrow(c+54, r-13, outY)
-          + input(0, tensor('do')) + output(-38, tensor('dq')) + output(8, tensor('dk')) + output(54, tensor('dv'));
+          + sized(c-38, y(edge[2])+30, tensor('dq'), ['128 MiB'], {w:44, fill:FILL.panel})
+          + input(0, tensor('do'), '64 MiB') + output(-38, tensor('dq'), '64 MiB') + output(8, tensor('dk'), '64 MiB') + output(54, tensor('dv'), '64 MiB');
       }},
       {title: 'Fused', times: [18.005/8, 20.300/8], draw: ({c, y, edge, inY, outY, kernel, input, output}) => {
         const z = y(0), s = z-34, a = z-70, r = z-112, u = y(edge[1]), a2 = u-42, r2 = u-106;
@@ -390,30 +419,31 @@ const FIGURES = {
           + box(c-38, s, 62, 24, ['Row sums'], 'elementwise', 12) + arrow(c-38, s-12, a+12) + box(c-38, a, 62, 24, [tensor('dq')], 'attention') + arrow(c-38, a-12, r+16)
           + box(c-38, r, 62, 32, ['RoPE, norm', 'backward'], 'elementwise', 11) + arrow(c-38, r-16, outY) + box(c+43, a2, 54, 28, [tensor('dk')+', '+tensor('dv')], 'attention')
           + arrow(c+30, a2-14, r2+23) + box(c+34, r2, 50, 46, ['RoPE,', 'norm', 'backward'], 'elementwise', 11) + arrow(c+30, r2-23, outY) + arrow(c+66, a2-14, outY)
-          + input(0, tensor('do')) + output(-38, tensor('dq')) + output(30, tensor('dk')) + output(66, tensor('dv'));
+          + input(0, tensor('do'), '64 MiB') + output(-38, tensor('dq'), '64 MiB') + output(26, tensor('dk'), '64 MiB') + output(65, tensor('dv'), '64 MiB');
       }},
     ]}),
 
   // Part 6, Figure 3. Before: job 512. After: job 542 (results/hill/profile512.json and profile542.json).
   // Job 512 reports the gate and up multiplies as one row of 16 calls. The casts of dW to float32 are left out.
   'p6-weight-gradients': () => {
-    const X = [-50, 0, 50], names = ['down', 'gate', 'up'], out = ({output}) => X.map((x, i) => output(x, tensor('dW'))).join('');
+    const X = [-50, 0, 50], names = ['down', 'gate', 'up'], out = ({output}) => X.map((x, i) => output(x, tensor('dW'), '1.75 MiB')).join('');
     return timeFigure({
-      alt: 'The three MLP weight gradients of one layer on a time axis. Separate kernels take 4.57 ms and the grouped one takes 4.19 ms.', pxPerMs: 80,
+      alt: 'The three MLP weight gradients of one layer on a time axis. Separate kernels take 4.57 ms and the grouped one takes 4.19 ms.', pxPerMs: 80, top: 92,
+      shapes: [[tensor('x, dy'), NARROW, B64], [tensor('h, dg, du'), WIDE, B224], [tensor('dW'), '512 × 1,792', 'bf16, 1.75 MiB']],
       columns: [
         {title: 'Separate', times: [12.4174/8, 24.1325/16, 24.1325/16], draw: q => {
           const {c, y, edge, inY, outY, kernel, input} = q;
           return X.map((x, i) => {
             const m = y((edge[i]+edge[i+1])/2)-6;
             return kernel(i, x-23, 46) + arrow(c+x+5, inY, m+18) + arrow(c+x+15, inY, m+18) + box(c+x, m, 36, 36, ['Linear', names[i]], 'matmul', 11) + arrow(c+x, m-18, outY);
-          }).join('') + input(-40, tensor('h, dy')) + input(10, tensor('x, dg')) + input(60, tensor('x, du')) + out(q);
+          }).join('') + input(-40, tensor('h, dy'), '224 + 64', 'MiB') + input(10, tensor('x, dg'), '64 + 224', 'MiB') + input(60, tensor('x, du'), '64 + 224', 'MiB') + out(q);
         }},
         {title: 'Grouped', times: [33.4974/8], draw: q => {
           const {c, y, inY, outY, kernel, input} = q, m = y(2.1);
           return kernel(0, -76, 152, {timeX:-37}) + arrow(c-60, inY, m+18) + arrow(c-40, inY, m+18) + arrow(c-4, inY, m+18) + arrow(c+59, inY, m+18)
             + wire([[c+25, inY], [c+25, m+44], [c+9, m+44], [c+9, m+18]]) + wire([[c+25, m+44], [c+41, m+44], [c+41, m+18]])
             + X.map((x, i) => box(c+x, m, 40, 36, ['Linear', names[i]], 'matmul', 12) + arrow(c+x, m-18, outY)).join('')
-            + input(-60, tensor('h')) + input(-38, tensor('dy')) + input(-4, tensor('dg')) + input(25, tensor('x')) + input(59, tensor('du')) + out(q);
+            + input(-62, tensor('h'), '224', 'MiB') + input(-38, tensor('dy'), '64', 'MiB') + input(-4, tensor('dg'), '224', 'MiB') + input(25, tensor('x'), '64', 'MiB') + input(59, tensor('du'), '224', 'MiB') + out(q);
         }},
       ]});
   },
@@ -422,7 +452,7 @@ const FIGURES = {
     const L = 92, R = 268, small = (x, y, s, o) => text(x, y, s, {size:12, ...o});
     // The tensor in memory with one tile marked, and the tile's copy in shared memory.
     const cells = (x, y, nx, ny, w, on) => Array.from({length: nx*ny}, (_, i) => [i % nx, Math.floor(i/nx)]).map(([a, b]) =>
-      `<rect x="${x+a*w}" y="${y+b*w}" width="${w}" height="${w}" fill="${on(a, b) ? FILL.matmul : '#fff'}" stroke="#000" stroke-width="1"/>`).join('');
+      `<rect x="${x+a*w}" y="${y+b*w}" width="${w}" height="${w}" fill="${on(a, b) ? FILL.matmul : '#fff'}" stroke="${INK}" stroke-width=".7"/>`).join('');
     const base = (c, tileC, col) => panel(c-82, 40, 164, 232) + small(c-74, 58, 'Thread block', {anchor:'start'})
       + box(tileC, 84, 76, 28, ['Multiply'], 'matmul') + arrow(tileC, 134, 98)
       + cells(tileC-28, 137, 4, 2, 14, () => true) + small(tileC-4, 181, 'shared memory', {size:11})
@@ -434,7 +464,7 @@ const FIGURES = {
       + arrow(R-28, 366, 333) + box(R-28, 316, 76, 34, ['TMA'], 'plain', 15) + arrow(R-28, 299, 186)
       + box(R+48, 236, 58, 28, ['threads'], 'plain', 12) + wire([[R+48, 250], [R+48, 316], [R+10, 316]]) + small(R+48, 338, 'one request')
       + box(R+51, 151, 50, 26, ['barrier'], 'plain', 12) + arrow(R+48, 164, 222) + wire([[R-28, 202], [R+13, 202], [R+13, 151], [R+26, 151]], {r:6})
-      + text(L, 18, 'Threads copy', {size:16, weight:500}) + text(R, 18, 'TMA copies', {size:16, weight:500}),
+      + text(L, 18, 'Threads copy', {size:16, weight:600}) + text(R, 18, 'TMA copies', {size:16, weight:600}),
       'A schematic of a tile being copied into shared memory by a block\'s threads and by the TMA');
   },
 
@@ -460,7 +490,7 @@ const FIGURES = {
   // kernels/attn_interleave_schedule.py (row 23) and kernels/dq_round.py (row 29).
   'p6-tiles': () => {
     const Q = FILL.attention, K = '#A8618A', N = 16, w = 12, gx = 40, gy = 44, range = [...Array(N).keys()];
-    const cell = (q, k) => `<rect x="${gx+k*w}" y="${gy+q*w}" width="${w}" height="${w}" fill="${q === 12 ? Q : k === 12 ? K : '#fff'}" stroke="#000" stroke-width=".8"/>`;
+    const cell = (q, k) => `<rect x="${gx+k*w}" y="${gy+q*w}" width="${w}" height="${w}" fill="${q === 12 ? Q : k === 12 ? K : '#fff'}" stroke="${INK}" stroke-width=".6"/>`;
     const orders = [
       ['First version', 'long blocks first, short ones last', p => [N-p, N-p]],
       ['Row 23', 'long and short take turns', p => [N-p, p+1]],
@@ -468,32 +498,32 @@ const FIGURES = {
     ];
     const strip = ([name, what, order], j) => {
       const y0 = 336 + j*96;
-      return text(28, y0-58, `<tspan font-weight="500">${name}</tspan>, ${what}`, {anchor:'start', size:13})
-        + range.flatMap(order).map((n, i) => `<rect x="${28+i*10}" y="${y0-n*3}" width="10" height="${n*3}" fill="${i % 2 ? K : Q}" stroke="#000" stroke-width=".8"/>`).join('')
+      return text(28, y0-58, `<tspan font-weight="600">${name}</tspan>, ${what}`, {anchor:'start', size:13})
+        + range.flatMap(order).map((n, i) => `<rect x="${28+i*10}" y="${y0-n*3}" width="10" height="${n*3}" fill="${i % 2 ? K : Q}" stroke="${INK}" stroke-width=".6"/>`).join('')
         + text(23, y0-43, 16, {anchor:'end', size:11}) + text(23, y0+1, 0, {anchor:'end', size:11});
     };
-    const note = (y, fill, lines) => `<rect x="246" y="${y-11}" width="13" height="13" fill="${fill}" stroke="#000"/>` + lines.map((l, i) => text(i ? 246 : 265, y+i*16, l, {anchor:'start', size:13, weight: i ? 300 : 500})).join('');
+    const note = (y, fill, lines) => `<rect x="246" y="${y-11}" width="13" height="13" fill="${fill}" stroke="${INK}" stroke-width="${LINE}"/>` + lines.map((l, i) => text(i ? 246 : 265, y+i*16, l, {anchor:'start', size:13, weight: i ? 400 : 600})).join('');
     return svg(564, text(gx+N*w/2, 16, 'Key tile', {size:13}) + `<text transform="translate(12 ${gy+N*w/2}) rotate(-90)" text-anchor="middle" font-size="13">Query tile</text>`
       + [1, 13, 16].map(i => text(gx+(i-.5)*w, gy-6, i, {size:11}) + text(gx-5, gy+(i-.5)*w+4, i, {anchor:'end', size:11})).join('')
       + range.flatMap(q => range.slice(0, q+1).map(k => cell(q, k))).join('')
-      + `<path d="M${gx+12*w},${gy+13*w}h${w}v${-w}z" fill="${K}" stroke="#000" stroke-width=".8"/>` + note(72, Q, ['Query block', 'does one row.', 'Tile 13 has', '13 pairs.']) + note(164, K, ['Key block', 'does one column.', 'Tile 13 has', '4 pairs.'])
+      + `<path d="M${gx+12*w},${gy+13*w}h${w}v${-w}z" fill="${K}" stroke="${INK}" stroke-width=".6"/>` + note(72, Q, ['Query block', 'does one row.', 'Tile 13 has', '13 pairs.']) + note(164, K, ['Key block', 'does one column.', 'Tile 13 has', '4 pairs.'])
       + orders.map(strip).join('') + arrowRight(28, 348, 553) + text(188, 545, 'order in which the GPU starts the blocks', {size:12}),
       'Work per thread block in the attention backward, and three orders for starting the blocks');
   },
 
   // Part 6, Figure 7. results/hill/skip_reverse.md and kernels/skip_lowbits.py. The sizes are calculated.
-  'p6-skip-bits': () => svg(270, text(180, 16, 'Before, 192 MiB written', {size:16, weight:500}) + bits(44, 'FP32 gradient', '128 MiB', FP32)
-      + bits(96, 'bf16 copy', '64 MiB', BF16) + text(180, 164, 'Packed, 132 MiB written', {size:16, weight:500}) + bits(192, 'bf16 copy', '64 MiB', BF16)
+  'p6-skip-bits': () => svg(270, text(180, 16, 'Before, 192 MiB written', {size:16, weight:600}) + bits(44, 'FP32 gradient', '128 MiB', FP32)
+      + bits(96, 'bf16 copy', '64 MiB', BF16) + text(180, 164, 'Packed, 132 MiB written', {size:16, weight:600}) + bits(192, 'bf16 copy', '64 MiB', BF16)
       + bits(192, '&#160;&#160;&#160;low 16 bits', '64 MiB', [[16, 'mantissa', '#fff']], 180) + bits(230, '', '', [[1, '', '#333']], 170) + text(186, 248, 'carry bit, 4 MiB', {anchor:'start', size:13}),
       'The bits stored for the skip gradient before and after packing'),
 
   // Part 6, Figure 8. results/hill/residual28.md.
   'p6-residual-bits': () => svg(330, bits(24, 'FP32 residual', '32 bits', FP32) + bits(84, 'Packed', '28 bits', [[4, 'code', FILL.elementwise], [1, '', FILL.attention], [23, 'mantissa', '#fff']], 60)
       + bits(144, 'Escape plane, 8 bits, read only for code 15', '', [[8, 'exponent', FILL.elementwise]], 30, '4 3')
-      + text(180, 216, 'The codes when the row\'s RMS is 1', {size:14, weight:500})
-      + [...Array(16).keys()].map(i => `<rect x="${20+i*20}" y="244" width="20" height="24" fill="${i === 12 ? FILL.elementwise : i === 15 ? '#D9DCE0' : '#fff'}" stroke="#000" stroke-width="1.4"/>` + text(30+i*20, 260, i, {size:12, weight: i === 12 ? 500 : 300})).join('')
-      + text(20, 237, 'code', {anchor:'start', size:12}) + text(30, 286, '115', {size:12}) + text(270, 286, '127', {size:12, weight:500}) + text(310, 286, '129', {size:12}) + text(342, 286, 'other', {size:12})
-      + text(150, 286, 'FP32 exponent', {size:12}) + text(270, 304, '1.0 is here', {size:12, weight:500}),
+      + text(180, 216, 'The codes when the row\'s RMS is 1', {size:14, weight:600})
+      + [...Array(16).keys()].map(i => `<rect x="${20+i*20}" y="244" width="20" height="24" fill="${i === 12 ? FILL.elementwise : i === 15 ? '#D9DCE0' : '#fff'}" stroke="${INK}" stroke-width="${LINE}"/>` + text(30+i*20, 260, i, {size:12, weight: i === 12 ? 600 : 400})).join('')
+      + text(20, 237, 'code', {anchor:'start', size:12}) + text(30, 286, '115', {size:12}) + text(270, 286, '127', {size:12, weight:600}) + text(310, 286, '129', {size:12}) + text(342, 286, 'other', {size:12})
+      + text(150, 286, 'FP32 exponent', {size:12}) + text(270, 304, '1.0 is here', {size:12, weight:600}),
       'The bits stored for the residual before and after packing, and what the 4-bit codes mean'),
 };
 const only = new URLSearchParams(location.search).get('fig');

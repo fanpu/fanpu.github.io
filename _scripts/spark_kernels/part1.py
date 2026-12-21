@@ -8,7 +8,8 @@ import numpy as np
 from mlstyle import figsize
 from mlstyle import mpl as ms
 
-from style import AFTER, ATTENTION, BEFORE, DASH, INK, MATMUL, MEMORY, REST, YELLOW, names, note, save
+from style import (AFTER, ATTENTION, BEFORE, DASH, GREY, INK, LINE, MATMUL, MEMORY, REST, YELLOW, dots, names, note,
+                   save, strong)
 
 # ---- Figure 1: GPU time per training step by kernel group (job 96) --------------------------
 groups = [  # (label, ms per step, kind)
@@ -38,7 +39,7 @@ names(ax, y, labels)
 ax.set_xlim(0, 240)
 ax.set_xlabel("GPU time per training step (ms)")
 ms.titles(ax, "Matrix multiplies are 39% of a 501 ms step",
-          key={"Matrix multiply": MATMUL, "Attention": ATTENTION, "Elementwise or reduction": MEMORY})
+          key={"Matrix multiply": MATMUL, "Attention": ATTENTION, "Elementwise or reduction": MEMORY}, mark="bar")
 save(fig, "step-breakdown")
 plt.close(fig)
 
@@ -66,19 +67,19 @@ ridge = PEAK * 1e12 / BW
 fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.86))
 x = np.logspace(-1.3, 4, 400)
 ax.plot(x, np.minimum(PEAK, BW * x / 1e12), color=INK, zorder=1)
-ax.plot([ridge, ridge], [0.005, PEAK], color=INK, lw=1.4, ls=DASH, zorder=0)
+ax.plot([ridge, ridge], [0.005, PEAK], color=INK, lw=LINE, ls=DASH, zorder=0)
 note(ax, f"Ridge ≈ {ridge:.0f}\nFLOPs/byte", (ridge, 0.013), dx=-6, ha="right", va="bottom")
 note(ax, "Memory roof, 228 GB/s", (0.33, BW * 0.33 / 1e12), dx=-4, dy=9, va="bottom", rotation=45,
      rotation_mode="anchor")
 note(ax, "Compute roof, 95.5 TFLOPS", (10000, PEAK), dy=5, ha="right", va="bottom")
 
 train = [(intensity(*shape), t) for name, shape, t in mm if name != "8192 × 8192 × 8192"]
-ms.dots(ax, [i for i, _ in train], [t for _, t in train], MATMUL)
+dots(ax, [i for i, _ in train], [t for _, t in train], MATMUL)
 note(ax, "Training-shape\nmatrix multiplies", (255, 52.9), dx=-14, dy=3, ha="right")
 I_big = intensity(8192, 8192, 8192)
-ms.dots(ax, [I_big], [95.5], MATMUL)
+dots(ax, [I_big], [95.5], MATMUL)
 note(ax, "8192³ matrix\nmultiply", (10000, 95.5), dy=-23, ha="right", va="top")
-ms.dots(ax, [add_I], [add_T], MEMORY)
+dots(ax, [add_I], [add_T], MEMORY)
 note(ax, "a + b", (add_I, add_T), dx=10, dy=-2)
 
 ms.log_axis(ax, "x", [0.1, 1, 10, 100, 1000, 10000], fmt=lambda v, _: f"{v:g}")
@@ -103,17 +104,17 @@ def upgrade_figure():
     y = [5.2, 3, 2, 1, 0]
     fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.8))
     for (_, old, new), yi in zip(rows, y):
-        ax.plot([old, new], [yi, yi], color=INK, zorder=1)
+        ax.plot([old, new], [yi, yi], color=GREY, zorder=1)
         note(ax, f"+{new - old:.1f}", (new, yi), dx=10)
-    ms.dots(ax, [r[1] for r in rows], y, BEFORE)
-    ms.dots(ax, [r[2] for r in rows], y, AFTER)
-    ax.text(0.025, 3.9, "Training shapes", transform=ax.get_yaxis_transform(), fontweight=500, va="center")
+    dots(ax, [r[1] for r in rows], y, BEFORE)
+    dots(ax, [r[2] for r in rows], y, AFTER)
+    ax.text(0.025, 3.9, "Training shapes", transform=ax.get_yaxis_transform(), fontweight=600, va="center")
     names(ax, y, [r[0] for r in rows])
     ax.set_ylim(-0.6, 5.9)
     ax.set_xlim(40, 108)
     ax.set_xlabel("Matrix multiply throughput (TFLOPS)")
     ms.titles(ax, "PyTorch 2.14.1 runs every matrix multiply faster",
-              key={"PyTorch 2.9.1": BEFORE, "PyTorch 2.14.1": AFTER})
+              key=strong({"PyTorch 2.9.1": BEFORE, "PyTorch 2.14.1": AFTER}))
     save(fig, "p1-upgrade")
     plt.close(fig)
 
@@ -189,12 +190,12 @@ def projected_figure():
         ax.barh(yi, train, color=BEFORE, height=0.6)
         ax.barh(yi, evals, left=train, color=YELLOW, height=0.6)
         note(ax, f"{train:.1f}", (train / 2, yi), ha="center", halo=False)
-        note(ax, f"{train + evals:.1f}", (train + evals, yi), dx=6, dy=7, fontweight=500)
+        note(ax, f"{train + evals:.1f}", (train + evals, yi), dx=6, dy=7, fontweight=600)
         note(ax, f"evals {evals:.1f}", (train + evals, yi), dx=6, dy=-7)
     names(ax, y, [r[0] for r in rows])
     ax.set_xlim(0, 135)
     ax.set_xlabel("Projected time for a full run (minutes)")
-    ms.titles(ax, "Two changes take 19 minutes off a run", key={"Training steps": BEFORE, "Evaluations": YELLOW})
+    ms.titles(ax, "Two changes take 19 minutes off a run", key={"Training steps": BEFORE, "Evaluations": YELLOW}, mark="bar")
     save(fig, "p1-projected")
     plt.close(fig)
 
@@ -208,8 +209,8 @@ def paper_figure(rows, title, xlabel, xlim, ticks, name, aspect, extra=None):
     fig, ax = plt.subplots(figsize=figsize("blog", aspect=aspect))
     ys = np.arange(len(rows))[::-1]
     for y, (_, value, text, colour, official) in zip(ys, rows):
-        ax.plot([xlim[0], value], [y, y], color=INK, zorder=1)
-        ms.dots(ax, [value], [y], colour if official else REST, scale=1.15)
+        ax.plot([xlim[0], value], [y, y], color=GREY, zorder=1)
+        dots(ax, [value], [y], colour if official else REST)
         note(ax, text, (value, y), dx=11)
     if extra:
         extra(ax, ys)
@@ -236,7 +237,7 @@ def arithmetic_figure():
     ]
 
     def measured(ax, ys):
-        ax.plot([95.5], [ys[2]], "|", ms=15, mew=2.5, color=INK, zorder=4)
+        ax.plot([95.5], [ys[2]], "|", ms=14, mew=1.8, color=INK, zorder=4)
         note(ax, "95.5 measured", (95.5, ys[2]), dx=-2, dy=8, ha="right", va="bottom")
 
     paper_figure(rows, "Tensor cores far outpace CUDA cores", "Peak throughput (TFLOPS, log scale)",
