@@ -8,14 +8,9 @@ Figure 3 is drawn in architecture.html.
 """
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Patch
-from mlstyle import figsize
 from mlstyle import mpl as ms
-from mlstyle import tokens as T
 
-from style import AFTER, ATTENTION, BEFORE, BLUE, INK, INK2, INK3, MEMORY, ORANGE, SKY, save
-
-ms.use("blog")
+from style import AFTER, ATTENTION, BEFORE, DASH, INK, MATMUL, MEMORY, YELLOW, names, note, save
 
 # ---- Figure 1: waterfall of projected run time over README rows 1 to 42 ---------------------
 # (row, step ms, eval s, projected min from the README, group)
@@ -43,21 +38,20 @@ for name, step, ev, proj, _ in rows:  # projection = 9,375 steps + 100 evals, as
     assert abs((9375 * step / 1e3 + 100 * ev) / 60 - proj) < 0.015, name
 
 GROUPS = {  # key, colour, label in the key
-    "p1": (BEFORE, "Part 1, PyTorch and compiler"),
-    "p2": (MEMORY, "Part 2, kernel fusion"),
-    "p3": (BLUE, "Part 3, epilogue fusion"),
-    "p4": (SKY, "Part 4, recomputation"),
-    "p5": (ATTENTION, "Part 5, online softmax"),
-    "p6": (ORANGE, "Part 6, this post"),
-    "re": (T.MUTED[1], "Same code re-measured"),
+    "p1": (BEFORE, "Part 1, compiler"),
+    "p2": (MATMUL, "Part 2, fusion"),
+    "p3": (YELLOW, "Part 3, epilogue"),
+    "p4": (MEMORY, "Part 4, recompute"),
+    "p5": (ATTENTION, "Part 5, softmax"),
+    "p6": (AFTER, "Part 6, this post"),
 }
-names = [r[0] for r in rows]
+ids = [r[0] for r in rows]
 proj = np.array([r[3] for r in rows])
 groups = [r[4] for r in rows]
 x = np.arange(len(rows))
 
 # Totals quoted in the post (calculated from the README rows)
-i15, i42 = names.index("15"), names.index("42")
+i15, i42 = ids.index("15"), ids.index("42")
 tail = {g: sum(proj[i - 1] - proj[i] for i in range(i15 + 1, i42 + 1) if groups[i] == g) for g in ("p3", "p6", "re")}
 small = sum(abs(proj[i] / proj[i - 1] - 1) < 0.01 for i in range(i15 + 1, i42 + 1))
 print(f"rows 16-42: {proj[i15]:.2f} -> {proj[i42]:.2f} min ({1 - proj[i42] / proj[i15]:.1%} less); "
@@ -65,49 +59,32 @@ print(f"rows 16-42: {proj[i15]:.2f} -> {proj[i42]:.2f} min ({1 - proj[i42] / pro
 
 
 def waterfall(ax, lo, hi):
+    """The projected time as a staircase. The area under each step has the colour of its change."""
     for i in range(lo, hi):
-        if groups[i] == "start":
-            ax.bar(x[i], proj[i], width=0.72, color=INK2)
-            continue
-        a, b = proj[i - 1], proj[i]
-        c = GROUPS[groups[i]][0]
-        ax.bar(x[i], abs(a - b), bottom=min(a, b), width=0.72, color=c, linewidth=0)
-        if i + 1 < hi:  # connector to the next bar
-            ax.plot([x[i] + 0.36, x[i] + 0.64], [b, b], color=INK3, lw=0.5, zorder=0)
+        g = groups[i]
+        ax.fill_between([x[i] - 0.5, x[i] + 0.5], proj[i], color=GROUPS[g][0] if g in GROUPS else "white", lw=0, zorder=1)
+    ax.stairs(proj[lo:hi], np.arange(lo, hi + 1) - 0.5, baseline=None, color=INK, lw=2.3, zorder=3)
+    ax.set_xlim(lo - 0.5, hi - 0.5)
+    ax.grid(False, axis="x")
+    ax.set_xticks([ids.index(r) for r in ("1", "5", "10", "15", "20", "25", "30", "35", "42") if lo <= ids.index(r) < hi],
+                  [r for r in ("1", "5", "10", "15", "20", "25", "30", "35", "42") if lo <= ids.index(r) < hi])
+    ax.set_ylabel("Projected run time (min)")
 
 
-fig, (top, bot) = plt.subplots(2, 1, figsize=figsize("blog", aspect=1.25))
+fig, (top, bot) = plt.subplots(2, 1, figsize=(4.8, 7.2))
 waterfall(top, 0, len(rows))
 top.set_ylim(0, 118)
-top.set_xlim(-0.8, len(rows) - 0.2)
-tick_rows = ["1", "5", "10", "15", "20", "25", "30", "35", "42"]
-for ax in (top, bot):
-    ax.set_xticks([names.index(r) for r in tick_rows], tick_rows)
-top.annotate("101.8 min", (-0.36, proj[0]), xytext=(0, 3), textcoords="offset points", va="bottom",
-             fontsize=8, color=INK2)
-top.annotate("46.2 min", (x[-1], proj[-1]), xytext=(0, -4), textcoords="offset points", ha="right", va="top",
-             fontsize=8, color=INK2)
-# mark the zoomed range
-top.axvspan(i15 + 0.5, len(rows) - 0.2, color=T.MUTED[1], alpha=0.22, lw=0, zorder=0)
-top.annotate("Zoomed below", (i15 + 0.7, 104), fontsize=8, color=INK2, va="center")
-top.set_ylabel("Projected run time (min)")
-top.set_title("All 42 rows, from zero", fontsize=9, color=INK, pad=6)
+note(top, "101.8 min", (-0.5, proj[0]), 6, 4, va="bottom", halo=False)
+note(top, "46.2 min", (x[-1] + 0.5, proj[-1]), -6, 5, "right", "bottom", halo=False)
+ms.titles(top, "All 42 rows", small=True)
 
 waterfall(bot, i15 + 1, len(rows))
-bot.annotate("55.13 min after row 15", (x[i15 + 1] + 0.36, proj[i15]), xytext=(4, 0), textcoords="offset points",
-             ha="left", va="center", fontsize=8, color=INK2)
-bot.annotate("46.24 min", (x[-1], proj[-1]), xytext=(0, -4), textcoords="offset points", ha="right", va="top",
-             fontsize=8, color=INK2)
-bot.set_xlim(i15 + 0.2, len(rows) - 0.2)
-bot.set_ylim(44.6, 56)
-bot.set_ylabel("Projected run time (min)")
-bot.set_xlabel("Row of the README table")
-bot.set_title("Rows 16 to 42, y-axis zoomed in", fontsize=9, color=INK, pad=6)
-
-handles = [Patch(color=c) for c, _ in GROUPS.values()]
-fig.legend(handles, [lab for _, lab in GROUPS.values()], loc="outside lower center", ncol=2, frameon=False,
-           fontsize=8, handlelength=1.0, handleheight=0.8, columnspacing=1.4, labelcolor=INK)
-ms.fig_titles(fig, "Projected run time after each change")
+bot.set_ylim(44, 56)
+note(bot, "53.9 min", (x[i15 + 1] - 0.5, proj[i15 + 1]), 6, 5, va="bottom", halo=False)
+note(bot, "46.2 min", (x[-1] + 0.5, proj[-1]), -6, 24, "right", "bottom", halo=False)
+bot.set_xlabel("Change, by row of the README table")
+ms.titles(bot, "Rows 16 to 42, y-axis zoomed in", small=True)
+ms.fig_titles(fig, "Projected run time after each change", key={lab: c for c, lab in GROUPS.values()})
 save(fig, "p6-waterfall")
 plt.close(fig)
 
@@ -125,22 +102,20 @@ print(f"pairs: control {ctrl.mean():.2f} -> trial {trial.mean():.2f}, saving {ct
       f"control-first {np.mean(ctrl[:2] - trial[:2]):.3f}, trial-first {np.mean(ctrl[2:] - trial[2:]):.3f}; "
       f"control range {ctrl.max() - ctrl.min():.2f} ms")
 
-fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.62))
-y = np.array([4.2, 3.2, 1.6, 0.6])
+fig, ax = plt.subplots(figsize=(4.8, 4.0))
+y = np.array([4.4, 3.4, 1.5, 0.5])
 for yi, c, t in zip(y, ctrl, trial):
-    ax.plot([c, t], [yi, yi], color=INK3, lw=1.0, zorder=1)
+    ax.plot([c, t], [yi, yi], color=INK, lw=1.7, zorder=1)
     d = c - t
-    txt = f"{d:.2f} ms faster" if d > 0 else f"{-d:.2f} ms slower"
-    ax.annotate(txt, (max(c, t), yi), xytext=(8, 0), textcoords="offset points", va="center",
-                fontsize=8, color=INK2)
+    note(ax, f"{d:.2f} ms faster" if d > 0 else f"{-d:.2f} ms slower", (max(c, t), yi), 10)
 ms.dots(ax, ctrl, y, BEFORE)
 ms.dots(ax, trial, y, AFTER)
-ax.set_yticks(y, [p[0] for p in pairs])
-ax.tick_params(axis="y", length=0)
-for yy, lab in ((4.85, "Control ran first"), (2.25, "Trial ran first")):
-    ax.annotate(lab, (282.45, yy), fontsize=8, color=INK, fontweight="bold", va="center")
-ax.set_ylim(0.1, 5.25)
-ax.set_xlim(282.4, 286.9)
+names(ax, y, [p[0].replace(", ", "\n") for p in pairs])
+for yy, lab in ((5.2, "Control ran first"), (2.3, "Trial ran first")):
+    note(ax, lab, (282.4, yy), 7, fontweight=500)
+ax.axhline(2.8, color=INK, lw=1.2)
+ax.set_ylim(0, 5.7)
+ax.set_xlim(282.4, 287.4)
 ax.set_xlabel("Training time per update (ms)")
 ms.titles(ax, "One change, four paired runs", key={"Control": BEFORE, "Trial": AFTER})
 save(fig, "p6-paired")
@@ -192,22 +167,22 @@ SAME_CODE = 507.76 / 500.13 - 1  # rows 3 and 3b of the README, the same code on
 
 # Short names on both figures, with the README row in brackets.
 LABELS = {
-    "17": "CPU work during AdamW (17)",
-    "18f": "TMA in MLP forward (18)",
-    "18b": "TMA in MLP backward (18)",
-    "22": "TMA for attention outputs (22)",
-    "24": "Packed skip gradients (24)",
-    "26": "More packed skip gradients (26)",
-    "27": "Grouped weight gradients (27)",
+    "17": "CPU work in AdamW (17)",
+    "18f": "TMA, MLP forward (18)",
+    "18b": "TMA, MLP backward (18)",
+    "22": "TMA, attention (22)",
+    "24": "Packed skip grads (24)",
+    "26": "More packed skips (26)",
+    "27": "Grouped grads (27)",
     "29": "Alternating tiles (29)",
     "30": "Fourth buffer (30)",
-    "31v3": "Persistent vs three buffers (31)",
-    "31v4": "Persistent vs four buffers (31)",
+    "31v3": "Persistent (31)",
+    "31v4": "Persistent (31)",
     "35": "Packed residuals (35)",
-    "pin": "Pinned input reuse, jobs 953–981",
-    "40": "Overlap and pinned input (40)",
+    "pin": "Pinned input, first test",
+    "40": "Overlap (40)",
     "41": "Tapered overlap (41)",
-    "42": "Pinned input reuse (42)",
+    "42": "Pinned input (42)",
 }
 
 
@@ -222,31 +197,23 @@ def savings_figure():
     for lab, m, pct, _ in rows:
         print(f"  {lab:34s} {m:5.2f} ms  {pct:.2f}%")
 
-    fig, ax = plt.subplots(figsize=figsize("blog", aspect=1.08))
+    fig, ax = plt.subplots(figsize=(4.8, 5.8))
     y = np.arange(len(rows))[::-1].astype(float)
-    h = 0.62
     for yi, (_, m, pct, per) in zip(y, rows):
-        ax.barh(yi, pct, height=h, color=ORANGE, zorder=2)
-        ms.dots(ax, per, [yi] * len(per), INK, scale=0.8)
-        ax.annotate(f"{m:.2f} ms", (1, yi), xycoords=("axes fraction", "data"), xytext=(6, 0),
-                    textcoords="offset points", va="center", fontsize=8, color=INK2, annotation_clip=False)
+        ax.barh(yi, pct, height=0.7, color=AFTER, zorder=2)
+        ms.dots(ax, per, [yi] * len(per), "white", scale=0.6)
+        note(ax, f"{m:.2f}", (1, yi), 7, xycoords=("axes fraction", "data"))
     ref = SAME_CODE * 100
-    top = y[0] + 1.1
-    ax.plot([ref, ref], [-0.6, top + 0.35], color=INK2, lw=0.9, ls=(0, (3, 2)), zorder=1)
-    ax.axvline(0, color=INK, lw=0.8, zorder=1)
-    ax.annotate(f"Same code on two days,\nrows 3 and 3b ({ref:.1f}%)", (ref, top), xytext=(-5, 0),
-                textcoords="offset points", ha="right", va="center", fontsize=8, color=INK2)
-    ax.annotate("Mean", (1, top), xycoords=("axes fraction", "data"), xytext=(6, 0), textcoords="offset points",
-                va="center", fontsize=8, color=INK, fontweight="bold", annotation_clip=False)
-    ax.set_yticks(y, [r[0] for r in rows])
-    ax.tick_params(axis="y", length=0)
-    ax.set_ylim(-0.6, top + 0.6)
-    ax.set_xlim(-0.32, 1.72)
-    ax.set_xlabel("Step time saved (% of the control's step time)")
-    ms.fig_titles(fig, "Every mean saving was under day-to-day noise",
-                  "Bars are means over paired trials, dots are single pairs")
-    for t in fig.texts:  # centre on the figure, since the long row names push the box right
-        t.set_x(0.5)
+    top = y[0] + 1.35
+    ax.axvline(ref, color=INK, lw=1.7, ls=DASH, zorder=1)
+    ax.axvline(0, color=INK, lw=1.7, zorder=3)
+    note(ax, f"Same code on\ntwo days ({ref:.1f}%)", (ref, top), -6, ha="right")
+    note(ax, "ms", (1, top), 7, xycoords=("axes fraction", "data"), fontweight=500)
+    names(ax, y, [r[0] for r in rows])
+    ax.set_ylim(-0.7, top + 0.95)
+    ax.set_xlim(-0.35, 1.72)
+    ax.set_xlabel("Step time saved (%)")
+    ms.fig_titles(fig, "Every mean saving was under\nday-to-day noise", "Bars are means, dots are single pairs")
     save(fig, "p6-savings")
     plt.close(fig)
 
@@ -261,19 +228,17 @@ def order_figure():
         print(f"  {LABELS[k]:34s} control first {cf[-1]:.3f}  trial first {tf[-1]:.3f}")
     assert all(b > a for a, b in zip(cf, tf))
 
-    fig, ax = plt.subplots(figsize=figsize("blog", aspect=0.72))
+    fig, ax = plt.subplots(figsize=(4.8, 4.4))
     y = np.arange(len(keys))[::-1].astype(float)
     for yi, a, b in zip(y, cf, tf):
-        ax.plot([a, b], [yi, yi], color=INK3, lw=1.0, zorder=1)
-    ms.dots(ax, cf, y, INK3)
+        ax.plot([a, b], [yi, yi], color=INK, lw=1.7, zorder=1)
     ms.dots(ax, tf, y, INK)
-    ax.set_yticks(y, [LABELS[k] for k in keys])
-    ax.tick_params(axis="y", length=0)
+    ms.dots(ax, cf, y, "white")
+    names(ax, y, [LABELS[k] for k in keys])
     ax.set_ylim(-0.6, y[0] + 0.6)
-    ax.set_xlim(0, 4.4)
-    ax.set_xlabel("Step time saved, mean of two pairs (ms)")
-    ms.titles(ax, "Savings looked larger when the trial ran first",
-              key={"Control ran first": INK3, "Trial ran first": INK})
+    ax.set_xlim(0, 4.6)
+    ax.set_xlabel("Step time saved (ms)")
+    ms.titles(ax, "Savings looked larger\nwhen the trial ran first", key={"Control ran first": "white", "Trial ran first": INK})
     save(fig, "p6-order")
     plt.close(fig)
 

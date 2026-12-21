@@ -86,11 +86,11 @@ the plain 2× rule.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p7-op-check.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=1
     alt="Two strips on log axes, each with a grey dot for the training code, a green dot for Liger and a vertical limit line with a shaded failing region to its right. Top strip, absolute error: training code 1.45 × 10^-4, limit 2.90 × 10^-4, Liger 5.47 × 10^-4 inside the failing region. Bottom strip, relative error: training code 1.92 × 10^-7, Liger 7.23 × 10^-7, limit 3.05 × 10^-5 far to the right."
-    caption="The two rules applied to the weight gradient of Liger's RMSNorm at the hidden norm, where the sum runs over n = 65,536 rows. Grey is the training code and green is Liger, and a value in the shaded region fails. Liger's absolute error is 3.77 times the training code's, over the 2× limit, while its relative error sits about 40 times under √n·ε. Both axes span three powers of ten. The errors are measured (job 94), and the limits are calculated from them."
+    caption="The two rules applied to the weight gradient of Liger's RMSNorm at the hidden norm, where the sum runs over n = 65,536 rows. Light grey is the training code and green is Liger, and a value in the shaded region fails. Liger's absolute error is 3.77 times the training code's, over the 2× limit, while its relative error sits about 40 times under √n·ε. Both axes span three powers of ten. The errors are measured (job 94), and the limits are calculated from them."
 %}
 
 To check that the check works, the repo has deliberately broken RMSNorms.
@@ -166,10 +166,10 @@ original trainer run a second time from the same seeds.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p7-loss-gap.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=2
-    alt="Two panels of validation loss minus the original run's, against training step. The left panel covers all 9,375 steps. A green line for the custom kernels and a grey line for a second run of the original trainer both start near +0.02, then settle into wiggles within about 0.005 of zero. The right panel zooms into steps 4,700 to 9,375, where the two lines cross each other repeatedly and both end at about -0.0006."
+    alt="Two panels of validation loss minus the original run's, against training step. The top panel covers all 9,375 steps. A green line for the custom kernels and a grey line for a second run of the original trainer both start near +0.02, then settle into wiggles within about 0.005 of zero. The bottom panel zooms into steps 4,700 to 9,375, where the two lines cross each other repeatedly and both end at about -0.0006."
     caption="Validation loss of the custom-kernel run (green, job 1125) and of a second run of the original trainer (grey, job 215), each minus the original run (job 197), at all 100 evaluations. All three runs used model seed 42 and data seed 42, and each loss is as its own trainer measured it. The green line wanders from zero about as much as the grey one does. All values are measured."
 %}
 
@@ -222,7 +222,7 @@ gradient.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p7-clip-cascade.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=3
     alt="Bar chart of parameter tensors that differ between two replays of the same first update, out of 91. Gradients before clipping: 1. Gradients after clipping: 91. Weights after AdamW: 58. Past a dashed divider, weights after AdamW when both replays use the same clipping multiplier: 1."

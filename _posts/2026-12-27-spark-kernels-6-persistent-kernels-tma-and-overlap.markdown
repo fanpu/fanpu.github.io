@@ -32,21 +32,21 @@ measured wins smaller than the 1.5% that the same code varied between jobs.
 
 ## The long tail
 
-Figure 1 draws the kernel repo's table of changes as a waterfall of the
+Figure 1 draws the kernel repo's table of changes as a staircase of the
 projected run time from Part 1, which is 9,375 times the step time plus 100
 times the evaluation time.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p6-waterfall.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=1
-    alt="Waterfall chart of projected run time over 42 rows of changes. The top panel starts at zero and falls from 101.8 to 46.2 minutes, with large drops in the first 15 rows. The bottom panel zooms in on rows 16 to 42, which fall from 55.13 to 46.24 minutes in many small orange steps and two blue ones."
-    caption="Projected run time after each row of the README table in the kernel repo, coloured by the post that covers the change. Each bar spans the projection before and after its row. The projections are calculated from measured step and evaluation times. Rows 3b, 37 and 39 re-measure code that was already in place. The top panel starts at zero, and the bottom panel zooms in on rows 16 to 42."
+    alt="Staircase of projected run time over 42 rows of changes. The top panel starts at zero and falls from 101.8 to 46.2 minutes, with large drops in the first 15 rows. The bottom panel zooms in on rows 16 to 42, which fall from 53.9 to 46.2 minutes in many small green steps, apart from two yellow rows."
+    caption="Projected run time after each row of the README table in the kernel repo, coloured by the post that covers the change. Each step of the staircase is the projection after one row, so the drop from the step before is what that change saved. The projections are calculated from measured step and evaluation times. Rows 3b, 37 and 39 re-measure code that was already in place, so they are white, as is row 1, the starting point. The top panel starts at zero, and the bottom panel zooms in on rows 16 to 42."
 %}
 
 Rows 16 and 21 are epilogue fusions from Part 3 and saved 1.73 minutes. The
-orange rows saved 7.15 minutes, and I skip the few of them that are small
+green rows saved 7.15 minutes, and I skip the few of them that are small
 fusions.
 
 Figure 2 ranks what each change in this post saved per step in paired
@@ -56,7 +56,7 @@ than the 1.5% that the same code varied between two days.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p6-savings.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=2
     alt="Horizontal bar chart of 14 changes ranked by the share of step time they saved. Bars run from 1.06% (3.17 ms) for grouped weight gradients down to 0.05% (0.14 ms) for the persistent kernel against four buffers. All bars stop well short of a dashed line at 1.5% for the same code on two days. Dots for single pairs scatter around each bar, and one of the two persistent-kernel pairs is below zero."
@@ -289,7 +289,7 @@ the order matters.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p6-paired.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=9
     alt="Dot plot of four paired jobs. In each, a grey dot for the control and a green dot for the trial. With the control first, the trial was 0.10 ms slower in job 1033 and 1.25 ms faster in job 1036. With the trial first, it was 1.13 ms faster in job 1035 and 1.60 ms faster in job 1034."
@@ -305,11 +305,11 @@ anything from 0.10 ms slower to 1.60 ms faster.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p6-order.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=10
-    alt="Dot plot of nine changes. For each, a grey dot gives the mean saving of the two pairs where the control ran first and a black dot the two pairs where the trial ran first. The black dot is to the right in every row, from almost level for alternating tiles (0.86 against 0.90 ms) to about twice as far for grouped weight gradients (2.18 against 4.16 ms)."
-    caption="Mean step time saved in the two pairs where the control ran first (grey) and the two where the trial ran first (black), for every change in this post with four paired trials. Each mean covers one pair per model seed. The saving each row reports is the average of the two dots. The pair times are measured, and the means are calculated from them. README rows are in brackets. The pinned input row is the first test of pinned input reuse (jobs 953, 954, 980 and 981), before row 42 retested it. Row 31 is compared against three buffers here, and the other jobs are listed under Figure 2."
+    alt="Dot plot of nine changes. For each, a white dot gives the mean saving of the two pairs where the control ran first and a black dot the two pairs where the trial ran first. The black dot is to the right in every row, from almost level for alternating tiles (0.86 against 0.90 ms) to about twice as far for grouped weight gradients (2.18 against 4.16 ms)."
+    caption="Mean step time saved in the two pairs where the control ran first (white) and the two where the trial ran first (black), for every change in this post with four paired trials. Each mean covers one pair per model seed. The saving each row reports is the average of the two dots. The pair times are measured, and the means are calculated from them. README rows are in brackets. The pinned input row is its first test (jobs 953, 954, 980 and 981), before row 42 retested it. Row 31 is compared against three buffers here, and the other jobs are listed under Figure 2."
 %}
 
 Each pair also compared the two arms' losses and predictions, because a

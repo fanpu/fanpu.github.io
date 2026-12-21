@@ -46,10 +46,10 @@ program through this.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-matmul.gif"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=1
-    alt="Animation of C = AB with A to the left of C and B above it. One tile of C is outlined, along with the rows of A and the columns of B it needs. Over 8 steps, one slice of A and one slice of B light up, and in a box labelled Registers of one program their product is added to a running sum that gets darker. The finished tile is rounded to bf16, an orange arrow carries it into C, and then all the other tiles of C fill in."
+    alt="Animation of C = AB with A to the left of C and B above it. One tile of C is outlined, along with the rows of A and the columns of B it needs. Over 8 steps, one slice of A and one slice of B light up, and in a box labelled Registers of one program their product is added to a running sum that gets darker. The finished tile is rounded to bf16, an arrow carries it into C, and then all the other tiles of C fill in."
     caption="One program of a matrix multiply kernel. It needs only the rows of A and columns of B that line up with its tile. Each step multiplies one slice of each and adds the product to a running sum in registers, drawn darker as it fills. C is written once, at the end. The 8 steps and the 4 × 5 grid of tiles are illustrative."
 %}
 
@@ -110,10 +110,10 @@ $$65536 / 128 = 512$$ and $$1792 / 64 = 28$$.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-epilogue.gif"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=3
-    alt="Animation of one program of the fused kernel. A row strip of x and column strips of W_gate and W_up are each split into 16 slices along K. Step by step, one slice of each is highlighted and two tiles labelled g and u, inside a dashed box labelled Registers, get darker. Then arrows from g and u point to a new tile h between them, and orange arrows carry g, h and u down into a band labelled Memory."
+    alt="Animation of one program of the fused kernel. A row strip of x and column strips of W_gate and W_up are each split into 16 slices along K. Step by step, one slice of each is highlighted and two tiles labelled g and u, inside a panel labelled Registers, get darker. Then arrows from g and u point to a new tile h between them, and more arrows carry g, h and u down into a band labelled Memory."
     caption="One program of the fused gate and up kernel. Over the 16 steps of the K loop (K = 512 in steps of 32, as in the real kernel), a slice of x and a slice of each weight are multiplied into two tiles held in registers, drawn darker as they accumulate. The epilogue computes h = silu(g) · u, and then all three tiles are written to memory. The drawn sizes are illustrative."
 %}
 
@@ -153,11 +153,11 @@ left them.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-epilogue-bwd.gif"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=4
     alt="Animation of one program of the fused backward kernel, with a Memory panel on the left and a Registers panel on the right. Memory holds a row strip of dy, a column strip of W_down transposed, and tiles of g and u saved by the forward pass. Over 8 steps, one slice of each strip is read and a dh tile in registers gets darker. Then g and u are read into registers, dg and du are computed from them and dh, and dg and du are written to memory. The dh tile is dropped."
-    caption="One program of the fused backward kernel. Orange arrows are memory traffic. The K loop reads slices of dy and of the down projection weight (K = 512 in steps of 64, so 8 steps), and the epilogue reads the g and u tiles. Only dg and du are written. The drawn sizes are illustrative."
+    caption="One program of the fused backward kernel. Arrows between the two panels are memory traffic. The K loop reads slices of dy and of the down projection weight (K = 512 in steps of 64, so 8 steps), and the epilogue reads the g and u tiles. Only dg and du are written. The drawn sizes are illustrative."
 %}
 
 The remaining gradients are matrix multiplies with no elementwise work to
@@ -184,7 +184,7 @@ removes the write and the read of $$\mathrm{d}h$$.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-bytes.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=5
     alt="Rows of blocks, one block per read or write of a 224 MiB tensor in one MLP layer. Forward in training, separate kernels write g, write u, read g, read u and write h, 1,120 MiB, and the fused kernel keeps write g, write u and write h, 672 MiB. Forward in evaluation, the same five for separate kernels and only write h for the fused kernel, 224 MiB. Backward, separate kernels write dh, read dh, read g, read u, write dg and write du, 1,344 MiB, and the fused kernel drops the write and read of dh, 896 MiB."
@@ -212,7 +212,7 @@ in relative terms.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-result.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=6
     alt="Three pairs of bars, separate kernels against fused. Training step 458 to 417 ms, 9% less. Evaluation pass 2.62 to 2.05 s, 22% less. Projected full run 74.52 to 66.85 minutes, 10% less."
@@ -316,10 +316,10 @@ pairs of runs (job 163), and the projected run time dropped 2.7%.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p3-three-fusions.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=11
-    alt="Horizontal bar chart of step time saved. SiLU gate in the MLP 41.1 ms, with a dashed line at 33 ms labelled calculated from bytes. Residual add and RMSNorm 2.9 ms. Merged query, key and value 10.3 ms, labelled K loop. Dots on the bar ends mark individual paired runs."
+    alt="Horizontal bar chart of step time saved. SiLU gate in the MLP 41.1 ms, with a dashed line at 33 ms labelled calculated from bytes. Residual add and RMSNorm 2.9 ms. Merged query, key and value (K loop) 10.3 ms. Dots on the bar ends mark individual paired runs."
     caption="Measured step time saved by each change in this post, from timing the trainer with and without it in the same job. Bars are means and dots are the individual pairs, one pair for the gate (job 155), one per seed for the residual add and RMSNorm (jobs 387 and 388) and two for the merged projection (job 163). They were measured at different points in the project, when a step took about 458, 307 and 410 ms. The first two are epilogue fusions and the third is not. The dashed line is the calculated 33 ms from counting the gate's bytes."
 %}
 

@@ -1,169 +1,13 @@
 """Figures for Part 2, Kernel Fusion.
 
-Data: spark-llm-kernels RESULTS.md "What the compiler generates for a step (job 96)" and
-results/compiled_kernels/kernels.json for the compiled kernels, results/rotary_v2.md (job 160)
-for the fused kernel.
+Data: spark-llm-kernels RESULTS.md jobs 87, 88 and 91, and results/probes.md section 4 (job 108).
 
-Figures 1, 3 and 4 are drawn in architecture.html.
+Figures 1, 3 and 4 are drawn in architecture.html and Figure 2 in part2_bytes.py.
 """
-import io
-
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, Rectangle
 from mlstyle import mpl as ms
-from PIL import Image
 
-from style import AFTER, BEFORE, INK, INK2, INK3, MEMORY, OUT, save
-
-ms.use("blog")
-
-# ---- Figure 2 (GIF): bytes moved for one layer's q and k, torch compiled vs fused------------
-# Sizes are real: one bf16 q or k tensor is 64*8*1024*64*2 bytes = 64 MiB, its float32 copy 128 MiB.
-# The 2 MiB per-row rsqrt values and the 64-number norm weights are left out.
-MIB_BF16, MIB_FP32 = 64, 128
-assert 64 * 8 * 1024 * 64 * 2 == MIB_BF16 * 2**20
-
-W, DPI = 4.8, 150
-H = 4.5
-RATE = 8          # MiB per frame, the same in both panels, so time is proportional to bytes
-FRAME_MS = 50
-
-# Memory slots, in axes units (x from 0 to 10). Width is proportional to bytes.
-UNIT, GAP, X0 = 0.88, 0.2, 1.3
-slots = {}
-x = X0
-for name, label, mib in [("q", "q in", 64), ("k", "k in", 64), ("qr", "rotated q", 128),
-                         ("kr", "rotated k", 128), ("qo", "q out", 64), ("ko", "k out", 64)]:
-    w = UNIT * mib / 64
-    slots[name] = dict(x=x, w=w, label=label, mib=mib)
-    x += w + GAP
-X1 = x - GAP
-
-# Each kernel: (label, reads, writes). Order follows the compiled forward code of layers 1 to 7.
-compiled = [("Kernel 1 of 4: rotate q, sum of squares", ["q"], ["qr"]),
-            ("Kernel 2 of 4: rotate k, sum of squares", ["k"], ["kr"]),
-            ("Kernel 3 of 4: scale q, cast to bf16", ["qr"], ["qo"]),
-            ("Kernel 4 of 4: scale k, cast to bf16", ["kr"], ["ko"])]
-fused = [("One kernel: rotate, normalize, cast q and k", ["q", "k"], ["qo", "ko"])]
-
-
-def schedule(kernels):
-    """List of transfer events (start MiB, end MiB, kind, slot names, kernel label) on a shared byte clock."""
-    t, ev = 0, []
-    for label, reads, writes in kernels:
-        for kind, names in (("read", reads), ("write", writes)):
-            mib = sum(slots[n]["mib"] for n in names)
-            ev.append((t, t + mib, kind, names, label))
-            t += mib
-    return ev, t
-
-
-ev_c, total_c = schedule(compiled)
-ev_f, total_f = schedule(fused)
-assert (total_c, total_f) == (768, 256)
-
-# Vertical layout in axes units (y from 0 to 100, top is 100).
-PANELS = [dict(name="Torch compiled", ev=ev_c, total=total_c, bar=BEFORE, top=87),
-          dict(name="Fused into one kernel", ev=ev_f, total=total_f, bar=AFTER, top=44)]
-MEM_H, CHIP_H = 8.5, 12.0
-CHIP_X0, CHIP_X1 = 2.6, 8.9
-
-
-def geometry(p):
-    top = p["top"]
-    return dict(head=top, mem0=top - 4 - MEM_H, mem1=top - 4,
-                chip0=top - 31.5, chip1=top - 31.5 + CHIP_H, bar=top - 36)
-
-
-def draw_block(ax, x, y, w, h, fill, edge, label=None, dashed=False, alpha=1.0, txt=INK):
-    ax.add_patch(Rectangle((x, y), w, h, facecolor=fill, edgecolor=edge, lw=0.8, alpha=alpha,
-                           ls=(0, (2.5, 1.8)) if dashed else "-", zorder=3))
-    if label:
-        ax.text(x + w / 2, y + h / 2, label, ha="center", va="center", fontsize=7, color=txt, zorder=4)
-
-
-def frame(clock):
-    fig = plt.figure(figsize=(W, H), dpi=DPI)
-    ax = fig.add_axes([0, 0, 1, 1])
-    ax.set_xlim(0, 10)
-    ax.set_ylim(5, 100)
-    ax.axis("off")
-    fig.text(0.5, 0.975, "Fusing rotary and the q/k norm moves a third of the bytes", ha="center",
-             va="top", fontsize=11.5, fontweight="bold", color=INK)
-    fig.text(0.5, 0.932, "One layer's forward pass. Block width is size: 64 MiB in bf16, 128 MiB in float32.",
-             ha="center", va="top", fontsize=8, color=INK2)
-    bh = MEM_H - 2.4
-    for p in PANELS:
-        g = geometry(p)
-        moved = min(clock, p["total"])
-        ax.text(0.15, g["head"], p["name"], ha="left", va="center", fontsize=9, fontweight="bold", color=INK)
-        ax.text(9.85, g["head"], f"{moved:.0f} MiB moved", ha="right", va="center", fontsize=9, color=INK)
-        # memory strip and chip box
-        ax.add_patch(FancyBboxPatch((X0 - 0.12, g["mem0"]), X1 - X0 + 0.24, MEM_H,
-                                    boxstyle="round,pad=0,rounding_size=0.15", facecolor="#f2f3f5",
-                                    edgecolor=INK3, lw=0.7, zorder=1))
-        ax.text(X0 - 0.3, (g["mem0"] + g["mem1"]) / 2, "Memory", ha="right", va="center", fontsize=8, color=INK2)
-        ax.add_patch(FancyBboxPatch((CHIP_X0, g["chip0"]), CHIP_X1 - CHIP_X0, CHIP_H,
-                                    boxstyle="round,pad=0,rounding_size=0.15", facecolor="white",
-                                    edgecolor=INK, lw=0.9, zorder=1))
-        ax.text(CHIP_X0 - 0.2, (g["chip0"] + g["chip1"]) / 2, "Chip", ha="right", va="center", fontsize=8, color=INK2)
-        # what each slot holds at this point
-        written = {n for (s, e, kind, names, _) in p["ev"] if kind == "write" and clock >= e for n in names}
-        all_written = {n for (_, _, kind, names, _) in p["ev"] if kind == "write" for n in names}
-        by = g["mem0"] + 1.2
-        for n, s in slots.items():
-            if n in ("q", "k") or n in written:
-                draw_block(ax, s["x"], by, s["w"], bh, "white", INK2, s["label"])
-            elif n in all_written:
-                draw_block(ax, s["x"], by, s["w"], bh, "none", INK3, None, dashed=True)
-            else:
-                draw_block(ax, s["x"], by, s["w"], bh, "none", INK3, "never written", dashed=True, txt=INK3)
-        # current kernel and moving blocks
-        active = [e for e in p["ev"] if e[0] <= clock < e[1]]
-        chip_mid = g["chip0"] + 2.3
-        if active:
-            s0, s1, kind, names, label = active[0]
-            ax.text((CHIP_X0 + CHIP_X1) / 2, chip_mid, label, ha="center", va="center", fontsize=7.5, color=INK)
-            f = (clock - s0) / (s1 - s0)
-            for i, n in enumerate(names):
-                s = slots[n]
-                dx = (i - (len(names) - 1) / 2) * 1.1
-                cx = (CHIP_X0 + CHIP_X1) / 2 + dx - s["w"] / 2
-                cy = g["chip0"] + 4.6
-                a, b = ((s["x"], by), (cx, cy)) if kind == "read" else ((cx, cy), (s["x"], by))
-                px, py = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
-                draw_block(ax, px, py, s["w"], bh, MEMORY, MEMORY, None, alpha=0.9)
-        else:
-            done = clock >= p["total"]
-            ax.text((CHIP_X0 + CHIP_X1) / 2, chip_mid, "Done" if done else "Ready",
-                    ha="center", va="center", fontsize=7.5, color=INK2)
-        # running byte bar on a shared scale (768 MiB is the full width)
-        ax.add_patch(Rectangle((X0 - 0.12, g["bar"]), (X1 - X0 + 0.24), 2.2, facecolor="#f2f3f5",
-                               edgecolor="none", zorder=1))
-        ax.add_patch(Rectangle((X0 - 0.12, g["bar"]), (X1 - X0 + 0.24) * moved / 768, 2.2,
-                               facecolor=p["bar"], edgecolor="none", zorder=2))
-        ax.text(X0 - 0.3, g["bar"] + 1.1, "Bytes", ha="right", va="center", fontsize=8, color=INK2)
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=DPI)
-    plt.close(fig)
-    buf.seek(0)
-    return Image.open(buf).convert("RGB")
-
-
-clocks = list(range(0, total_c + RATE, RATE))
-frames = [frame(c) for c in clocks]
-durations = [FRAME_MS] * len(frames)
-durations[0], durations[-1] = 1800, 3000
-# Hold where the fused panel finishes, so the reader sees 256 against the running count.
-i_f = clocks.index(total_f)
-durations[i_f] = 900
-pal = [f.convert("P", palette=Image.ADAPTIVE, colors=64) for f in frames]
-pal[0].save(OUT / "p2-fusion-bytes.gif", save_all=True, append_images=pal[1:], duration=durations,
-            loop=0, optimize=True, disposal=1)
-frames[-1].save(OUT / "p2-fusion-bytes-final.webp", lossless=True, method=6)
-frames[-1].save(OUT / "p2-fusion-bytes-final.png")
-
-print("frames", len(frames), "gif bytes", (OUT / "p2-fusion-bytes.gif").stat().st_size)
+from style import AFTER, BEFORE, DASH, INK, MEMORY, REST, SMALL, names, note, save
 
 
 def liger_alone_vs_step():
@@ -173,22 +17,20 @@ def liger_alone_vs_step():
         ("Alone, float32 input", 5.8267, 3.7083),
         ("Training step", 504.43, 634.28),
     ]
-    fig, ax = plt.subplots(figsize=(4.8, 2.1))
+    fig, ax = plt.subplots(figsize=(4.8, 3.3))
     ys = [2, 1, 0]
     for yi, (label, comp, lig) in zip(ys, rows):
         r = lig / comp
-        ax.plot([1, r], [yi, yi], color=INK3, lw=1.0, zorder=1)
+        ax.plot([1, r], [yi, yi], color=INK, zorder=1)
         ms.dots(ax, [1], [yi], BEFORE)
         ms.dots(ax, [r], [yi], AFTER)
-        ax.annotate(f"{lig:.1f} vs {comp:.1f} ms" if comp > 100 else f"{lig:.2f} vs {comp:.2f} ms",
-                    (max(1, r), yi), xytext=(8, 0), textcoords="offset points", va="center",
-                    fontsize=8, color=INK2)
+        text = f"{lig:.1f} vs {comp:.1f} ms" if comp > 100 else f"{lig:.2f} vs {comp:.2f} ms"
+        note(ax, text, ((1 + r) / 2, yi), dy=17, ha="center")
         print(f"{label}: ratio {r:.3f}")
-    ax.axvline(1, color=INK3, lw=0.6, ls=(0, (2, 2)), zorder=0)
-    ax.set_yticks(ys, [r[0] for r in rows])
-    ax.tick_params(axis="y", length=0)
-    ax.set_xlim(0.4, 1.95)
-    ax.set_ylim(-0.6, 2.6)
+    ax.axvline(1, color=INK, lw=1.4, ls=DASH, zorder=0)
+    names(ax, ys, [r[0].replace(", ", ",\n") for r in rows])
+    ax.set_xlim(0.35, 1.45)
+    ax.set_ylim(-0.5, 2.75)
     ax.set_xlabel("Time with Liger ÷ time torch compiled")
     ms.titles(ax, "Faster alone, 26% slower in the training step",
               key={"Torch compiled": BEFORE, "With Liger": AFTER})
@@ -214,26 +56,26 @@ def liger_extra_kernels():
     print(f"fwd {sum(fwd):.1f} ms/{sum(fwd_n)}, bwd {sum(bwd):.1f} ms/{sum(bwd_n)}, liger {liger_total:.1f} ms/"
           f"{liger_n}, baseline-only {base_total:.1f} ms/{base_n}, extras {sum(fwd) + sum(bwd):.1f}")
 
-    shared, SAME = 501.2 - base_total, "#e4e6ea"
+    shared = 501.2 - base_total
     print(f"shared {shared:.1f} ms")
-    fig, ax = plt.subplots(figsize=(4.8, 2.3))
+    fig, ax = plt.subplots(figsize=(4.8, 3.5))
     bars = [
-        (1, [(shared, "Rest of the step", SAME), (base_total, "Fused\nnorms", BEFORE)], 501.2),
-        (0, [(shared, "Rest of the step", SAME), (liger_norm, "Liger's\nnorms", AFTER),
+        (1.5, [(shared, "Rest of\nthe step", REST), (base_total, "Fused\nnorms", BEFORE)], 501.2),
+        (0, [(shared, "Rest of\nthe step", REST), (liger_norm, "Liger's\nnorms", AFTER),
              (sum(fwd) + sum(bwd), "Adds, casts,\nsums, fills", MEMORY)], 635.0),
     ]
     for yi, segs, total in bars:
         x0 = 0
         for w, lab, col in segs:
-            ax.barh(yi, w, left=x0, height=0.72, color=col, edgecolor="white", lw=1.2)
-            ax.text(x0 + w / 2, yi, f"{lab}\n{w:.0f}", ha="center", va="center", fontsize=6.5, color=INK, linespacing=1.15)
+            ax.barh(yi, w, left=x0, height=0.7, color=col)
+            left = "casts" in lab        # wider than its bar, so it starts at the bar's left edge
+            ax.text(x0 + (8 if left else w / 2), yi + 0.4, lab, ha="left" if left else "center", va="bottom", fontsize=SMALL)
+            ax.text(x0 + w / 2, yi, f"{w:.0f}", ha="center", va="center")
             x0 += w
-        ax.annotate(f"{total:.0f} ms", (x0, yi), xytext=(5, 0), textcoords="offset points", va="center",
-                    fontsize=8, color=INK2)
-    ax.set_yticks([1, 0], ["Torch compiled", "With Liger"])
-    ax.tick_params(axis="y", length=0)
+        note(ax, f"{total:.0f}", (x0, yi), dx=6, fontweight=500)
+    names(ax, [1.5, 0], ["Torch\ncompiled", "With\nLiger"])
     ax.set_xlim(0, 740)
-    ax.set_ylim(-0.55, 1.55)
+    ax.set_ylim(-0.6, 2.5)
     ax.set_xlabel("GPU time in one whole training step (ms)")
     ms.titles(ax, "Liger's norms are quick, the work they unfuse isn't")
     save(fig, "p2-liger-kernels")

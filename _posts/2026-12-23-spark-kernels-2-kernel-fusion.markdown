@@ -215,7 +215,7 @@ three comparisons on one scale.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p2-liger-alone-vs-step.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=5
     alt="Paired dot chart of Liger's time divided by the compiled time. Timed alone with a bf16 input, Liger is at 0.50 (2.03 vs 4.03 ms). Alone with a float32 input, it is at 0.64 (3.71 vs 5.83 ms). For the whole training step, it is at 1.26 (634.3 vs 504.4 ms)."
@@ -235,7 +235,7 @@ another 150 ms on their own.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p2-liger-kernels.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=6
     alt="Two stacked horizontal bars of GPU time in one training step. Torch compiled, 382 ms for the rest of the step and 119 ms for norms fused with their neighbours, 501 ms in total. With Liger, the same 382 ms, then 102 ms for Liger's norms and 150 ms for separate adds, casts, sums and fills, 635 ms in total."
