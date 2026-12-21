@@ -158,6 +158,6 @@ learning rates at each.
     class="z-depth-1 w-100"
     zoomable=true
     num=6
-    alt="Two panels of fitted optimal learning rate against training tokens on log axes, AdamW on the left and Hyperball on the right, each with three diamonds and a fitted power law."
-    caption="Fitted optimal learning rate against training tokens for AdamW (left) and Hyperball (right) at the same three budgets, each with its own power law. The two learning rates are different quantities, so each panel has its own axis. Both axes cover the same ratio from bottom to top, so the slopes can be compared but the heights cannot."
+    alt="Two panels of fitted optimal learning rate against training tokens on log axes, AdamW on the left and Hyperball on the right, each with three diamonds and a fitted power law extended to a square at 1.23B tokens."
+    caption="Fitted optimal learning rate against training tokens for AdamW (left) and Hyperball (right) at the same three budgets, each with its own power law. The lines are solid over the budgets they were fitted to and dashed where they are extrapolated, and the squares are the learning rates they predict at 1.2288B tokens. The two learning rates are different quantities, so each panel has its own axis. Both axes cover the same ratio from bottom to top, so the slopes can be compared but the heights cannot."
 %}
