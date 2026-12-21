@@ -15,7 +15,7 @@ from style import AFTER, BEFORE, INK, INK2, INK3, MEMORY, OUT, save
 
 ms.use("blog")
 
-# ---- Figure 1 (GIF): bytes moved for one layer's q and k, as compiled vs fused --------------
+# ---- Figure 2 (GIF): bytes moved for one layer's q and k, as compiled vs fused --------------
 # Sizes are real: one bf16 q or k tensor is 64*8*1024*64*2 bytes = 64 MiB, its float32 copy 128 MiB.
 # The 2 MiB per-row rsqrt values and the 64-number norm weights are left out.
 MIB_BF16, MIB_FP32 = 64, 128
@@ -161,7 +161,7 @@ pal[0].save(OUT / "p2-fusion-bytes.gif", save_all=True, append_images=pal[1:], d
 frames[-1].save(OUT / "p2-fusion-bytes-final.webp", lossless=True, method=6)
 frames[-1].save(OUT / "p2-fusion-bytes-final.png")
 
-# ---- Figure 2: measured kernel time for one layer's q and k forward ------------------------
+# ---- Figure 3: measured kernel time for one layer's q and k forward ------------------------
 # Means per call. Job 96: _8 (rotate, sum of squares) 11.988 ms over 14 calls, _9 (scale, cast)
 # 11.4164 ms over 14 calls. Job 160: first fused kernel 13.44 ms and final 9.63 ms over 8 calls.
 rot, scl = 11.988 / 14, 11.4164 / 14
@@ -193,7 +193,7 @@ print("frames", len(frames), "gif bytes", (OUT / "p2-fusion-bytes.gif").stat().s
 
 
 def liger_alone_vs_step():
-    """Figure 3: Liger's RMSNorm against the compiled norm, alone (job 91) and in the step (jobs 87, 88)."""
+    """Figure 4: Liger's RMSNorm against the compiled norm, alone (job 91) and in the step (jobs 87, 88)."""
     rows = [  # (label, compiled ms, Liger ms)
         ("Alone, bf16 input", 4.0266, 2.0311),
         ("Alone, float32 input", 5.8267, 3.7083),
@@ -223,7 +223,7 @@ def liger_alone_vs_step():
 
 
 def liger_extra_kernels():
-    """Figure 4: GPU time per step in the kernels that differ between the baseline and Liger steps (job 108).
+    """Figure 5: GPU time per step in the kernels that differ between the baseline and Liger steps (job 108).
 
     results/probes.md section 4 lists the kernels only the Liger step has (gross). The baseline-only kernels
     are the difference: GPU time 635.0 - 501.2 ms and kernel count (241 + 407) - (180 + 355).
@@ -264,5 +264,81 @@ def liger_extra_kernels():
     plt.close(fig)
 
 
+def split_kernels():
+    """Figure 1: the two kernels Inductor made per tensor in layers 1 to 7, forward and backward.
+
+    Tensor sizes, dtypes and times are from results/compiled_kernels/kernels.json (job 96). Times are the mean
+    per call, over 14 calls per step for each kernel except the backward rotary one, which has 15.
+    The 2 MiB of norm scales is left out.
+    """
+    first, second = 11.988 / 14, 11.4164 / 14
+    norm_bwd, rot_bwd = 22.1968 / 14, 12.2668 / 15
+    x0, x1, gap = 0.45, 9.55, 0.2
+    u = 1.36                                          # axes units per 64 MiB
+    ms_w = (x1 - x0 - gap) / (norm_bwd + rot_bwd)     # axes units per millisecond, shared by both panels
+    f_end = x0 + ms_w * (first + second) + gap
+    g_f, g_b = (f_end - x0 - 4 * u) / 2, (x1 - x0 - 6 * u) / 3
+    rq_f, rg_b = x0 + u + g_f, x0 + u + g_b
+    sv_b = rg_b + 2 * u + g_b
+    panels = [
+        dict(top=97, name="Forward pass", total=f"384 MiB moved in {first + second:.2f} ms", end=f_end,
+             blocks=[(x0, 1, "q in", False), (rq_f, 2, "rotated q", True), (f_end - u, 1, "q out", False)],
+             boxes=[(x0, first, "First kernel", "rotate q,\nfind the norm's scale"),
+                    (x0 + ms_w * first + gap, second, "Second kernel", "multiply by scale and\nweight, cast to bf16")],
+             arrows=[(x0 + u / 2, "read", False), (rq_f + u / 2, "write", True),
+                     (rq_f + 1.5 * u, "read", True), (f_end - u / 2, "write", False)]),
+        dict(top=46, name="Backward pass", total=f"512 MiB moved in {norm_bwd + rot_bwd:.2f} ms", end=x1,
+             blocks=[(x0, 1, "q in\ngradient", False), (rg_b, 2, "rotated q\ngradient", True),
+                     (sv_b, 2, "rotated q,\nsaved from forward", True), (x1 - u, 1, "q out\ngradient", False)],
+             boxes=[(x0, rot_bwd, "Rotary kernel", "undo the rotation,\ncast to bf16"),
+                    (x0 + ms_w * rot_bwd + gap, norm_bwd, "Norm kernel",
+                     "turn the gradient of q out\ninto the gradient of rotated q")],
+             arrows=[(x0 + u / 2, "write", False), (rg_b + u / 2, "read", True), (rg_b + 1.5 * u, "write", True),
+                     (sv_b + u, "read", True), (x1 - u / 2, "read", False)]),
+    ]
+    fig = plt.figure(figsize=(4.8, 4.5))
+    ax = fig.add_axes([0, 0, 1, 0.89])
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 100)
+    ax.axis("off")
+    fig.text(0.5, 0.98, "The split sends float32 tensors out and back", ha="center", va="top", fontsize=11.5,
+             fontweight="bold", color=INK)
+    fig.text(0.5, 0.932, "One query tensor. Tensors are drawn to size, and kernels to the time they take.",
+             ha="center", va="top", fontsize=8, color=INK2)
+    for p in panels:
+        top = p["top"]
+        strip, box = top - 17, top - 41
+        ax.text(x0 - 0.2, top, p["name"], ha="left", va="center", fontsize=9, fontweight="bold", color=INK)
+        ax.text(x1 + 0.2, top, p["total"], ha="right", va="center", fontsize=9, color=INK)
+        ax.add_patch(FancyBboxPatch((x0 - 0.2, strip), p["end"] - x0 + 0.4, 13,
+                                    boxstyle="round,pad=0,rounding_size=0.15",
+                                    facecolor="#f2f3f5", edgecolor=INK3, lw=0.7, zorder=1))
+        if p["end"] < x1:
+            ax.text(p["end"] + 0.4, strip + 6.5, "Memory", ha="left", va="center", fontsize=8, color=INK2)
+            ax.text(p["end"] + 0.4, box + 6.5, "Kernels", ha="left", va="center", fontsize=8, color=INK2)
+        for x, n, label, hot in p["blocks"]:
+            ax.add_patch(Rectangle((x, strip + 1.8), n * u, 9.4, facecolor="white", edgecolor=MEMORY if hot else INK2,
+                                   lw=1.4 if hot else 0.8, zorder=3))
+            ax.text(x + n * u / 2, strip + 6.5, label, ha="center", va="center", fontsize=7, color=INK,
+                    linespacing=1.15, zorder=4)
+        for x, t, name, what in p["boxes"]:
+            w = ms_w * t
+            ax.add_patch(FancyBboxPatch((x, box), w, 13, boxstyle="round,pad=0,rounding_size=0.15",
+                                        facecolor="white", edgecolor=INK, lw=0.9, zorder=1))
+            ax.text(x + w / 2, box + 10.4, f"{name}, {t:.2f} ms", ha="center", va="center", fontsize=7.5,
+                    fontweight="bold", color=INK)
+            ax.text(x + w / 2, box + 4.7, what, ha="center", va="center", fontsize=7, color=INK, linespacing=1.15)
+        for x, kind, hot in p["arrows"]:
+            ends = [(x, strip + 1.4), (x, box + 13.3)]
+            tail, head = ends if kind == "read" else ends[::-1]
+            col = MEMORY if hot else INK2
+            ax.annotate("", head, tail, zorder=5, arrowprops=dict(arrowstyle="-|>", color=col, lw=1.6 if hot else 1.0,
+                                                                  shrinkA=0, shrinkB=0, mutation_scale=9))
+            ax.text(x + 0.13, (strip + box + 13) / 2, kind, ha="left", va="center", fontsize=7, color=col)
+    save(fig, "p2-split-kernels")
+    plt.close(fig)
+
+
 liger_alone_vs_step()
 liger_extra_kernels()
+split_kernels()
