@@ -154,10 +154,19 @@ learning rates at each.
 %}
 
 {% include figure.liquid
-    path="/assets/img/posts/lr_transfer/p1d_optimal_lr.svg"
+    path="/assets/img/posts/lr_transfer/p1d_parabolas.svg"
     class="z-depth-1 w-100"
     zoomable=true
     num=6
+    alt="Two panels of final validation loss against peak learning rate on a log axis, AdamW on the left and Hyperball on the right, each with three fitted curves for 154M, 307M and 614M tokens and a diamond labeled with the learning rate at each minimum."
+    caption="The quadratic fits for AdamW (left) and Hyperball (right) at the same three budgets. The dots are the runs in each fit, three per budget for AdamW and four for Hyperball, and the number under each diamond is the fitted optimal learning rate. Both panels share the loss axis. The learning rate axes show different values, but both cover the same ratio from left to right, so the widths of the curves can be compared."
+%}
+
+{% include figure.liquid
+    path="/assets/img/posts/lr_transfer/p1d_optimal_lr.svg"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=7
     alt="Two panels of fitted optimal learning rate against training tokens on log axes, AdamW on the left and Hyperball on the right, each with three diamonds and a fitted power law extended to a square at 1.23B tokens."
     caption="Fitted optimal learning rate against training tokens for AdamW (left) and Hyperball (right) at the same three budgets, each with its own power law. The lines are solid over the budgets they were fitted to and dashed where they are extrapolated, and the squares are the learning rates they predict at 1.2288B tokens. The two learning rates are different quantities, so each panel has its own axis. Both axes cover the same ratio from bottom to top, so the slopes can be compared but the heights cannot."
 %}
