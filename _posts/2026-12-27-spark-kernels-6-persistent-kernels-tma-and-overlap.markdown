@@ -73,7 +73,19 @@ that was 24 separate multiplies, taking 36.55 ms per step in one profile (job
 512).
 
 Row 27 computed all three gradients of a layer in one kernel launch. The 8
-launches took 33.50 ms (job 542), and the step got 3.17 ms faster. A kernel runs as many thread blocks, groups of
+launches took 33.50 ms (job 542), and the step got 3.17 ms faster. Figure 3
+shows one layer before and after.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-weight-gradients.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=3
+    alt="Kernels for one layer's three MLP weight gradients on a shared time axis, read from bottom to top. Separate, the down gradient takes 1.55 ms, the gate gradient 1.51 ms and the up gradient 1.51 ms, 4.57 ms in total. Grouped, one kernel reads h, dy, dg, x and du and computes all three gradients in 4.19 ms."
+    caption="The kernels for the weight gradients of one MLP, before and after grouping, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. dW is a weight gradient, h is the down projection's input, x is the input of the gate and up projections, and dy, dg and du are the gradients of the three projections' outputs. Grouped, x is read once instead of twice. The order of gate and up is schematic, and the casts of dW to float32 and the other kernels that run in between are left out. Times are measured, as the mean per call in a profiled training step (job 512 for separate, job 542 for grouped). The gate and up multiplies were profiled together, so each shows their shared mean."
+%}
+
+A kernel runs as many thread blocks, groups of
 threads that each compute one tile, a rectangular piece of the output. Each
 block of this kernel loads the next slices of
 tokens into a ring of buffers in shared memory, the small on-chip memory a
@@ -197,21 +209,21 @@ new run against an old number would mostly measure which day it ran.
 So each change ran as a paired trial. One job trained the current best
 configuration (the control) and the same plus one change (the trial) back to
 back, from the same weights on the same batches, timing updates 21 to 200. From row 23 on, most rows average
-four pairs, with two model seeds each run in both orders. Figure 3 shows why
+four pairs, with two model seeds each run in both orders. Figure 4 shows why
 the order matters.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p6-paired.webp"
     class="img-fluid"
     zoomable=true
-    num=3
+    num=4
     alt="Dot plot of four paired jobs. In each, a grey dot for the control and a green dot for the trial. With the control first, the trial was 0.10 ms slower in job 1033 and 1.25 ms faster in job 1036. With the trial first, it was 1.13 ms faster in job 1035 and 1.60 ms faster in job 1034."
     caption="The four paired trials behind row 40, which adds projection and gate overlap plus pinned input reuse. Each row is one job that ran the control (grey) and the trial (green) back to back. All times are measured over updates 21 to 200. The control alone spans 1.99 ms across the four jobs, about twice the 0.97 ms mean saving."
 %}
 
 With the control first, the trial won by 0.57 ms on average, and with the
 trial first it won by 1.36 ms. Whichever arm ran first tended to look faster.
-Figure 4 shows the same pattern in all nine changes that I ran as four pairs,
+Figure 5 shows the same pattern in all nine changes that I ran as four pairs,
 and the repo doesn't say why. Running both orders gives that advantage to
 each arm equally often, so it cancels in the mean of 0.97 ms. A single pair could have reported
 anything from 0.10 ms slower to 1.60 ms faster.
@@ -220,7 +232,7 @@ anything from 0.10 ms slower to 1.60 ms faster.
     path="/assets/img/posts/spark-kernels/p6-order.webp"
     class="img-fluid"
     zoomable=true
-    num=4
+    num=5
     alt="Dot plot of nine changes. For each, a grey dot gives the mean saving of the two pairs where the control ran first and a black dot the two pairs where the trial ran first. The black dot is to the right in every row, from almost level for alternating tiles (0.86 against 0.90 ms) to about twice as far for grouped weight gradients (2.18 against 4.16 ms)."
     caption="Mean step time saved in the two pairs where the control ran first (grey) and the two where the trial ran first (black), for every change in this post with four paired trials. Each mean covers one pair per model seed. The saving each row reports is the average of the two dots. The pair times are measured, and the means are calculated from them. README rows are in brackets. The pinned input row is the first test of pinned input reuse (jobs 953, 954, 980 and 981), before row 42 retested it. Row 31 is compared against three buffers here, and the other jobs are listed under Figure 2."
 %}

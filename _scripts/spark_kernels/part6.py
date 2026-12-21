@@ -3,6 +3,8 @@
 Data: spark-llm-kernels README.md, "Projected training time by configuration" (rows 1 to 42),
 results/hill/README.md (the paired-trial tables of rows 18 to 42, named by job below) and
 results/boundary_trial.md (row 17, jobs 256 and 258).
+
+Figure 3 is drawn in architecture.html.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -109,7 +111,7 @@ ms.fig_titles(fig, "Projected run time after each change")
 save(fig, "p6-waterfall")
 plt.close(fig)
 
-# ---- Figure 2: four paired trials of one change (jobs 1033 to 1036) -------------------------
+# ---- Figure 4: four paired trials of one change (jobs 1033 to 1036) -------------------------
 pairs = [  # (label, control ms/update, trial ms/update), trial = projection overlap + pinned input
     ("Job 1033, seed 42", 283.27, 283.37),
     ("Job 1036, seed 7", 285.26, 284.01),
