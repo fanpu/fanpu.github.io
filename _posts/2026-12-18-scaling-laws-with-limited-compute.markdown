@@ -248,6 +248,6 @@ optimizer steps, drawn from a thirtieth of the data.
     class="z-depth-1"
     zoomable=true
     num=19
-    alt="Two panels comparing models of width 256 with 8, 14 and 21 layers against the baseline ladder d4 to d9. Left: validation loss during training. Right: final validation loss against training FLOPs. The models with more layers end at 3.148, 3.063 and 3.003. The baseline models closest to them in FLOPs, d5, d6 and d7, end at 3.155, 3.056 and 2.985."
-    caption="Adding only layers at width 256, next to the baseline ladder, where width and depth grow together. Both start from d4, which has 4 layers at width 256. Left: validation loss during training. Right: final validation loss against training FLOPs. The runs with 32 and 46 layers are not in yet. One seed per run."
+    alt="Two panels comparing models of width 256 with 8, 14, 21, 32 and 46 layers against the baseline ladder d4 to d9. Left: validation loss during training. Right: final validation loss against training FLOPs. The models with more layers end at 3.148, 3.063, 3.003, 2.963 and 2.935. The baseline models closest to them in FLOPs, d5 to d9, end at 3.155, 3.056, 2.985, 2.925 and 2.883."
+    caption="Adding only layers at width 256, next to the baseline ladder, where width and depth grow together. Both start from d4, which has 4 layers at width 256. Left: validation loss during training. Right: final validation loss against training FLOPs. The runs have 8, 14, 21, 32 and 46 layers. One seed per run."
 %}
