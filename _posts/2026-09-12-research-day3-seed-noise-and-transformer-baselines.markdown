@@ -274,7 +274,7 @@ I ran the 30M model on seed 0 for 300 steps twice:
 The drift increases over time, likely due to increasing LR over LR schedule warmup:
 
 {% include figure.liquid
-    path="/assets/img/posts/linear_attention/day3/smoke_lr.webp"
+    path="/assets/img/posts/linear_attention/day3/smoke_lr.svg"
     class="z-depth-1"
     num=1
 %}
@@ -334,7 +334,7 @@ $*$: wall-clock of the final segment only. These runs died from thermal shutdown
 Actual final loss was less than predictions with Chinchilla constants:
 
 {% include figure.liquid
-    path="/assets/img/posts/linear_attention/day3/pred_vs_actual_loss.webp"
+    path="/assets/img/posts/linear_attention/day3/pred_vs_actual_loss.svg"
     class="z-depth-1"
     num=1
 %}
