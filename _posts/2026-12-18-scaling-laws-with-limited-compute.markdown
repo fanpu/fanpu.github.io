@@ -239,7 +239,7 @@ optimizer steps, drawn from a thirtieth of the data.
     class="z-depth-1"
     zoomable=true
     num=18
-    alt="Four panels of output RMS against training step at LR 0.03, for d4 (top) and d9 (bottom), with the query projection on the left and the key projection on the right, one line per layer. Without QK-norm the last layer has the largest outputs, peaking at 169 (query) and 127 (key) at d4, and 153 and 122 at d9. With QK-norm the largest values in any layer are 20 and 21 at d4, and 74 and 63 at d9."
+    alt="Four panels of output RMS against training step at LR 0.03, for d4 (top) and d9 (bottom), with the query projection on the left and the key projection on the right, one line per layer. Without QK-norm the last layer has the largest outputs, peaking at 169 (query) and 127 (key) at d4, and 153 and 122 at d9. With QK-norm the largest values in any layer are 20 and 21 at d4, and 74 and 62 at d9."
     caption="RMS of the query and key projection outputs at LR 0.03 with and without QK-norm, one line per layer, shaded light to dark from the first layer to the last. Logged every 100 steps on one training batch. With QK-norm, these outputs are normalized before attention uses them."
 %}
 
