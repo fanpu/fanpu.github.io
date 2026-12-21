@@ -79,12 +79,12 @@ $$65536 \times 1792 \times 2 = 234{,}881{,}024$$ bytes, or 224 MiB. That's 3.5
 times the size of $$x$$. Figure 2 shows how the pieces connect.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-swiglu.webp"
+    path="/assets/img/posts/spark-kernels/p3-swiglu.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=2
     alt="Diagram of the MLP, read from bottom to top. The input x, 64 MiB, goes to two linear layers side by side, gate and up. The gate's output g, 224 MiB, goes through SiLU and is multiplied elementwise by the up projection's output u, 224 MiB. The product h, 224 MiB, goes through the down projection to give the output y, 64 MiB."
-    caption="The forward pass of one MLP, from bottom to top. Blue boxes are matrix multiplies, the orange one is elementwise and ⊙ is an elementwise product. The sizes are calculated for the 65,536 tokens of a training step in bf16."
+    caption="The forward pass of one MLP, from bottom to top. Blue boxes are matrix multiplies, the orange one is elementwise and ⊙ is an elementwise product. Under each size are the tensor's dimensions, tokens × width. The sizes are calculated for the 65,536 tokens of a training step in bf16."
 %}
 
 The torch compiled trainer runs this as four kernels. The gate and up multiplies
@@ -183,7 +183,7 @@ pass, fusing removes the two reads of $$g$$ and $$u$$. In the backward pass it
 removes the write and the read of $$\mathrm{d}h$$.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-bytes.webp"
+    path="/assets/img/posts/spark-kernels/p3-bytes.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=5
@@ -211,7 +211,7 @@ per step, and evaluation, where the kernel writes $$h$$ alone, sped up by more
 in relative terms.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-result.webp"
+    path="/assets/img/posts/spark-kernels/p3-result.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=6
@@ -224,20 +224,20 @@ takes 4.60 ms, against 6.93 ms for the three kernels it replaces, and the
 backward one takes 4.66 ms against 6.90 ms.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-gate-forward.webp"
+    path="/assets/img/posts/spark-kernels/p3-gate-forward.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=7
-    alt="Kernels for one MLP's forward pass on a shared time axis, read from bottom to top. Torch compiled, the gate multiply takes 2.01 ms, the up multiply 2.01 ms, the SiLU and product 2.92 ms and the down projection 1.83 ms, 8.76 ms in total. Fused, one kernel does the gate and up multiplies, the SiLU and the product in 4.60 ms, and the down projection takes 1.83 ms, 6.44 ms in total. In both, g and u are also saved for the backward pass."
-    caption="The forward kernels of one MLP before and after fusing the gate, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The lines marked saved are g and u, which both versions keep in memory for the backward pass. Each is written once, so in the torch compiled version the SiLU kernel reads the same copy that is saved. The backward pass also needs x and h, which aren't marked. Times are measured, as the mean per call in a profiled training step (job 96 for torch compiled, job 155 for fused). The down projection didn't change, so both columns use its time from job 96."
+    alt="Kernels for one MLP's forward pass on a shared time axis, read from bottom to top. Torch compiled, the gate multiply takes 2.01 ms, the up multiply 2.01 ms, the SiLU and product 2.92 ms and the down projection 1.83 ms, 8.76 ms and 1,536 MiB moved in total. Fused, one kernel does the gate and up multiplies, the SiLU and the product in 4.60 ms, and the down projection takes 1.83 ms, 6.44 ms and 1,024 MiB in total. In both, g and u are also saved for the backward pass."
+    caption="The forward kernels of one MLP before and after fusing the gate, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The lines marked saved are g and u, which both versions keep in memory for the backward pass. Each is written once, so in the torch compiled version the SiLU kernel reads the same copy that is saved. The backward pass also needs x and h, which aren't marked. The MiB in each heading is everything the kernels read and wrote, calculated from the tensor sizes without the weights. The dimensions at the bottom are tokens × width. Times are measured, as the mean per call in a profiled training step (job 96 for torch compiled, job 155 for fused). The down projection didn't change, so both columns use its time from job 96."
 %}
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-gate-backward.webp"
+    path="/assets/img/posts/spark-kernels/p3-gate-backward.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=8
-    alt="Kernels for one MLP's gate backward on a shared time axis, read from bottom to top. Torch compiled, the multiply by the transposed down weight takes 2.02 ms and writes dh, then the gate backward reads g, u and dh and writes dg and du in 4.88 ms, 6.90 ms in total. Fused, one kernel does both in 4.66 ms."
+    alt="Kernels for one MLP's gate backward on a shared time axis, read from bottom to top. Torch compiled, the multiply by the transposed down weight takes 2.02 ms and writes dh, then the gate backward reads g, u and dh and writes dg and du in 4.88 ms, 6.90 ms and 1,408 MiB moved in total. Fused, one kernel does both in 4.66 ms and 960 MiB."
     caption="The backward kernels that turn dy, the gradient of the MLP's output, into dg and du, read like Figure 7. Linear down with a T is the multiply by the transposed down weight. The matrix multiplies for the weight gradients and for dx are left out. Times are measured, as the mean per call in a profiled training step (job 96 for torch compiled, job 155 for fused)."
 %}
 
@@ -257,12 +257,12 @@ and writes both the updated residual and the normalized row the next layer
 needs. It runs at the seven boundaries between layers (Figure 9).
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-residual-kernels.webp"
+    path="/assets/img/posts/spark-kernels/p3-residual-kernels.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=9
-    alt="Kernels at one boundary between layers on a shared time axis, read from bottom to top. Torch compiled, the down projection takes 1.48 ms and writes y, 64 MiB, then a second kernel adds the 128 MiB residual and applies RMSNorm in 1.80 ms, 3.28 ms in total. Fused, one kernel does all three in 2.95 ms. Both versions write the new residual and the normalized output."
-    caption="The kernels at one boundary between layers, before and after the fusion, read like Figure 7. The only transfer that disappears is y, which was written once and read once. Times are measured, as the mean per call in a profiled training step (job 352 for torch compiled, job 389 for fused)."
+    alt="Kernels at one boundary between layers on a shared time axis, read from bottom to top. Torch compiled, the down projection takes 1.48 ms and writes y, 64 MiB, then a second kernel adds the 128 MiB residual and applies RMSNorm in 1.80 ms, 3.28 ms and 672 MiB moved in total. Fused, one kernel does all three in 2.95 ms and 544 MiB. Both versions write the new residual and the normalized output."
+    caption="The kernels at one boundary between layers, before and after the fusion, read like Figure 7. The only transfer that disappears is y, which was written once and read once, 128 MiB in all. Times are measured, as the mean per call in a profiled training step (job 352 for torch compiled, job 389 for fused)."
 %}
 
 Averaged over two seeds, the step went from 307.32 ms to 304.44 ms (jobs 387
@@ -301,7 +301,7 @@ multiply needs $$\mathrm{d}q$$, $$\mathrm{d}k$$ and $$\mathrm{d}v$$ side by side
 one buffer, so the rotary backward now also copies $$\mathrm{d}v$$ into it.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-qkv-kernels.webp"
+    path="/assets/img/posts/spark-kernels/p3-qkv-kernels.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=10
@@ -315,7 +315,7 @@ pairs of runs (job 163), and the projected run time dropped 2.7%.
 ## The three changes side by side
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p3-three-fusions.webp"
+    path="/assets/img/posts/spark-kernels/p3-three-fusions.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=11

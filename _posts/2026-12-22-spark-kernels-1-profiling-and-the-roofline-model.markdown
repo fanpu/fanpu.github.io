@@ -57,7 +57,7 @@ over three steps of the compiled trainer and grouped the GPU kernels by what
 they compute. One step took 501 ms of GPU time.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/step-breakdown.webp"
+    path="/assets/img/posts/spark-kernels/step-breakdown.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=1
@@ -84,7 +84,7 @@ it never waited for data, in TFLOPS (trillion floating point operations per
 second).
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p1-paper-arithmetic.webp"
+    path="/assets/img/posts/spark-kernels/p1-paper-arithmetic.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=2
@@ -99,7 +99,7 @@ whole GPU shares, then the L1 cache, and finally the registers, where the
 arithmetic happens.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p1-paper-memory.webp"
+    path="/assets/img/posts/spark-kernels/p1-paper-memory.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=3
@@ -161,7 +161,7 @@ line) or the fastest arithmetic I measured (the flat line). The two lines meet a
 ridge, 419 FLOPs per byte.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/roofline.webp"
+    path="/assets/img/posts/spark-kernels/roofline.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=4
@@ -190,7 +190,7 @@ takes at least 55.1 ms, and it measured 62.4 ms, so 88% of its time was
 unavoidable for a kernel that moves those bytes.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p1-limits.webp"
+    path="/assets/img/posts/spark-kernels/p1-limits.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=5
@@ -252,7 +252,7 @@ for CUDA 13.0 Update 2, whose cuBLAS falls between the two I swapped, list
 improved bf16 matrix multiply performance on the DGX Spark.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p1-upgrade.webp"
+    path="/assets/img/posts/spark-kernels/p1-upgrade.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=6
@@ -266,7 +266,7 @@ from 6.88 to 2.70 seconds, and cut the projected run by another 7.8%, to
 82.6 minutes. Figure 7 shows what each change took off a full run.
 
 {% include figure.liquid
-    path="/assets/img/posts/spark-kernels/p1-projected.webp"
+    path="/assets/img/posts/spark-kernels/p1-projected.svg"
     class="img-fluid arch-figure"
     zoomable=true
     num=7
