@@ -65,7 +65,7 @@ through the forward pass and are freed layer by layer in the backward.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p4-saved-memory.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=1
     alt="Step plot of the memory held by the MLP's saved tensors over one training step. Both curves climb one step per layer through the forward pass of layers 1 to 8 and fall one step per layer through the backward pass. The grey curve, which stores the pre-activations, peaks at 5.75 GiB after layer 8. The green curve, which recomputes them, peaks at 2.25 GiB. The gap at the peak is 3.5 GiB."
@@ -104,7 +104,7 @@ and after.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p4-roofline.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=2
     alt="Zoomed roofline on log axes, arithmetic intensity from 40 to 3,000 FLOPs per byte against throughput from 8 to 150 TFLOPS. Grey dots for the kernels that store the pre-activations sit on the memory roof, the backward at 119 FLOPs per byte and the forward at 310, both left of the ridge at 419. Arrows lead to green dots for the recomputing versions on the compute roof at 95.5 TFLOPS, the backward at 592 and the forward at 787."
@@ -151,7 +151,7 @@ Figure 5 adds up all 8 layers and compares each kernel with its roofline floor.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p4-kernel-times.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=5
     alt="Paired bar chart of kernel time per training step. Forward kernel, 36.6 ms when it stores the pre-activations and 22.5 ms when it doesn't. Backward kernel, 37.3 ms when it reads them and 37.8 ms when it recomputes them. Dashed marks show calculated roofline floors at 27.2, 20.1, 35.4 and 30.2 ms."
@@ -185,7 +185,7 @@ what made that hold in practice.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p4-launch-configs.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=6
     alt="Dot plot with one row per launch configuration of the recomputing backward kernel, 21 rows sorted by time per call. A grey band at about 5.0 ms marks the kernel that reads the stored pre-activations. Only the top row, the forward kernel's configuration at 4.72 to 4.83 ms, sits clearly left of the band. The old configuration sits at 5.61 to 5.82 ms. The slowest two run off the axis at 14.8 and 20.8 ms."

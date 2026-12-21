@@ -58,7 +58,7 @@ they compute. One step took 501 ms of GPU time.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/step-breakdown.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=1
     alt="Horizontal bar chart of GPU time per training step. Matrix multiplies take 196 ms. The other bars are residual add and RMSNorm 72 ms, attention 63 ms, SiLU gate 62 ms, rotary embedding 31 ms, query/key norm backward 22 ms, loss 21 ms, gradient cast 12 ms, query/key norm forward 11 ms, optimizer 6 ms and everything else 4 ms."
@@ -85,11 +85,11 @@ second).
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p1-paper-arithmetic.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=2
     alt="Dot plot of peak throughput on a log axis. Tensor cores reach 500 TFLOPS in fp4 and about 250 in fp8, bf16 and fp16. CUDA cores reach 31 TFLOPS in bf16, fp16 and fp32, and 0.48 in fp64. A tick on the bf16 tensor core row marks 95.5 TFLOPS, the fastest matrix multiply measured."
-    caption="Peak arithmetic of the GB10's GPU by unit and number format. Filled dots come from NVIDIA's numbers. That is 31 TFLOPS in fp32 and 1,000 in sparse fp4 (<a href='https://www.hc2025.hotchips.org/assets/program/conference/day2/21_nvidia_skende_final.pdf'>Hot Chips slides</a>), with the other filled dots following from the ratios in the <a href='https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf'>Blackwell whitepaper</a>, where dense is half of sparse, bf16 and fp16 match fp32 and fp64 is 1/64 of it. NVIDIA doesn't publish the hollow ones. I estimated them as half of fp4, the ratio in <a href='https://forums.developer.nvidia.com/t/351993'>a benchmark on the NVIDIA forum</a>. The black tick is my own fastest matrix multiply."
+    caption="Peak arithmetic of the GB10's GPU by unit and number format. Filled dots come from NVIDIA's numbers. That is 31 TFLOPS in fp32 and 1,000 in sparse fp4 (<a href='https://www.hc2025.hotchips.org/assets/program/conference/day2/21_nvidia_skende_final.pdf'>Hot Chips slides</a>), with the other filled dots following from the ratios in the <a href='https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf'>Blackwell whitepaper</a>, where dense is half of sparse, bf16 and fp16 match fp32 and fp64 is 1/64 of it. NVIDIA doesn't publish the white ones. I estimated them as half of fp4, the ratio in <a href='https://forums.developer.nvidia.com/t/351993'>a benchmark on the NVIDIA forum</a>. The black tick is my own fastest matrix multiply."
 %}
 
 In bf16, the tensor cores can do about 8 times as much arithmetic as the CUDA
@@ -100,11 +100,11 @@ arithmetic happens.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p1-paper-memory.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=3
     alt="Dot plot of bandwidth on a log axis. Registers move about 248 TB/s, L1 and shared memory about 10.8 TB/s, the L2 cache 2.0 TB/s and main memory 273 GB/s."
-    caption="Size and bandwidth of each level of the GPU's memory, added up over the whole GPU. NVIDIA publishes the sizes and <a href='https://docs.nvidia.com/dgx/dgx-spark/hardware.html'>the 273 GB/s of main memory</a> (filled), but no bandwidth for the other levels (hollow). The L1 and L2 dots are read speeds <a href='https://chipsandcheese.com/p/analyzing-nvidia-gb10s-gpu'>measured by Chips and Cheese</a>, with L1 read off their chart. The registers' dot is calculated. At 31 TFLOPS the cores do 15.5 trillion multiply-adds per second, and each one reads three 4-byte numbers and writes one."
+    caption="Size and bandwidth of each level of the GPU's memory, added up over the whole GPU. NVIDIA publishes the sizes and <a href='https://docs.nvidia.com/dgx/dgx-spark/hardware.html'>the 273 GB/s of main memory</a> (filled), but no bandwidth for the other levels (white). The L1 and L2 dots are read speeds <a href='https://chipsandcheese.com/p/analyzing-nvidia-gb10s-gpu'>measured by Chips and Cheese</a>, with L1 read off their chart. The registers' dot is calculated. At 31 TFLOPS the cores do 15.5 trillion multiply-adds per second, and each one reads three 4-byte numbers and writes one."
 %}
 
 L2 is about 7 times as fast as main memory, and the registers are about 900
@@ -162,7 +162,7 @@ ridge, 419 FLOPs per byte.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/roofline.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=4
     alt="Log-log roofline plot. A sloped memory roof at 228 GB/s meets a flat compute roof at 95.5 TFLOPS at about 419 FLOPs per byte. Four training-shape matrix multiplies sit just below the corner at 53 to 84 TFLOPS. The 8192 cubed matrix multiply sits on the flat roof. The point for a + b sits at the far lower left, at 0.04 TFLOPS."
@@ -191,11 +191,11 @@ unavoidable for a kernel that moves those bytes.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p1-limits.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=5
-    alt="Horizontal bars of measured GPU time per step, with the theoretical minimum as the solid part of each bar. The minimum is 69% of the measured time for matrix multiplies, 82% for residual add and RMSNorm, 37% for attention, 88% for the SiLU gate, 85% for the rotary embedding, 78% for the query/key norm backward, 85% for the loss, 91% for the gradient cast and 91% for the query/key norm forward."
-    caption="Theoretical against measured time for each operation. The whole bar is the measured time from Figure 1. The solid part is the calculated minimum, the bytes the operation moves divided by 273 GB/s, and the percentage is the minimum as a share of the measured time. The optimizer is left out because I didn't record its bytes."
+    alt="Horizontal bars of measured GPU time per step, with the theoretical minimum as the coloured part of each bar. The minimum is 69% of the measured time for matrix multiplies, 82% for residual add and RMSNorm, 37% for attention, 88% for the SiLU gate, 85% for the rotary embedding, 78% for the query/key norm backward, 85% for the loss, 91% for the gradient cast and 91% for the query/key norm forward."
+    caption="Theoretical against measured time for each operation. The whole bar is the measured time from Figure 1. The coloured part is the calculated minimum, the bytes the operation moves divided by 273 GB/s, and the percentage is the minimum as a share of the measured time. The optimizer is left out because I didn't record its bytes."
 %}
 
 The orange operations are at 78 to 91% of their limit, so there's little to
@@ -208,6 +208,7 @@ the CUDA cores at 31 TFLOPS. That is about a hundredth of the time its bytes
 need. For the matrix multiplies the two are close. At the 95.5 TFLOPS
 I measured, their arithmetic would take 134 ms, the same as their bytes.
 
+<p class="table-caption"><b>Table 1.</b> Arithmetic, memory traffic and time per training step. Only the last column is measured. The FLOPs of the orange operations in Figure 5 are approximate hand counts, with each add, multiply, divide, exponential and square root as one. Bytes come from the sizes of the tensors each kernel reads and writes. For attention they are the least it could move, which is its inputs and outputs once each.</p>
 <table class="data-table">
   <thead>
     <tr><th>Operation</th><th>FLOPs<br>(billions)</th><th>Memory<br>moved (GB)</th><th>Minimum<br>(ms)</th><th>Measured<br>(ms)</th></tr>
@@ -224,8 +225,6 @@ I measured, their arithmetic would take 134 ms, the same as their bytes.
     <tr><td>Query/key norm forward</td><td>0.9</td><td>2.8</td><td>10.4</td><td>11.4</td></tr>
   </tbody>
 </table>
-
-<p class="table-caption"><b>Table 1.</b> Arithmetic, memory traffic and time per training step. Only the last column is measured. The FLOPs of the orange operations in Figure 5 are approximate hand counts, with each add, multiply, divide, exponential and square root as one. Bytes come from the sizes of the tensors each kernel reads and writes. For attention they are the least it could move, which is its inputs and outputs once each.</p>
 
 These minimums assume an operation has to move the bytes it moves now. The way
 past them is to move fewer, and that is the theme of the rest of the series.
@@ -254,7 +253,7 @@ improved bf16 matrix multiply performance on the DGX Spark.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p1-upgrade.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=6
     alt="Paired dot plot of bf16 matrix multiply throughput on PyTorch 2.9.1 and 2.14.1. The 8192 cubed multiply goes from 62.9 to 95.5 TFLOPS, a gain of 32.6. The four training shapes gain 3.3 (attention projection), 14.2 (MLP up), 20.3 (MLP down) and 9.2 (output head) TFLOPS."
@@ -268,7 +267,7 @@ from 6.88 to 2.70 seconds, and cut the projected run by another 7.8%, to
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p1-projected.webp"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=7
     alt="Stacked horizontal bars of projected run time in minutes. PyTorch 2.9.1 takes 90.4 for training steps plus 11.5 for evaluations, 101.8 in total. PyTorch 2.14.1 takes 78.1 plus 11.4, 89.6 in total. PyTorch 2.14.1 with compiled evaluation takes 78.1 plus 4.5, 82.6 in total."

@@ -75,11 +75,11 @@ $$m$$ and $$\ell$$ are exactly the max and the sum that two passes would give.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p5-online-softmax.gif"
-    class="img-fluid"
+    class="img-fluid arch-figure"
     zoomable=true
     num=1
-    alt="Animation of online softmax on a row of 16 toy logits split into 4 tiles of 4. Each tile is highlighted in turn. When tile 2 raises the running max from 1.20 to 2.50, the running sum bar shrinks from 2.34 to 0.64, then tile 2's terms are added to reach 2.22. Tile 3 does not change the max and adds to 3.26. Tile 4 raises the max to 3.10, the sum is rescaled by 0.549 and ends at 3.5065. A final bar computed from all 16 values at once also reads 3.5065, and the log-sum-exp is 3.10 plus ln 3.5065, which is 4.3546."
-    caption="Online softmax on one row of 16 made-up logits in 4 tiles. These are toy values, not data from the model. The amber tile is the one being read, and the black line is the running max m. When a tile raises m, the grey bar (the running sum ℓ) first shrinks to match the new max, and then the tile's own terms are added. The final frame checks the result against the ordinary softmax sum over all 16 values. Every number is calculated."
+    alt="Animation of online softmax on a row of 16 toy logits split into 4 tiles of 4. Each tile is highlighted in turn. When tile 2 raises the running max from 1.2 to 2.5, the running sum bar shrinks from 2.34 to 0.64, then tile 2's terms are added to reach 2.22. Tile 3 does not change the max and adds to 3.26. Tile 4 raises the max to 3.1, the sum is rescaled by 0.549 and ends at 3.5065. A final bar computed from all 16 values at once also reads 3.5065, and the log-sum-exp is 3.1 plus ln 3.5065, which is 4.3546."
+    caption="Online softmax on one row of 16 made-up logits in 4 tiles. These are toy values, not data from the model. The yellow tile is the one being read, and the black line is the running max m. When a tile raises m, the grey bar (the running sum ℓ) first shrinks to match the new max, and then the tile's own terms are added. The final frame checks the result against the ordinary softmax sum over all 16 values. Every number is calculated."
 %}
 
 The same rule also merges two partial results computed separately. If one
