@@ -47,8 +47,8 @@ compute relative to d8 is $(\text{depth}/8)^3$.
     class="z-depth-1 w-75"
     zoomable=true
     num=1
-    alt="Training loss against training FLOPs so far on a log scale, one curve per model size from d4 to d9. Every curve starts flat near 8.8 and then falls, with larger models further right. The curves come close together below a loss of about 3.5 and end at 3.27, 3.14, 3.04, 2.97, 2.91 and 2.87 from d4 to d9."
-    caption="Training loss against the training FLOPs spent so far (6ND, with D the tokens seen so far), from d4 to d9 with the baseline recipe. Each model trains on 614.4M tokens. The loss is averaged over log-spaced groups of steps. One seed per run."
+    alt="Training loss against training FLOPs so far on a log scale, one curve per model size from d1 to d9. Every curve starts flat near 8.8 and then falls, with larger models further right. The d1 curve levels off near 4.4, where the d2 curve crosses below it, and the d3 curve crosses below the d2 curve near 4.2. The curves from d3 to d9 come close together below a loss of about 3.5. The curves end at 4.36, 3.79, 3.44, 3.27, 3.14, 3.04, 2.97, 2.91 and 2.87 from d1 to d9."
+    caption="Training loss against the training FLOPs spent so far (6ND, with D the tokens seen so far), from d1 to d9 with the baseline recipe. Each model trains on 614.4M tokens. d1 to d3 trained on a DGX Spark and d4 to d9 on Modal. The loss is averaged over log-spaced groups of steps. One seed per run."
 %}
 
 All losses below are the validation loss at the end of training, from one seed each.
@@ -221,8 +221,8 @@ optimizer steps, drawn from a thirtieth of the data.
     class="z-depth-1"
     zoomable=true
     num=16
-    alt="Two panels of final validation loss from d4 to d9, with tied embeddings and for the untied baseline. Left: against training FLOPs. From d4 to d9 the tied models end at 3.313, 3.178, 3.079, 3.002, 2.943 and 2.886, and the untied ones at 3.290, 3.155, 3.056, 2.985, 2.925 and 2.883. Right: the same losses against total parameters, which run from 4.85 to 45.67 million with tied embeddings and from 5.90 to 48.03 million without."
-    caption="Final validation loss with the embedding and output layer sharing one weight, next to the baseline, from d4 to d9. Left: against training FLOPs. Right: against total parameters, counting the embedding and output layer, and the shared weight once. One seed per run."
+    alt="Two panels of final validation loss from d4 to d9, with tied embeddings and for the untied baseline. Left: against training FLOPs. From d4 to d9 the tied models end at 3.313, 3.178, 3.079, 3.002, 2.943 and 2.886, and the untied ones at 3.290, 3.155, 3.056, 2.985, 2.925 and 2.883. Right: the same losses against total parameters, which run from 4.85 to 45.67 million with tied embeddings and from 5.90 to 48.03 million without. This panel also shows the untied d3, at 3.18 million parameters and a loss of 3.461."
+    caption="Final validation loss with the embedding and output layer sharing one weight, next to the baseline, from d4 to d9. Left: against training FLOPs. Right: against total parameters, counting the embedding and output layer, and the shared weight once, with the d3 baseline added. One seed per run."
 %}
 
 {% include figure.liquid
