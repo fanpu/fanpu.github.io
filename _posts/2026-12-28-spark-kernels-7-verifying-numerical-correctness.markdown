@@ -6,6 +6,9 @@ series: spark-kernels
 part: 7
 layout: distill
 tags: [machine-learning]
+cover: mueller_lake_steps.webp
+cover_preview: mueller_lake_steps_preview.webp
+caption: Mueller Lake, Canterbury, New Zealand
 class: post-template
 author: fanpu
 giscus_comments: true

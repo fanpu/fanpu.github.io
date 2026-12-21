@@ -6,6 +6,9 @@ series: spark-kernels
 part: 6
 layout: distill
 tags: [machine-learning]
+cover: sealy_tarns_trail.webp
+cover_preview: sealy_tarns_trail_preview.webp
+caption: Sealy Tarns Track, Canterbury, New Zealand
 class: post-template
 author: fanpu
 giscus_comments: true

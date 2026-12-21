@@ -6,6 +6,9 @@ series: spark-kernels
 part: 4
 layout: distill
 tags: [machine-learning]
+cover: hooker_valley_overlook.webp
+cover_preview: hooker_valley_overlook_preview.webp
+caption: Hooker Valley, Canterbury, New Zealand
 class: post-template
 author: fanpu
 giscus_comments: true

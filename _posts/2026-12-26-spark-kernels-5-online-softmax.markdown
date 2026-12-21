@@ -6,6 +6,9 @@ series: spark-kernels
 part: 5
 layout: distill
 tags: [machine-learning]
+cover: lake_tekapo_snow_sun.webp
+cover_preview: lake_tekapo_snow_sun_preview.webp
+caption: Lake Tekapo, Canterbury, New Zealand
 class: post-template
 author: fanpu
 giscus_comments: true

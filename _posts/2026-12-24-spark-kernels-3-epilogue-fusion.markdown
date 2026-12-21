@@ -6,6 +6,9 @@ series: spark-kernels
 part: 3
 layout: distill
 tags: [machine-learning]
+cover: kawarau_gorge.webp
+cover_preview: kawarau_gorge_preview.webp
+caption: Kawarau Gorge, Otago, New Zealand
 class: post-template
 author: fanpu
 giscus_comments: true

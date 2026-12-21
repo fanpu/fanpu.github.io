@@ -1,18 +1,11 @@
 # Unused cover photos
 
-122 photos in `assets/img/posts/` that nothing on the site references yet.
+115 photos in `assets/img/posts/` that nothing on the site references yet.
 Regenerate with `python3 _scripts/unused_cover_photos.py`.
 
 ## Added 2026-12-20
 
 - central_otago_grassland.webp
-- hooker_valley_overlook.webp
-- kawarau_gorge.webp
-- lake_tekapo_snow_mist.webp
-- lake_tekapo_snow_sun.webp
-- mueller_lake.webp
-- mueller_lake_steps.webp
-- sealy_tarns_trail.webp
 - twizel_high_country_salmon_farm.webp
 
 ## Added 2026-11-19
