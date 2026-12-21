@@ -1,5 +1,5 @@
 ---
-title: "Learning Rate and Weight Decay Scaling"
+title: "Scaling Learning Rate and Weight Decay Together"
 published: false
 layout: distill
 tags: [machine-learning]
