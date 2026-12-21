@@ -120,7 +120,17 @@ tensor once, in a tensor descriptor holding its shape and strides. Then one
 instruction asks the TMA to copy the tile at given coordinates into shared
 memory and signal a barrier, a counter in shared memory that the block's threads
 wait on, when the bytes arrive. The compiled MLP forward
-kernel has nine of these `cp.async.bulk.tensor` instructions.
+kernel has nine of these `cp.async.bulk.tensor` instructions. Figure 4 compares
+the two ways.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-tma.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=4
+    alt="Schematic with two columns, read from bottom to top. On the left, four threads each copy part of a tile from a tensor in memory into the thread block's shared memory, where a multiply reads it. On the right, the threads send one request to the TMA, which copies the whole tile into shared memory and signals a barrier that the threads wait on."
+    caption="Copying one tile into shared memory with threads (left) and with the TMA (right), read from bottom to top. The blue cells are the tile. On the right, the threads send one request, the TMA copies the whole tile, and the barrier tells the threads when the bytes have arrived. This is a schematic. A real block has more threads and larger tiles, and nothing here is timed."
+%}
 
 TMA loads saved 1.62 ms per step in the MLP forward pass, 2.65 ms in the
 backward pass (both row 18) and 1.30 ms in the attention output projection
@@ -137,21 +147,60 @@ Rows 40 and 41 overlap two kernels. A CUDA stream is a queue of kernels that
 run in order, and kernels on different streams can run at once. The forward
 pass split a step's 64 sequences into four slices, and while the MLP gate ran
 on one slice, the attention output projection for the next slice ran on a
-second stream. Row 40 added this along with the pinned input buffer below
-and saved 0.97 ms per step. Row 41 tapered the slices to 19, 17, 15 and 13
-sequences and added grouped attention, which computes the next two sequences'
-query, key and value projections alongside the current two sequences'
-attention. It saved 2.21 ms.
+second stream. Figure 5 shows this for one layer. The gate for a slice needs
+that slice's projection to finish first, so the first projection and the last
+gate run alone.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-overlap.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=5
+    alt="Two pairs of kernel stacks on a time axis in milliseconds, read from bottom to top. In each pair, the attention projection runs slices 1 to 4 on the left while the MLP gate runs one slice behind on the right. With 16 sequences per slice, the gate waits about 0.08 ms after each of its first three slices and the last gate ends at 4.19 ms. With slices of 19, 17, 15 and 13 sequences, the waits almost disappear and the last gate ends at 4.04 ms."
+    caption="The attention output projection and the MLP gate of one layer, read from bottom to top. Each grey panel is one kernel launch, and its height is the time it ran for. Panels side by side run at the same time. The arrow shows that a slice's gate needs its projection. Orange marks the time the gate's stream waits for the next slice's projection. Seqs is short for sequences. Times are measured, as means over six layers and two batches in a replay of these kernels outside training (job 1027). The down projection that follows is left out."
+%}
+
+With four even slices, each projection finished about 0.08 ms after the gate
+beside it, and the next gate had to wait. Tapering the slices to 19, 17, 15
+and 13 sequences pairs a larger gate slice with a smaller projection slice, so
+the two finish almost together.
+
+Row 40 added the overlap with even slices, along with the pinned input buffer
+below, and saved 0.97 ms per step. Row 41 tapered the slices and added grouped
+attention, which computes the next two sequences' query, key and value
+projections alongside the current two sequences' attention. It saved 2.21 ms.
 
 ## Two smaller changes
 
-With a causal mask, a query tile near the end of a sequence attends to many
-key tiles and one near the start to few. Row 29 made the attention backward
-kernel alternate long and short tiles. It saved 0.88 ms per step over four
-pairs, about half of the 1.42 to 1.71 ms that isolated
-tests had predicted.
+**Alternating long and short tiles** (row 29). The attention backward cuts
+each sequence of 1,024 tokens into 16 tiles of 64 tokens and gives each thread
+block one tile. A query block takes one query tile and loops over the key tiles
+it can see. With a causal mask, the first query tile sees one key tile and the
+last sees all 16. A key block does the reverse, looping over the query tiles
+that can see its key tile. So some blocks do 16 times as much work as others.
+The GPU starts the blocks in a fixed order, and alternating means that the
+order mixes long blocks with short ones.
 
-Each step also copies a batch of token IDs to the GPU through pinned memory,
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-tiles.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=6
+    alt="At the top, a triangle of the 16 by 16 pairs of query and key tiles that a causal mask allows. A query block does one row, so tile 13 has 13 pairs, and a key block does one column, so tile 13 has 4 pairs. Below, three bar charts show the pairs in each of 32 blocks in starting order. The first version falls steadily from 16 to 1. Row 23 swaps between long query blocks and short key blocks, then the reverse. Row 29 also swaps within each kind of block."
+    caption="Top, the pairs of query and key tiles that a causal mask leaves for one head. Bottom, the 32 blocks for that head in the order the GPU starts them. The height of a bar is the number of tile pairs the block works through, from 1 to 16. The counts are calculated from the kernels' tile formulas and aren't timings."
+%}
+
+Figure 6 shows the three orders I used. The first version started the longest
+blocks first. Row 23 paired each long query block with a short key block, so by
+row 29 the order was already mixed. Row 29 mixed it further by making the query
+blocks and the key blocks each swap between long and short.
+
+Row 29 saved 0.88 ms per step over four pairs, about half of the 1.42 to
+1.71 ms that isolated tests had predicted. It also changed how the kernel
+rounds one term and how it is launched, and the repo doesn't separate those
+effects from the order.
+
+**One pinned buffer** (row 42). Each step also copies a batch of token IDs to the GPU through pinned memory,
 CPU memory the GPU can copy from asynchronously. Row 42 allocated one pinned
 buffer once and refilled it every step, instead of using a fresh one per
 batch. That saved 0.68 ms per step, or
@@ -172,15 +221,41 @@ multiply. With that layout PyTorch picked a different matrix multiply kernel
 residual stream's gradient, the skip gradient, in FP32 and also needs a bf16
 copy, which is the rounded top 16 bits. So the producing kernel writes the
 bf16 copy, the low 16 bits and one carry bit from the rounding, and the next
-kernel rebuilds the exact FP32 value. The repo counts 56 MiB less traffic per pair
-of normalization kernels.
+kernel rebuilds the exact FP32 value (Figure 7). The carry bit is needed
+because rounding can change the top half. For example, 1.005859375 is
+`3F80 C000` in hexadecimal. Its low half rounds the top half up to `3F81`, so
+the carry bit is 1. The next kernel subtracts it to get `3F80` back, then
+attaches `C000`.
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-skip-bits.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=7
+    alt="Strips of bits for one gradient value. Before, a 32-bit FP32 value (128 MiB for the tensor) and a separate 16-bit bf16 copy (64 MiB) are written, 192 MiB in total. Packed, the bf16 copy (64 MiB), the low 16 bits of the mantissa (64 MiB) and one carry bit (4 MiB) are written, 132 MiB in total."
+    caption="The bits stored for each value of the skip gradient. Pink is the sign bit. Before, the top half was in effect written twice, once in the FP32 value and once rounded in the bf16 copy. Packed, the bf16 copy stands in for the top half. Sizes are calculated for 65,536 × 512 values."
+%}
+
+The first kernel writes 60 MiB less. The next one reads 132 MiB instead of
+128, so a pair of normalization kernels moves 56 MiB less.
 
 **Packed residuals** (row 35). The forward pass saves an FP32 residual of
 65,536 × 512 values, 128 MiB, at each output and down projection. The packed
 format keeps the sign and all 23 mantissa bits but stores the exponent as a
 4-bit code relative to a per-row base, so most values take 28 bits. A value
 whose exponent doesn't fit gets code 15 and reads its exponent from a separate
-escape plane. On a real batch 0.0296% of values needed it (job 557). Saving 4
+escape plane (Figure 8). On a real batch 0.0296% of values needed it (job 557).
+
+{% include figure.liquid
+    path="/assets/img/posts/spark-kernels/p6-residual-bits.webp"
+    class="img-fluid arch-figure"
+    zoomable=true
+    num=8
+    alt="Strips of bits for one residual value. FP32 has 1 sign bit, 8 exponent bits and 23 mantissa bits. Packed, a 4-bit code replaces the exponent, giving 28 bits, with a separate 8-bit exponent in an escape plane read only for code 15. Below, for a row whose RMS is 1, codes 0 to 14 stand for FP32 exponents 115 to 129, and the value 1.0 has exponent 127 and code 12."
+    caption="The bits stored for each value of the residual. Pink is the sign bit. The bottom strip shows what the codes mean for a row whose root mean square (RMS) is 1. Codes 0 to 14 cover every magnitude from 2⁻¹² up to just under 8, and code 15 sends the reader to the escape plane."
+%}
+
+Saving 4
 bits on each of $$65536 \times 512 = 33{,}554{,}432$$ values saves 16 MiB per
 pass over a residual. Six of the eight layers pack both residuals, and each is
 written once and read twice, so per step the packing saves at most
@@ -209,21 +284,21 @@ new run against an old number would mostly measure which day it ran.
 So each change ran as a paired trial. One job trained the current best
 configuration (the control) and the same plus one change (the trial) back to
 back, from the same weights on the same batches, timing updates 21 to 200. From row 23 on, most rows average
-four pairs, with two model seeds each run in both orders. Figure 4 shows why
+four pairs, with two model seeds each run in both orders. Figure 9 shows why
 the order matters.
 
 {% include figure.liquid
     path="/assets/img/posts/spark-kernels/p6-paired.webp"
     class="img-fluid"
     zoomable=true
-    num=4
+    num=9
     alt="Dot plot of four paired jobs. In each, a grey dot for the control and a green dot for the trial. With the control first, the trial was 0.10 ms slower in job 1033 and 1.25 ms faster in job 1036. With the trial first, it was 1.13 ms faster in job 1035 and 1.60 ms faster in job 1034."
     caption="The four paired trials behind row 40, which adds projection and gate overlap plus pinned input reuse. Each row is one job that ran the control (grey) and the trial (green) back to back. All times are measured over updates 21 to 200. The control alone spans 1.99 ms across the four jobs, about twice the 0.97 ms mean saving."
 %}
 
 With the control first, the trial won by 0.57 ms on average, and with the
 trial first it won by 1.36 ms. Whichever arm ran first tended to look faster.
-Figure 5 shows the same pattern in all nine changes that I ran as four pairs,
+Figure 10 shows the same pattern in all nine changes that I ran as four pairs,
 and the repo doesn't say why. Running both orders gives that advantage to
 each arm equally often, so it cancels in the mean of 0.97 ms. A single pair could have reported
 anything from 0.10 ms slower to 1.60 ms faster.
@@ -232,7 +307,7 @@ anything from 0.10 ms slower to 1.60 ms faster.
     path="/assets/img/posts/spark-kernels/p6-order.webp"
     class="img-fluid"
     zoomable=true
-    num=5
+    num=10
     alt="Dot plot of nine changes. For each, a grey dot gives the mean saving of the two pairs where the control ran first and a black dot the two pairs where the trial ran first. The black dot is to the right in every row, from almost level for alternating tiles (0.86 against 0.90 ms) to about twice as far for grouped weight gradients (2.18 against 4.16 ms)."
     caption="Mean step time saved in the two pairs where the control ran first (grey) and the two where the trial ran first (black), for every change in this post with four paired trials. Each mean covers one pair per model seed. The saving each row reports is the average of the two dots. The pair times are measured, and the means are calculated from them. README rows are in brackets. The pinned input row is the first test of pinned input reuse (jobs 953, 954, 980 and 981), before row 42 retested it. Row 31 is compared against three buffers here, and the other jobs are listed under Figure 2."
 %}

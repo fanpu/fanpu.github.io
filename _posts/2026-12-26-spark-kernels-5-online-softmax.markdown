@@ -103,8 +103,8 @@ compiler had already used it. `torch.compile` turned the
 forward into one online-softmax reduction over the logits, at 2.0 ms per step.
 All the waste was in the backward, which took 18.8 ms in four kernels to form
 the gradient of the logits, $$p - \mathrm{onehot}(y)$$, scaled by one over the
-number of rows. I wrote a backward by hand that saves the bf16 logits and each
-row's log-sum-exp in the forward, then rebuilds $$p_i = e^{z_i - \mathrm{lse}}$$
+number of rows. I replaced it with my own backward, which saves the bf16 logits and each
+row's log-sum-exp in the forward and then rebuilds $$p_i = e^{z_i - \mathrm{lse}}$$
 in one kernel. That kernel takes 4.4 ms, and the step got 14.4 ms shorter
 (job 129, 200 timed steps after 20 discarded). This is the first place where
 one number per row was enough. Figure 2 shows the backward before and after.
@@ -114,8 +114,8 @@ one number per row was enough. Figure 2 shows the backward before and after.
     class="img-fluid arch-figure"
     zoomable=true
     num=2
-    alt="Kernels for the loss backward on a shared time axis, read from bottom to top. Torch compiled, a kernel fills a logits-sized buffer with zeros in 5.65 ms, a 0.08 ms kernel puts in the targets, a third sums each row in 4.13 ms, and a fourth reads the logits and computes softmax minus target in 8.93 ms, 18.79 ms in total. By hand, one kernel reads the targets and logits and computes softmax minus target in 4.41 ms."
-    caption="The kernels for the loss's backward pass, before and after I wrote it by hand, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The black line is a kernel too short for a panel, which puts the targets into the zeroed buffer. d logits is the gradient of the logits. The saved log-sum-exp, which is 256 KiB, is left out. Times are measured per training step (jobs 96 and 99)."
+    alt="Kernels for the loss backward on a shared time axis, read from bottom to top. Torch compiled, a kernel fills a logits-sized buffer with zeros in 5.65 ms, a 0.08 ms kernel puts in the targets, a third sums each row in 4.13 ms, and a fourth reads the logits and computes softmax minus target in 8.93 ms, 18.79 ms in total. Fused, one kernel reads the targets and logits and computes softmax minus target in 4.41 ms."
+    caption="The kernels for the loss's backward pass, before and after fusing its four kernels into one, read from bottom to top. Each grey panel is one kernel. Its height is the GPU time it took, and it starts where the last one ended, so the top of each stack is the total. A line that crosses a panel's edge goes through memory, and a line inside a panel stays in registers. The boxes inside a panel aren't drawn to time. The black line is a kernel too short for a panel, which puts the targets into the zeroed buffer. d logits is the gradient of the logits. The saved log-sum-exp, which is 256 KiB, is left out. Times are measured per training step (jobs 96 and 99)."
 %}
 
 The second change moved the forward into the output head's matrix multiply. A
@@ -160,7 +160,7 @@ and two timed pairs saved 2.77 and 3.53 ms per step (job 187).
     zoomable=true
     num=4
     alt="Kernels for the output head and loss backward on a shared time axis, read from bottom to top. Torch compiled, one kernel reads the logits and writes softmax minus target in 4.56 ms, then two matrix multiplies read it, 3.33 ms for the weight gradient and 3.14 ms for the input gradient, and a last kernel takes 0.04 ms, 11.07 ms in total. Fused, each matrix multiply computes softmax minus target itself, 3.94 ms for the weight gradient and 3.73 ms for the input gradient, and a last kernel takes 0.08 ms, 7.75 ms in total."
-    caption="The kernels for the backward pass of the output head and the loss, read like Figure 2. The torch compiled version already uses the backward I wrote by hand. dW is the gradient of the head weight and dx is the gradient of the final hidden states. The black lines are short kernels that finish the weight gradient. The saved x, the weights and the log-sum-exp are left out. Times are measured per training step (job 183 for torch compiled, job 188 for fused)."
+    caption="The kernels for the backward pass of the output head and the loss, read like Figure 2. The torch compiled version already uses the fused loss backward from Figure 2. dW is the gradient of the head weight and dx is the gradient of the final hidden states. The black lines are short kernels that finish the weight gradient. The saved x, the weights and the log-sum-exp are left out. Times are measured per training step (job 183 for torch compiled, job 188 for fused)."
 %}
 
 The 3.6 ms target tested a piece that loses on its own. The whole change won
