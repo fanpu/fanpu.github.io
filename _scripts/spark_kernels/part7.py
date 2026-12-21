@@ -16,7 +16,7 @@ import numpy as np
 from matplotlib.ticker import FuncFormatter
 from mlstyle import mpl as ms
 
-from style import AFTER, BEFORE, DASH, INK, PANEL, YELLOW, names, note, save
+from style import AFTER, BEFORE, DASH, INK, LINE, PANEL, STRONG, YELLOW, dots, names, note, save
 
 REPO = Path.home() / "ml/spark-llm-kernels/results"
 
@@ -37,13 +37,13 @@ assert abs(np.abs(gap_repeat).mean() - 0.001906) < 1e-6
 print("custom gap larger in", int((np.abs(gap_custom) > np.abs(gap_repeat)).sum()), "of 100 evaluations")
 
 ZOOM_FROM = 4700
-CUSTOM, RERUN = "#009E73", "#7d838d"      # lines need stronger colours than fills
+CUSTOM, RERUN = STRONG[AFTER], STRONG[BEFORE]
 fig, (a, b) = plt.subplots(2, 1, figsize=(4.8, 6.4))
 late = steps >= ZOOM_FROM
 for ax, sel in ((a, slice(None)), (b, late)):
-    ax.axhline(0, color=INK, lw=1.2, zorder=1)
-    ax.plot(steps[sel], gap_repeat[sel], color=RERUN, lw=2.0, zorder=2)
-    ax.plot(steps[sel], gap_custom[sel], color=CUSTOM, lw=2.0, zorder=3)
+    ax.axhline(0, color=INK, lw=0.9, zorder=1)
+    ax.plot(steps[sel], gap_repeat[sel], color=RERUN, zorder=2)
+    ax.plot(steps[sel], gap_custom[sel], color=CUSTOM, zorder=3)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:+.3f}".replace("-", "−") if v else "0"))
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
     ax.set_ylabel("Loss gap to original run")
@@ -62,7 +62,7 @@ b.set_xlabel("Training step")
 ms.titles(b, "Shaded part, y-axis zoomed 3×", small=True)
 
 ms.fig_titles(fig, "The custom kernels stray from the\noriginal about as much as a rerun",
-              key={"Custom kernels": CUSTOM, "Original run again": RERUN})
+              key={"Custom kernels": CUSTOM, "Original run again": RERUN}, mark="line")
 save(fig, "p7-loss-gap")
 plt.close(fig)
 
@@ -95,13 +95,13 @@ def op_check():
         ax.set_xlim(lo, hi)
         ax.set_ylim(-0.6, 2.4)
         ax.axvspan(lim, hi, color=PANEL, lw=0, zorder=0)
-        ax.axvline(lim, color=INK, lw=1.7, ls=DASH, zorder=1)
+        ax.axvline(lim, color=INK, lw=LINE, ls=DASH, zorder=1)
         right = side == "right"
         note(ax, f"Limit, {lim_lab}\n{sci(lim)}", (lim, 2.3), 6 if right else -6, 0, "left" if right else "right",
              "top", halo=False)
-        note(ax, "Fails", (hi, -0.6), -7, 5, "right", "bottom", halo=False, fontweight=500)
+        note(ax, "Fails", (hi, -0.6), -7, 5, "right", "bottom", halo=False, fontweight=600)
         for yi, v, c, dx in ((1, ref, BEFORE, dxs[0]), (0, liger, AFTER, dxs[1])):
-            ms.dots(ax, [v], [yi], c)
+            dots(ax, [v], [yi], c)
             note(ax, sci(v), (v, yi), dx, 8, "center", "bottom", halo=False)
         names(ax, [1, 0], ["Training\ncode", "Liger"])
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: pow10(int(round(np.log10(v))))))
@@ -127,13 +127,12 @@ def clip_cascade():
     x = np.array([0, 1, 2, 3.25])
     ax.bar(x, counts, width=0.62, color=[YELLOW] * 3 + ["white"], zorder=2)
     for xi, c in zip(x, counts):
-        note(ax, f"{c}", (xi, c), 0, 4, "center", "bottom", 12)
-    ax.axvline(2.625, color=INK, lw=1.7, ls=DASH)
+        note(ax, f"{c}", (xi, c), 0, 4, "center", "bottom")
+    ax.axvline(2.625, color=INK, lw=LINE, ls=DASH)
     ax.annotate("Global norm\nmoves one\nfloat32 step", (0.66, 78), xytext=(0.02, 44), ha="center", va="center",
-                fontsize=11, arrowprops=dict(arrowstyle="-|>,head_length=0.5,head_width=0.3", color=INK, lw=2, shrinkA=2,
+                arrowprops=dict(arrowstyle="-|>,head_length=0.5,head_width=0.3", color=INK, lw=LINE, shrinkA=2,
                                              shrinkB=2, connectionstyle="arc3,rad=-0.25"))
     ax.set_xticks(x, labels)
-    ax.grid(False, axis="x")
     ax.set_xlim(-0.6, 3.85)
     ax.set_ylim(0, 103)
     ax.set_yticks([0, 30, 60, 91])

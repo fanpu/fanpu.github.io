@@ -1,17 +1,16 @@
 """Shared colours and paths for the Spark kernel series figures.
 
-The plots use mlstyle's outlined look, which matches the architecture figures: Roboto, thick black
-outlines, square bars, soft fills and a full box. Run the figure scripts with an environment that has
-mlstyle installed (pip install -e ~/.claude/plotting-style), pillow and numpy.
+The plots use mlstyle's blog look, which shares its font, line width, ink and fills with the
+architecture figures. Bars and areas take the soft fills. Lines and dots take the STRONG version of the
+same colour. Run the figure scripts with an environment that has mlstyle installed
+(pip install -e ~/.claude/plotting-style), pillow and numpy.
 """
 import io
-import logging
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
-logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)   # fallback fonts have no weight 300
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.colors import to_rgb  # noqa: E402
@@ -21,14 +20,16 @@ from mlstyle import mpl as ms  # noqa: E402
 from mlstyle import tokens as T  # noqa: E402
 from PIL import Image  # noqa: E402
 
-ms.use("outlined")
+ms.use("blog")
 
 OUT = Path(__file__).resolve().parents[2] / "assets/img/posts/spark-kernels"
 OUT.mkdir(parents=True, exist_ok=True)
 
-INK = "#000000"
-DASH = (0, (2.4, 1.6))
-SMALL = 11             # points, on a figure 4.8 in wide that is shown about 420 px wide
+INK = T.INK
+GREY = T.INK3          # connectors between two dots
+LINE = 1.0             # points, the outline of every box, bar and axis
+DASH = (0, (4, 2.5))
+SMALL = 10.5           # points, on a figure 4.8 in wide that is shown about 420 px wide
 
 # One meaning per colour across every post in the series.
 MATMUL = T.FILLS["matmul"]          # matrix multiplies, compute-bound work
@@ -38,6 +39,7 @@ BEFORE = T.FILLS["before"]          # torch compiled, before a custom kernel
 AFTER = T.FILLS["after"]            # with the custom kernel
 REST = T.FILLS["rest"]
 YELLOW = T.FILLS["yellow"]
+STRONG = {T.FILLS[k]: v for k, v in T.STRONG.items()}      # fill -> the colour of its dots and lines
 PANEL = "#F2F3F5"                   # the registers of one program, like a kernel in the architecture figures
 
 
@@ -50,16 +52,25 @@ def note(ax, text, xy, dx=0, dy=0, ha="left", va="center", size=SMALL, halo=True
     return t
 
 
+def dots(ax, x, y, fill, scale=1.0, **kw):
+    """Dots in the strong version of a fill colour."""
+    return ms.dots(ax, x, y, STRONG.get(fill, fill), scale=1.2 * scale, **kw)
+
+
+def strong(key):
+    """A name -> fill key with the colours that dots and lines use."""
+    return {name: STRONG.get(fill, fill) for name, fill in key.items()}
+
+
 def names(ax, ys, labels):
-    """Name the rows of a horizontal chart. Rows have no gridlines."""
+    """Name the rows of a horizontal chart. Rows are categories, so they have no tick marks."""
     ax.set_yticks(ys, labels)
-    ax.grid(False, axis="y")
+    ax.tick_params(axis="y", length=0)
 
 
 def save(fig, name):
-    """Write <name>.png with mlstyle, plus the lossless .webp the site serves (PNGs are excluded from _site)."""
-    ms.save(fig, OUT / name)
-    Image.open(OUT / f"{name}.png").convert("RGB").save(OUT / f"{name}.webp", lossless=True, method=6)
+    """Write <name>.svg, which stays sharp at any size and zoom."""
+    ms.save(fig, OUT / name, ("svg",))
 
 
 # ---- Drawn figures and GIFs. Coordinates run 0 to 100 across, and one unit is UNIT points. -----
@@ -73,7 +84,7 @@ def mix(c, t):
 
 def canvas(height, title, subtitle=None):
     """A figure whose drawing area is 100 x `height` units, under a centred title and subtitle."""
-    head = 4 + 19.5 * (title.count("\n") + 1) + (16 * (subtitle.count("\n") + 1) if subtitle else 0) + 5
+    head = 4 + 17.55 * (title.count("\n") + 1) + (13.65 * (subtitle.count("\n") + 1) if subtitle else 0) + 7
     total = head + height * UNIT + 5
     fig = plt.figure(figsize=(4.8, total / 72), layout="none")
     ax = fig.add_axes([0.015, 5 / total, 0.97, height * UNIT / total])
@@ -84,20 +95,20 @@ def canvas(height, title, subtitle=None):
     return fig, ax
 
 
-def box(ax, x, y, w, h, fc="white", lw=2.3, ls="-", ec=INK, **kw):
+def box(ax, x, y, w, h, fc="white", lw=LINE, ls="-", ec=INK, **kw):
     return ax.add_patch(Rectangle((x, y), w, h, fc=fc, ec=ec, lw=lw, ls=ls, **kw))
 
 
 def panel(ax, x, y, w, h, fc=PANEL):
-    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=2.5", fc=fc, ec=INK, lw=2.3))
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=2.5", fc=fc, ec=INK, lw=LINE))
 
 
 def label(ax, x, y, text, size=SMALL, ha="center", va="center", **kw):
     ax.text(x, y, text, fontsize=size, ha=ha, va=va, linespacing=1.15, **kw)
 
 
-def arrow(ax, a, b, lw=2.3):
-    ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>,head_length=5,head_width=3", mutation_scale=1, color=INK, lw=lw,
+def arrow(ax, a, b, lw=LINE):
+    ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>,head_length=5,head_width=2.2", mutation_scale=1, color=INK, lw=lw,
                                  shrinkA=0, shrinkB=0, joinstyle="miter", capstyle="butt"))
 
 
@@ -112,7 +123,7 @@ def grab(fig):
 def save_gif(frames, durations, name):
     """Write <name>.gif with one palette for all frames, so colours don't flicker between them."""
     w, h = frames[0].size
-    keys = [INK, MATMUL, MEMORY, ATTENTION, BEFORE, AFTER, YELLOW, PANEL, T.GRID, "#ffffff"]
+    keys = [INK, MATMUL, MEMORY, ATTENTION, BEFORE, AFTER, YELLOW, PANEL, "#ffffff"]
     sheet = Image.new("RGB", (w, h * 5), "white")
     for i, f in enumerate([frames[0], frames[len(frames) // 2], frames[-2], frames[-1]]):
         sheet.paste(f, (0, i * h))

@@ -2,16 +2,16 @@
 
 Data: spark-llm-kernels RESULTS.md jobs 87, 88 and 91, and results/probes.md section 4 (job 108).
 
-Figures 1, 3 and 4 are drawn in architecture.html and Figure 2 in part2_bytes.py.
+Figures 1, 2 and 3 are drawn in architecture.html.
 """
 import matplotlib.pyplot as plt
 from mlstyle import mpl as ms
 
-from style import AFTER, BEFORE, DASH, INK, MEMORY, REST, SMALL, names, note, save
+from style import AFTER, BEFORE, DASH, GREY, INK, LINE, MEMORY, REST, SMALL, dots, names, note, save, strong
 
 
 def liger_alone_vs_step():
-    """Figure 5: Liger's RMSNorm against the compiled norm, alone (job 91) and in the step (jobs 87, 88)."""
+    """Figure 4: Liger's RMSNorm against the compiled norm, alone (job 91) and in the step (jobs 87, 88)."""
     rows = [  # (label, compiled ms, Liger ms)
         ("Alone, bf16 input", 4.0266, 2.0311),
         ("Alone, float32 input", 5.8267, 3.7083),
@@ -21,25 +21,28 @@ def liger_alone_vs_step():
     ys = [2, 1, 0]
     for yi, (label, comp, lig) in zip(ys, rows):
         r = lig / comp
-        ax.plot([1, r], [yi, yi], color=INK, zorder=1)
-        ms.dots(ax, [1], [yi], BEFORE)
-        ms.dots(ax, [r], [yi], AFTER)
+        ax.plot([1, r], [yi, yi], color=GREY, zorder=1)
+        dots(ax, [1], [yi], BEFORE)
+        dots(ax, [r], [yi], AFTER)
         text = f"{lig:.1f} vs {comp:.1f} ms" if comp > 100 else f"{lig:.2f} vs {comp:.2f} ms"
-        note(ax, text, ((1 + r) / 2, yi), dy=17, ha="center")
+        if r > 1:   # start right of the dashed line
+            note(ax, text, (1, yi), dx=5, dy=17)
+        else:
+            note(ax, text, ((1 + r) / 2, yi), dy=17, ha="center")
         print(f"{label}: ratio {r:.3f}")
-    ax.axvline(1, color=INK, lw=1.4, ls=DASH, zorder=0)
+    ax.axvline(1, color=INK, lw=LINE, ls=DASH, zorder=0)
     names(ax, ys, [r[0].replace(", ", ",\n") for r in rows])
     ax.set_xlim(0.35, 1.45)
     ax.set_ylim(-0.5, 2.75)
     ax.set_xlabel("Time with Liger ÷ time torch compiled")
     ms.titles(ax, "Faster alone, 26% slower in the training step",
-              key={"Torch compiled": BEFORE, "With Liger": AFTER})
+              key=strong({"Torch compiled": BEFORE, "With Liger": AFTER}))
     save(fig, "p2-liger-alone-vs-step")
     plt.close(fig)
 
 
 def liger_extra_kernels():
-    """Figure 6: GPU time per step in the kernels that differ between the baseline and Liger steps (job 108).
+    """Figure 5: GPU time per step in the kernels that differ between the baseline and Liger steps (job 108).
 
     results/probes.md section 4 lists the kernels only the Liger step has (gross). The baseline-only kernels
     are the difference: GPU time 635.0 - 501.2 ms and kernel count (241 + 407) - (180 + 355).
@@ -72,7 +75,7 @@ def liger_extra_kernels():
             ax.text(x0 + (8 if left else w / 2), yi + 0.4, lab, ha="left" if left else "center", va="bottom", fontsize=SMALL)
             ax.text(x0 + w / 2, yi, f"{w:.0f}", ha="center", va="center")
             x0 += w
-        note(ax, f"{total:.0f}", (x0, yi), dx=6, fontweight=500)
+        note(ax, f"{total:.0f}", (x0, yi), dx=6, fontweight=600)
     names(ax, [1.5, 0], ["Torch\ncompiled", "With\nLiger"])
     ax.set_xlim(0, 740)
     ax.set_ylim(-0.6, 2.5)
