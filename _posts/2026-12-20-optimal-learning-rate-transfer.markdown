@@ -114,8 +114,8 @@ rates and see which one gets the lower loss.
     class="z-depth-1 w-75"
     zoomable=true
     num=4
-    alt="Fitted optimal learning rate against training tokens on log axes, with six diamonds and two power laws, one fitted to all six budgets and one to the three largest, each extended to a square at 4.92B tokens."
-    caption="Two power laws for the AdamW optimal learning rate, one fitted to all six budgets and one to the three largest. Each is solid over the budgets it was fitted to and dashed where it is extrapolated. The squares are the learning rates they predict at 4.9152B tokens, where no run has been trained."
+    alt="Fitted optimal learning rate against training tokens on log axes, with six diamonds and two power laws, one fitted to all six budgets and one to the three largest, each extended to a square at 4.92B tokens, and a seventh diamond with a vertical bar at 4.92B, fitted to the five runs trained there."
+    caption="Two power laws for the AdamW optimal learning rate, one fitted to all six budgets and one to the three largest. Each is solid over the budgets it was fitted to and dashed where it is extrapolated. The squares are the learning rates they predict at 4.9152B tokens. The diamond at 4.9152B tokens is the minimum of a quadratic in log learning rate fitted to five runs trained there, at 0.0015, 0.00223, 0.003, 0.00373 and 0.006. Its bar is the middle 68% of that minimum when each run's loss is moved by seed noise with a standard deviation of 0.0024."
 %}
 
 ## Is Hyperball More Predictable?
@@ -167,7 +167,7 @@ learning rates at each.
     class="z-depth-1 w-100"
     zoomable=true
     num=7
-    alt="Two panels of fitted optimal learning rate against training tokens on log axes, AdamW on the left and Hyperball on the right, each with three diamonds and a fitted power law extended to a square at 1.23B tokens."
+    alt="Two panels of fitted optimal learning rate against training tokens on log axes, AdamW on the left and Hyperball on the right, each with three diamonds and a fitted power law extended to a square at 1.23B tokens. The Hyperball panel has a fourth diamond at 1.23B, fitted to the four runs trained there."
     caption="Fitted optimal learning rate against training tokens for AdamW (left) and Hyperball (right) at the same three budgets, each with its own power law. The lines are solid over the budgets they were fitted to and dashed where they are extrapolated, and the squares are the learning rates they predict at 1.2288B tokens. The two learning rates are different quantities, so each panel has its own axis. Both axes cover the same ratio from bottom to top, so the slopes can be compared but the heights cannot."
 %}
 
