@@ -21,6 +21,12 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "Mean-field parameterization"
+  url: /artifacts/mean-field-parameterization/
+  thumb: /assets/img/artifacts/mean-field-parameterization.webp
+  date: 2026-12-22
+  blurb: "Divide a wide network's output by the square root of its width and the hidden neurons barely move during training. Divide by the width instead and they move just as far however wide you go. This page explains why, using a network small enough to draw every neuron. It works out the learning rate you need, what happens when the width goes to infinity, when training is guaranteed to find the best fit, and why the same recipe breaks in deep networks and leads to μP."
+
 - title: "Which optimizer tricks matter at which batch size"
   url: /artifacts/batch-size-noisy-quadratic-model/
   thumb: /assets/img/artifacts/batch-size-noisy-quadratic-model.webp
