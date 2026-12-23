@@ -41,8 +41,8 @@ toc: true
     class="z-depth-1 w-100"
     zoomable=true
     num=2
-    alt="Two panels against width on a log axis. Left: fitted optimal base learning rate. Standard µP is flat near 0.0016, with a fitted slope of −0.04. Kaiming falls from 0.0012 to 0.000054, a slope of −1.48, below a dashed 1/width line drawn from its value at width 640. Right: fitted minimum loss. Kaiming's rises from 6.88 to 7.20, and standard µP's falls from 6.66 to 6.43."
-    caption="Left: the fitted optimal base learning rate at each width, which is the diamond of Figure 1, on log axes. Dots mark the best sampled learning rate. Each slope comes from a least-squares power law through the three diamonds. The dashed line scales Kaiming's optimum at width 640 by 1/width, and is calculated, not fitted. Right: the minimum loss of each fitted quadratic, with dots at the loss of the best sampled run. One seed per run."
+    alt="Two panels against width on a log axis. Left: fitted optimal base learning rate. Standard µP is flat near 0.0016, with a fitted slope of −0.04. Kaiming falls from 0.0012 to 0.000054, a slope of −1.48, below a dashed 1/width line drawn from its value at width 640. Right: best measured loss. Kaiming's rises from 6.89 to 7.22, and standard µP's falls from 6.69 to 6.50."
+    caption="Left: the fitted optimal base learning rate at each width, which is the diamond of Figure 1, on log axes. Dots mark the best sampled learning rate. Each slope comes from a least-squares power law through the three diamonds. The dashed line scales Kaiming's optimum at width 640 by 1/width, and is calculated, not fitted. Right: the loss of the best sampled run at each width. One seed per run."
 %}
 {% endcomment %}
 
@@ -76,7 +76,7 @@ toc: true
     caption="Placeholder for a figure from A2 Problem 4.1(b), held until Fan Pu gives his prediction."
 %}
 
-> **Prediction needed.** A2 Problem 4.1(b). At each width's best learning rate, how do you expect the logit RMS and the movement of the final RMSNorm output to change with width, under Kaiming and under standard µP? Will ω_move of the readout sit nearer the no-alignment value 1/2 or the full-alignment value 1?
+> **Prediction needed.** A2 Problem 4.1(b). At each width's best learning rate, how do you expect the logit RMS and the movement of the final RMSNorm output to change with width, under Kaiming and under standard µP? Will $$\omega_{\text{move}}$$ of the readout sit nearer the no-alignment value 1/2 or the full-alignment value 1?
 {: .block-warning }
 
 {% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
@@ -98,7 +98,7 @@ toc: true
     caption="Placeholder for a figure from A2 Problem 4.1(b), held until Fan Pu gives his prediction."
 %}
 
-> **Prediction needed.** A2 Problem 4.1(b). Will each matrix's update alignment α_upd sit nearer 1/2 (no alignment) or 1 (full alignment), and will it change between update 1 and update 5? Which of the derivation's alignment assumptions do you expect the measurements to support?
+> **Prediction needed.** A2 Problem 4.1(b). Will each matrix's update alignment $$\alpha_{\text{upd}}$$ sit nearer 1/2 (no alignment) or 1 (full alignment), and will it change between update 1 and update 5? Which of the derivation's alignment assumptions do you expect the measurements to support?
 {: .block-warning }
 
 {% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
@@ -129,8 +129,8 @@ toc: true
     class="z-depth-1 w-100"
     zoomable=true
     num=6
-    alt="Two panels against depth on a log axis. Left: fitted optimal base learning rate, 0.023 at depth 2 for all three prescriptions. Standard µP goes to 0.018 at depth 100 and 0.027 at depth 1,000, Depth-µP to 0.019 and 0.018, and CompleteP to 0.014 and 0.015. Right: fitted minimum loss, 6.71 at depth 2. Standard µP rises to 7.01 and 7.02, CompleteP to 6.81 at both depths, and Depth-µP dips to 6.59 at depth 100 and rises to 6.84 at depth 1,000."
-    caption="Left: the fitted optimal base learning rate at each depth, which is the diamond of Figure 5, on log axes. Dots mark the best sampled learning rate. Depth 2 is one sweep, shared by all three prescriptions. Right: the minimum loss of each fitted quadratic, with dots at the loss of the best sampled run. Depth-µP's fitted loss at depth 100 is 0.20 below its best run, because the loss rises steeply just past that run. One seed per run."
+    alt="Two panels against depth on a log axis. Left: fitted optimal base learning rate, 0.023 at depth 2 for all three prescriptions. Standard µP goes to 0.018 at depth 100 and 0.027 at depth 1,000, Depth-µP to 0.019 and 0.018, and CompleteP to 0.014 and 0.015. Right: best measured loss, 6.80 at depth 2. Standard µP rises to 7.02 and 7.04, CompleteP to 6.83 and 6.82, and Depth-µP dips to 6.79 at depth 100 and rises to 6.85 at depth 1,000."
+    caption="Left: the fitted optimal base learning rate at each depth, which is the diamond of Figure 5, on log axes. Dots mark the best sampled learning rate. Depth 2 is one sweep, shared by all three prescriptions. Right: the loss of the best sampled run at each depth. One seed per run."
 %}
 {% endcomment %}
 
@@ -164,7 +164,7 @@ toc: true
     caption="Placeholder for a figure from A2 Problem 4.1(d), held until Fan Pu gives his prediction."
 %}
 
-> **Prediction needed.** A2 Problem 4.1(d). At each depth's best learning rate, how do you expect the residual-stream RMS before the final RMSNorm, and the branch output before c_L, to change from depth 2 to 1,000 under standard µP, Depth-µP and CompleteP? Can similar normalized activations hide a growing residual stream?
+> **Prediction needed.** A2 Problem 4.1(d). At each depth's best learning rate, how do you expect the residual-stream RMS before the final RMSNorm, and the branch output before $$c_L$$, to change from depth 2 to 1,000 under standard µP, Depth-µP and CompleteP? Can similar normalized activations hide a growing residual stream?
 {: .block-warning }
 
 {% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
@@ -186,5 +186,5 @@ toc: true
     caption="Placeholder for a figure from A2 Problem 4.1(d), held until Fan Pu gives his prediction."
 %}
 
-> **Prediction needed.** A2 Problem 4.1(d). How do you expect the movement of the normalized features at the midpoint and at the last layer to change from depth 2 to 1,000 under each prescription? Where will ω_move of the readout sit relative to 1/2 and 1?
+> **Prediction needed.** A2 Problem 4.1(d). How do you expect the movement of the normalized features at the midpoint and at the last layer to change from depth 2 to 1,000 under each prescription? Where will $$\omega_{\text{move}}$$ of the readout sit relative to 1/2 and 1?
 {: .block-warning }
