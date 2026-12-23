@@ -48,6 +48,7 @@ time with nothing changed, to check that the setup is deterministic.
     caption="Loss minus the control's at each validation, for an unedited repeat and for a run with one token edited at step 0. Training loss is averaged over the steps between validations."
 %}
 
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
 {% include figure.liquid
     path="/assets/img/posts/one_token/p4a_edit_kinds.webp"
     class="z-depth-1 w-100"
@@ -56,6 +57,18 @@ time with nothing changed, to check that the setup is deterministic.
     alt="Loss minus the control's loss against training step, with training loss on the left and validation loss on the right, for runs that replace, delete or insert one token and for an unedited rerun."
     caption="Loss minus the control's, for runs that replace, delete or insert one token in the first batch, and for an unedited rerun. Training loss is averaged over the steps between validations."
 %}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=2
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A1 Problem 4(a), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A1 Problem 4(a), deleting or inserting a token. With every source of randomness fixed, does deleting or inserting one token in the first batch leave a final gap to the control as large as replacing one?
+{: .block-warning }
 
 ## Varying the size and timing of the edit
 
@@ -78,6 +91,7 @@ There is one run for each combination.
     caption="Training loss gap between each edited run and the control, as a root mean square over bins of updates since the edited batch. One panel per edit time, one line per number of edited tokens."
 %}
 
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
 {% include figure.liquid
     path="/assets/img/posts/one_token/p4b_edit_time.webp"
     class="z-depth-1 w-100"
@@ -86,7 +100,20 @@ There is one run for each combination.
     alt="The control's training loss against step with five edit times marked, and the training loss gap to the control against updates since the edit for each edit time."
     caption="Left: the control's training loss, with the step of each edit and the share of the total loss drop done by then. Right: training loss gap to the control after each edit, as a root mean square over bins of updates."
 %}
+{% endcomment %}
 
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=4
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A1 Problem 4(b), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A1 Problem 4(b), edits later in training. Is an edit made at 50% or 90% of the total loss drop still amplified? How does its final gap compare with an edit in the first batch?
+{: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
 {% include figure.liquid
     path="/assets/img/posts/one_token/p4b_edit_size.webp"
     class="z-depth-1 w-75"
@@ -95,3 +122,15 @@ There is one run for each combination.
     alt="Training loss gap to the control against updates since the edit, for edits of 1, 8 and 64 tokens and a whole swapped batch."
     caption="Training loss gap to the control when the first batch has one random token replaced in 1, 8 or all 64 sequences, or has every sequence swapped for an unused one. The gap is a root mean square over bins of updates."
 %}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=5
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A1 Problem 4(b), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A1 Problem 4(b), how much of the first batch is edited. Does replacing one token in 1, 8 or all 64 sequences, or swapping the whole batch, change the final gap to the control?
+{: .block-warning }

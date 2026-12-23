@@ -42,6 +42,7 @@ compute relative to d8 is $(\text{depth}/8)^3$.
 | d9    | 576   | 43.30     | 48.03                     | 1.424                  | 14           |
 {% enddatatable %}
 
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
 {% include figure.liquid
     path="/assets/img/posts/scaling_laws/p2_loss_vs_compute.webp"
     class="z-depth-1 w-75"
@@ -50,6 +51,18 @@ compute relative to d8 is $(\text{depth}/8)^3$.
     alt="Training loss against training FLOPs so far on a log scale, one curve per model size from d1 to d9. Every curve starts flat near 8.8 and then falls, with larger models further right. The d1 curve levels off near 4.4, where the d2 curve crosses below it, and the d3 curve crosses below the d2 curve near 4.2. The curves from d3 to d9 come close together below a loss of about 3.5. The curves end at 4.36, 3.79, 3.44, 3.27, 3.14, 3.04, 2.97, 2.91 and 2.87 from d1 to d9."
     caption="Training loss against the training FLOPs spent so far (6ND, with D the tokens seen so far), from d1 to d9 with the baseline recipe. Each model trains on 614.4M tokens. d1 to d3 trained on a DGX Spark and d4 to d9 on Modal. The loss is averaged over log-spaced groups of steps. One seed per run."
 %}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=1
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A1 Problem 2(a), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A1 Problem 2(a), the baseline recipe at d1 to d3. The fit to d4 to d9 forecasts a final validation loss of 4.867 at d1, 3.888 at d2 and 3.504 at d3. Where do you expect d1 to d3 to land against those forecasts? And how much does each small model's loss curve flatten late in training?
+{: .block-warning }
 
 All losses below are the validation loss at the end of training, from one seed each.
 

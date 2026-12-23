@@ -171,6 +171,7 @@ learning rates at each.
     caption="Fitted optimal learning rate against training tokens for AdamW (left) and Hyperball (right) at the same three budgets, each with its own power law. The lines are solid over the budgets they were fitted to and dashed where they are extrapolated, and the squares are the learning rates they predict at 1.2288B tokens. The two learning rates are different quantities, so each panel has its own axis. Both axes cover the same ratio from bottom to top, so the slopes can be compared but the heights cannot."
 %}
 
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
 {% include figure.liquid
     path="/assets/img/posts/lr_transfer/p1e_parabolas.svg"
     class="z-depth-1 w-100"
@@ -179,7 +180,20 @@ learning rates at each.
     alt="Two panels of final validation loss against peak learning rate on a log axis, linear decay on the left and cosine decay on the right, each with three fitted curves for 154M, 307M and 614M tokens and a diamond labeled with the learning rate at each minimum."
     caption="Final validation loss against peak learning rate for AdamW with linear decay (left) and cosine decay (right), with three runs per budget. Each line is a quadratic in log learning rate through its three runs, and the number under each diamond is the fitted optimal learning rate. Both panels share the loss axis."
 %}
+{% endcomment %}
 
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=8
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 1(e), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 1(e), schedule variants. Does the best peak learning rate for linear decay transfer to cosine decay at the same token budget?
+{: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
 {% include figure.liquid
     path="/assets/img/posts/lr_transfer/p1e_schedules.svg"
     class="z-depth-1 w-100"
@@ -188,3 +202,15 @@ learning rates at each.
     alt="Two panels comparing constant, cosine and linear learning rate schedules. Left: final validation loss against peak learning rate at 614M tokens. Right: fitted optimal learning rate against training tokens on log axes, rising with budget for linear and cosine and falling for constant."
     caption="AdamW with linear decay, cosine decay and a constant learning rate, all after a linear warmup. Left: final validation loss against peak learning rate at 614.4M tokens. Right: fitted optimal learning rate at each budget, with a power law for each schedule. At 614M the linear and cosine diamonds coincide. The constant points at all three budgets come from the same three 614.4M runs, read at the validation step nearest each budget, so their warmup is 94 steps throughout. The other schedules use 1% of each run."
 %}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=9
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 1(e), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 1(e), schedule variants. Does the best learning rate for linear decay also work for a constant learning rate? As the token budget grows, does the best learning rate of each schedule scale the same way?
+{: .block-warning }

@@ -225,6 +225,7 @@ $$
 
 The first part is the size of the update. The second is positive when the step $$-\eta u_t$$ points along the current weights. The toy model with momentum gives 0.05 for the size and 0.92 to 0.95 for the alignment. The alignment is the larger part because momentum makes each step continue the last few.
 
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
 {% include figure.liquid
     path="/assets/img/posts/equilibrium_norm/p7_assumptions.webp"
     class="z-depth-1"
@@ -233,6 +234,18 @@ The first part is the size of the update. The second is positive when the step $
     alt="Stacked bars at four weight decays, with a line for the toy model just below or at 1 above each bar. The alignment part falls from 0.90 at weight decay 0.0333 to 0.88, 0.84 and 0.71 at 0.9. The size part stays between 0.04 and 0.05. The gap to the toy model is widest at weight decay 0.9."
     caption="What one update adds to the mean squared weight, in units of LR², split into the two parts above. Attention and MLP weights, averaged over 300 steps continued from the end of each run at LR 0.003. The black lines are the toy model with momentum. One seed."
 %}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=5
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A1 Problem 7, experiment 6, held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A1 Problem 7, experiment 6. The toy model assumes that AdamW knows the gradient size exactly and that gradients are independent from step to step. In real d8 runs at LR 0.003, how close does the growth of the mean squared weight per update come to the toy model? Does the gap change with weight decay from 0.0333 to 0.9?
+{: .block-warning }
 
 The updates grow the weights more slowly than the toy model says, and almost all of the difference is in the alignment. The difference is also larger at higher weight decay. At weight decay 0.9 the two parts add up to 0.75, where the toy model gives 0.98.
 
@@ -257,6 +270,7 @@ This leaves out corrections that add between 0.01 and 0.05 in our runs. In the t
 - If Adam knew the gradient size (A2), the first term would be 1.
 - If the gradients were pure noise (A1), a new gradient would have nothing to do with the weights, and the second term would average to 0.
 
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
 {% include figure.liquid
     path="/assets/img/posts/equilibrium_norm/p7_independence.webp"
     class="z-depth-1"
@@ -265,6 +279,18 @@ This leaves out corrections that add between 0.01 and 0.05 in our runs. In the t
     alt="Left: the growth lost to assumption A2 is 0.05 at every weight decay, while the growth lost to A1 rises from 0.02 at weight decay 0.0333 to 0.04, 0.08 and 0.19 at 0.9. Right: the correlation between gradients is about 0.03 to 0.04 one step apart, turns negative by 3 steps apart, reaches about -0.02 between 5 and 10 steps, and fades to about zero by 60 steps. The four weight decays look alike."
     caption="Left: how far each term falls below its toy model value. Right: the average correlation between the normalized gradients of two steps, against the number of steps between them. The toy model gives 0 everywhere. Same runs and weights as Figure 5. One seed."
 %}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=6
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A1 Problem 7, experiment 6, held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A1 Problem 7, experiment 6. Is a real run's normalized gradient correlated with the gradients of earlier steps? If so, with what sign, over how many steps, and does it depend on weight decay?
+{: .block-warning }
 
 Estimating the gradient size costs 0.05 at every weight decay. This is close to what we would expect from Adam alone. If we simulate the toy model with Adam's estimate in place of $$\sigma$$, the first term is 0.956. The estimate averages over only about 20 steps at $$\beta_2 = 0.95$$ and includes the current gradient, so an unusually large gradient is divided by an unusually large estimate.
 
