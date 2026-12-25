@@ -188,3 +188,91 @@ toc: true
 
 > **Prediction needed.** A2 Problem 4.1(d). How do you expect the movement of the normalized features at the midpoint and at the last layer to change from depth 2 to 1,000 under each prescription? Where will $$\omega_{\text{move}}$$ of the readout sit relative to 1/2 and 1?
 {: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/width_depth_transfer/p42a_loss_vs_lr.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=9
+    alt="Two panels, course baseline in orange on the left and µP in blue on the right, showing final validation loss at 153.6M tokens against peak base learning rate on a log axis for widths 128, 256 and 512 (supplied, dashed) in light to dark shades. A vertical dashed line marks the source learning rate 0.003. Under the course baseline the fitted minima shift right as width shrinks, from 0.0024 at width 512 to 0.0042 at 256 and 0.0076 at 128. Under µP all three minima stay clustered between 0.0021 and 0.0025 near the source learning rate."
+    caption="Final validation loss at 153.6M tokens (2,344 updates, batch 64) against peak base learning rate for the course baseline (left) and µP (right) at widths 128, 256 and 512, one seed per run. Each solid curve and diamond shows the 3-point local quadratic fit through that sweep's best sampled run and its two neighbors. The vertical dashed line marks Problem 1's best sampled learning rate at width 512 (0.003). Width 512 (dashed) is the course-supplied sweep trained on Modal with PyTorch 2.6.0, whereas widths 128 and 256 ran on the Spark with PyTorch 2.14.1 (measured +0.0096 higher at width 512, LR 0.003)."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=9
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 4.2(a), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 4.2(a), longer training at 153.6M tokens (batch 64, 2,344 updates, reference width 512). Does Problem 1's best sampled learning rate at width 512 (0.003) transfer to widths 128 and 256 under the course baseline and under µP? For each prescription, where do you expect the best learning rate to sit at widths 128 and 256?
+{: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/width_depth_transfer/p42b_optima.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=10
+    alt="Three panels summarizing width transfer at 153.6M tokens. Left: fitted optimal base learning rate against width on log axes, extended dashed to held-out width 1,024. Course baseline falls with slope −0.84 (predicting 0.00132 at width 1,024), while µP stays nearly flat with slope +0.08 (predicting 0.00261). Middle: fitted minimum validation loss (solid) and measured loss at transferred LR 0.003 (dashed) against width. Right: loss above each width's best measured run at widths 128 and 256. At transferred LR 0.003 baseline loses +0.065 at width 128, but after tuning LR baseline beats µP by 0.007 at width 128 and 0.005 at width 256."
+    caption="Left: 3-point fitted optimal base learning rates (diamonds) and best sampled learning rates (dots) against width, with least-squares power laws over widths 128, 256 and 512 extended to held-out width 1,024 (open squares). Vertical bars show 16th to 84th percentile ranges under seed noise of SD 0.0024. The dotted line scales width 512's fitted optimum as 1/n. Middle: fitted minimum loss (solid, diamonds) and measured loss at transferred LR 0.003 (dashed, open circles); width 512 is the supplied Modal run (~0.010 lower than the Spark environment). Right: measured loss above each width's best run at widths 128 and 256 (same Spark environment)."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=10
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 4.2(b), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 4.2(b). Over 153.6M tokens at widths 128 and 256, does the prescription with better learning-rate transfer also achieve the lower validation loss after tuning the learning rate? How do you expect this comparison to differ from the five-step test in Problem 4.1(a)?
+{: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/width_depth_transfer/p42a_alignment.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=11
+    alt="Six panels in two rows (course baseline in orange above, µP in blue below) and three columns tracing alignment from update 2 to 2,344 on a log axis at source LR 0.003 for widths 128, 256 and 512. Hidden-matrix update alignment α_upd (median and interquartile range across 56 matrices) and readout α_upd both climb to 0.90–0.98 around update 10, then decay across the rest of training to 0.58–0.64 by update 2,344. Readout ω_move stays flat at 0.50 on the no-alignment line throughout training in every run."
+    caption="Update alignment α_upd and readout–feature-change alignment ω_move throughout training at the transferred source learning rate 0.003, measured on 8 fixed validation sequences. Top row: course baseline; bottom row: µP. Left column: median (solid) and interquartile range (band) of α_upd across all 56 hidden matrices. Middle column: α_upd of the readout matrix. Right column: ω_move of the initial readout against the cumulative change in the final RMSNorm output. Width 512 is the supplied reference run. Update 1 has learning rate 0 and is omitted."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=11
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 4.2(a), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 4.2(a). Beyond the first five updates, how do you expect hidden-matrix and readout update alignment $$\alpha_{\text{upd}}$$, and readout–feature-change alignment $$\omega_{\text{move}}$$, to evolve over 2,344 updates at the source learning rate 0.003?
+{: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/width_depth_transfer/p42a_gradients.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=12
+    alt="Eight panels in two rows (course baseline in orange above, µP in blue below) and four columns tracing normalization and clipping diagnostics from update 1 to 2,344 on a log axis at source LR 0.003 for widths 128, 256 and 512. Block 0 input RMSNorm output starts at 0.92, 0.77 and 0.52 under baseline (as G/n crosses sqrt(epsilon)) and at 0.52 for all widths under µP. Pre-clipping gradient norms at step 1 grow with width under baseline (4.4 to 15.8) and shrink with width under µP (35.4 to 15.8), with embeddings contributing 93% to 99.5% of the squared gradient norm. Clipping is heaviest at µP width 128 (coefficient 0.028) and turns off everywhere by step 234."
+    caption="Normalization and gradient-clipping diagnostics at source learning rate 0.003 (RMSNorm ε = 10⁻⁵, global gradient clip = 1). Columns from left to right: RMS of the first block's input RMSNorm output, pre-clipping global gradient norm (log scale), fraction of squared gradient norm coming from the token embeddings, and the applied gradient clipping coefficient. Width 512 is the supplied reference run."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=12
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 4.2(a), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 4.2(a). With RMSNorm $$\epsilon = 10^{-5}$$ and global gradient clipping at 1 held fixed, how do you expect the baseline's $$G/n$$ embedding scale versus µP's $$G/n_0$$ scale to affect early pre-clipping gradient norms, the embedding's share of the squared gradient norm, and gradient clipping across widths 128, 256 and 512?
+{: .block-warning }

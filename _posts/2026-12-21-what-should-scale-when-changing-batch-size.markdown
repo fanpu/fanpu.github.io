@@ -90,3 +90,47 @@ toc: true
 
 > **Prediction needed.** A2 Problem 3.2(b), test runs of both hypotheses at batch 128 and 256. Hypothesis i keeps weight decay at 0.1 and takes the peak learning rate from the power law fitted in 3.2(a). At batch 128, is that learning rate better than half or double it? At batch 256, is it better than A1's best learning rate of 0.003? Hypothesis ii keeps peak learning rate at 0.0015 and scales weight decay in proportion to batch size, giving 0.88 at batch 128 and 1.76 at batch 256. Is the predicted weight decay the best of half, predicted and double? Which hypothesis reaches the lower loss at each batch size?
 {: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/batch_size_scaling/p32c_momentum.webp"
+    class="z-depth-1 w-75"
+    zoomable=true
+    num=5
+    alt="Final validation loss against momentum coefficient beta1 (0, 0.5, 0.8, 0.9, 0.95 and 0.98, spaced by log effective EMA horizon 1/(1-beta1) from 1 to 50 steps) at batch 8 in light blue, batch 256 in dark blue, and A1's batch 64 sweep in dashed gray. Stars mark the default beta1 = 0.9. Removing momentum (beta1 = 0) raises loss by 0.234 at batch 256 versus 0.045 at batch 8, with A1 batch 64 (+0.076) in between. Batch 8 falls monotonically to beta1 = 0.98, while batch 256 bottoms out at 0.9–0.95 and rises by 0.055 at 0.98."
+    caption="Final validation loss against AdamW's momentum coefficient β1 at β2 = 0.95 and 614.4M training tokens, one seed per run. Each batch size holds its best measured learning-rate and weight-decay pair from 3.2(b): LR 0.0015 and WD 0.05 at batch 8, LR 0.0015 and WD 1.76 at batch 256. The x-axis is log-spaced in 1 − β1, so the top axis shows the effective exponential moving average horizon 1/(1 − β1) in optimizer steps. Stars mark the default β1 = 0.9 baseline runs. The dashed gray curve shows A1's batch 64 sweep (LR 0.003, WD 0.1, same kernel path); its diverged β1 = 0.99 run (loss 5.17) is omitted so the y-axis stays readable."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=5
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 3.2(c), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 3.2(c), momentum ablation at batch 8 (LR 0.0015, WD 0.05) and batch 256 (LR 0.0015, WD 1.76), with $$\beta_2 = 0.95$$ held fixed. How much does removing momentum ($$\beta_1 = 0$$) hurt validation loss relative to $$\beta_1 = 0.9$$ at batch 8 versus batch 256? Across $$\beta_1 \in \{0, 0.5, 0.8, 0.9, 0.95, 0.98\}$$, which value do you expect to win at each batch size, and what happens at $$\beta_1 = 0.98$$?
+{: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/batch_size_scaling/p32c_val_curves.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=6
+    alt="Two panels, batch 8 on the left and batch 256 on the right, showing validation loss on a log axis against training tokens from 0 to 614M for six values of beta1 from 0 (light blue) to 0.98 (dark blue). At batch 8 the six curves stay tightly bundled and beta1 = 0.98 finishes lowest. At batch 256 the curves spread far wider: beta1 = 0 and 0.5 lag throughout with mild mid-run bumps, beta1 = 0.98 lags early and finishes above 0.8, and 0.9 and 0.95 finish lowest."
+    caption="Validation loss during training for all six values of β1 at batch 8 (left) and batch 256 (right), on a shared log loss axis, with β2 = 0.95 and one seed per run. Each curve plots all 24 scheduled evaluations over 614.4M training tokens."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=6
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 3.2(c), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 3.2(c). Over the course of training at batch 8 versus batch 256, how do you expect the validation-loss trajectories across $$\beta_1 \in \{0, 0.5, 0.8, 0.9, 0.95, 0.98\}$$ to separate? Does $$\beta_1 = 0.98$$ diverge or lag early at either batch size?
+{: .block-warning }
