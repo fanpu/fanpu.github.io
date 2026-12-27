@@ -276,3 +276,47 @@ toc: true
 
 > **Prediction needed.** A2 Problem 4.2(a). With RMSNorm $$\epsilon = 10^{-5}$$ and global gradient clipping at 1 held fixed, how do you expect the baseline's $$G/n$$ embedding scale versus µP's $$G/n_0$$ scale to affect early pre-clipping gradient norms, the embedding's share of the squared gradient norm, and gradient clipping across widths 128, 256 and 512?
 {: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/width_depth_transfer/p42d_loss_vs_lr.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=13
+    alt="Three panels, standard µP in blue, Depth-µP in green and CompleteP in pink, showing final validation loss at 153.6M tokens against peak base learning rate 0.0015, 0.003 and 0.006 on a log axis at width 512, for depths 4, 8 (supplied, dashed) and 16 in light to dark shades. A vertical dashed line marks the source learning rate 0.003. Loss falls with depth in every panel, from about 3.32 at depth 4 to 3.23 at depth 8 and 3.16 to 3.17 at depth 16. The fitted minima stay between 0.0020 and 0.0027. Depth-µP at depth 4 and CompleteP at depth 16 have their lowest run at 0.0015."
+    caption="Final validation loss at 153.6M tokens (2,344 updates, batch 64) against peak base learning rate at width 512 under standard µP (left), Depth-µP (middle) and CompleteP (right), with reference depth 8, one seed per run. Each solid curve and diamond shows the quadratic fit in log learning rate through the three runs at that depth. Depth 8 (dashed) is the same model under all three rules: the course-supplied sweep trained on Modal with PyTorch 2.6.0, whereas depths 4 and 16 ran on the Spark with PyTorch 2.14.1 (measured +0.0096 higher at depth 8, LR 0.003). For Depth-µP at depth 4 and CompleteP at depth 16 the lowest run is at 0.0015, the edge of the grid."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=13
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 4.2(d), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 4.2(d), depth transfer at width 512 and 153.6M tokens with reference depth 8. Does Problem 1's best sampled learning rate (0.003) transfer to depths 4 and 16 under standard µP, Depth-µP and CompleteP? For each rule, where do you expect the best learning rate to sit at depths 4 and 16?
+{: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/width_depth_transfer/p42d_optima.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=14
+    alt="Three panels summarizing depth transfer at width 512. Left: fitted optimal base learning rate against depth 4, 8 and 16 on log axes. Standard µP moves least, from 0.0026 to 0.0024 to 0.0022. Depth-µP rises from 0.0020 to 0.0027 and CompleteP falls from 0.0026 to 0.0020. Middle: fitted minimum loss (solid) and measured loss at 0.003 (dashed) fall from about 3.32 at depth 4 to 3.16 to 3.17 at depth 16 for all three rules. Right: loss above each depth's best run. At depth 4 standard µP is best and Depth-µP is 0.014 behind; at depth 16 Depth-µP is best and standard µP and CompleteP are 0.011 and 0.013 behind. Training at 0.003 costs at most 0.005 relative to a rule's own best run."
+    caption="Left: fitted optimal base learning rates (diamonds) and best sampled learning rates (dots) against depth for the three depth rules, with vertical bars for the 16th to 84th percentile under seed noise of SD 0.0024. Depth 8 (black) is shared by all three rules. Middle: fitted minimum loss (solid, diamonds) and measured loss at the transferred learning rate 0.003 (dashed, open circles); depth 8 is the supplied Modal run (about 0.010 lower than the Spark environment). Right: measured loss above the best run at each depth, for every rule's best run (filled) and its run at 0.003 (open), at depths 4 and 16 (same Spark environment)."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=14
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 4.2(d), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 4.2(d). After fitting each loss–learning rate curve, does a depth correction (Depth-µP or CompleteP) improve learning-rate transfer over standard µP, the tuned loss, or both? How much loss do you expect each rule to lose at the transferred 0.003 compared with its best run?
+{: .block-warning }
