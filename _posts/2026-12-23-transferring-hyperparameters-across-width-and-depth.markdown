@@ -279,10 +279,54 @@ toc: true
 
 {% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
 {% include figure.liquid
-    path="/assets/img/posts/width_depth_transfer/p42d_loss_vs_lr.webp"
+    path="/assets/img/posts/width_depth_transfer/p42c_loss_vs_lr.webp"
     class="z-depth-1 w-100"
     zoomable=true
     num=13
+    alt="Two panels, course baseline in orange on the left and µP in blue on the right, showing final validation loss at 153.6M tokens against peak base learning rate on a log axis at held-out width 1,024. Dots are a factor-of-2 sweep (0.000375 to 0.003 for the baseline, 0.00075 to 0.006 for µP), a filled square is the run at the power-law prediction, and dotted and dashed vertical lines mark the predicted learning rate and the source learning rate 0.003. Baseline: the fitted optimum is 0.00120, the run at the predicted 0.00132 ends at 3.115, the best run, at 0.0015, ends at 3.111, and the run at 0.003 ends at 3.215. µP: the fitted optimum is 0.00238, the run at the predicted 0.00261 ends at 3.094 and is the lowest, and the run at 0.003 ends at 3.096."
+    caption="Final validation loss at 153.6M tokens (2,344 updates, batch 64) against peak base learning rate at held-out width 1,024 for the course baseline (left) and µP (right), one seed per run, all on the Spark with PyTorch 2.14.1. Each curve and diamond shows the quadratic fit in log learning rate through the best sweep run and its two neighbors. The fit does not use the run at the predicted learning rate (square). The predicted learning rates come from the power laws fitted to widths 128, 256 and 512 in Figure 10."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=13
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 4.2(c), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 4.2(c), held-out width 1,024 at 153.6M tokens. The power laws fitted to the optimal learning rates at widths 128, 256 and 512 in Problem 4.2(b) predict an optimal base learning rate of 0.00132 for the course baseline and 0.00261 for µP at width 1,024. How close do you expect each prediction to land to the fitted optimum of a local learning rate sweep at width 1,024?
+{: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/width_depth_transfer/p42c_optima.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=14
+    alt="Three panels. Left: fitted optimal base learning rate against width on log axes, with the power laws from widths 128, 256 and 512 extended dashed to width 1,024. At width 1,024 the open squares are the predictions (0.00132 for the baseline, 0.00261 for µP) and the filled diamonds the fitted optima (0.00120 and 0.00238), so each prediction is about 1.1 times the fit. Middle: fitted minimum loss (solid) and measured loss at 0.003 (dashed) against widths 128 to 1,024. At width 1,024 the baseline's run at 0.003 sits about 0.11 above its fitted minimum and µP's about 0.008 above. Right: loss above each prescription's own best run at width 1,024. The baseline loses 0.004 at its predicted learning rate and 0.104 at 0.003. µP's run at its predicted learning rate is its best run, and 0.003 loses 0.002."
+    caption="Left: 3-point fitted optimal base learning rates (diamonds) and best sampled learning rates (dots) against width, with the power laws over widths 128, 256 and 512 extended to held-out width 1,024 (open squares, the predictions). The fitted optima at 1,024 are drawn just right of the squares so both show. Vertical bars show 16th to 84th percentile ranges under seed noise of SD 0.0024. Middle: fitted minimum loss (solid, diamonds) and measured loss at the transferred learning rate 0.003 (dashed, open circles). Width 512 is the supplied Modal run (about 0.010 lower than the Spark environment). Right: measured loss above each prescription's own best run at width 1,024, at the predicted learning rate (filled squares) and at 0.003 (open circles)."
+%}
+{% endcomment %}
+
+{% include figure.liquid
+    path="/assets/img/posts/prediction_placeholder.webp"
+    class="z-depth-1 w-75"
+    num=14
+    alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
+    caption="Placeholder for a figure from A2 Problem 4.2(c), held until Fan Pu gives his prediction."
+%}
+
+> **Prediction needed.** A2 Problem 4.2(c). At width 1,024, how much loss do you expect each prescription to lose at its predicted learning rate and at the directly transferred 0.003, compared with its best run? Does fitting the width dependence improve on direct transfer?
+{: .block-warning }
+
+{% comment %} Held until Fan Pu gives his prediction. To restore, delete these comment tags and the placeholder and note below.
+{% include figure.liquid
+    path="/assets/img/posts/width_depth_transfer/p42d_loss_vs_lr.webp"
+    class="z-depth-1 w-100"
+    zoomable=true
+    num=15
     alt="Three panels, standard µP in blue, Depth-µP in green and CompleteP in pink, showing final validation loss at 153.6M tokens against peak base learning rate 0.0015, 0.003 and 0.006 (plus 0.00075 for Depth-µP at depth 4 and CompleteP at depth 16) on a log axis at width 512, for depths 4, 8 (supplied, dashed) and 16 in light to dark shades. A vertical dashed line marks the source learning rate 0.003. Loss falls with depth in every panel, from about 3.32 at depth 4 to 3.23 at depth 8 and 3.16 to 3.17 at depth 16. The fitted minima stay between 0.0020 and 0.0027. Depth-µP at depth 4 and CompleteP at depth 16 have their lowest run at 0.0015."
     caption="Final validation loss at 153.6M tokens (2,344 updates, batch 64) against peak base learning rate at width 512 under standard µP (left), Depth-µP (middle) and CompleteP (right), with reference depth 8, one seed per run. Each solid curve and diamond shows the quadratic fit in log learning rate through the three runs centered on the lowest run at that depth. Depth 8 (dashed) is the same model under all three rules: the course-supplied sweep trained on Modal with PyTorch 2.6.0, whereas depths 4 and 16 ran on the Spark with PyTorch 2.14.1 (measured +0.0096 higher at depth 8, LR 0.003). For Depth-µP at depth 4 and CompleteP at depth 16 the lowest run is at 0.0015, so each has an extra run at 0.00075 and its fit is centered on 0.0015."
 %}
@@ -291,7 +335,7 @@ toc: true
 {% include figure.liquid
     path="/assets/img/posts/prediction_placeholder.webp"
     class="z-depth-1 w-75"
-    num=13
+    num=15
     alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
     caption="Placeholder for a figure from A2 Problem 4.2(d), held until Fan Pu gives his prediction."
 %}
@@ -304,7 +348,7 @@ toc: true
     path="/assets/img/posts/width_depth_transfer/p42d_optima.webp"
     class="z-depth-1 w-100"
     zoomable=true
-    num=14
+    num=16
     alt="Three panels summarizing depth transfer at width 512. Left: fitted optimal base learning rate against depth 4, 8 and 16 on log axes. Standard µP moves least, from 0.0026 to 0.0024 to 0.0022. Depth-µP rises from 0.0020 to 0.0027 and CompleteP falls from 0.0026 to 0.0020. Middle: fitted minimum loss (solid) and measured loss at 0.003 (dashed) fall from about 3.32 at depth 4 to 3.16 to 3.17 at depth 16 for all three rules. Right: loss above each depth's best run. At depth 4 standard µP is best and Depth-µP is 0.014 behind; at depth 16 Depth-µP is best and standard µP and CompleteP are 0.011 and 0.013 behind. Training at 0.003 costs at most 0.005 relative to a rule's own best run."
     caption="Left: fitted optimal base learning rates (diamonds) and best sampled learning rates (dots) against depth for the three depth rules, with vertical bars for the 16th to 84th percentile under seed noise of SD 0.0024. Depth 8 (black) is shared by all three rules. Middle: fitted minimum loss (solid, diamonds) and measured loss at the transferred learning rate 0.003 (dashed, open circles); depth 8 is the supplied Modal run (about 0.010 lower than the Spark environment). Right: measured loss above the best run at each depth, for every rule's best run (filled) and its run at 0.003 (open), at depths 4 and 16 (same Spark environment)."
 %}
@@ -313,7 +357,7 @@ toc: true
 {% include figure.liquid
     path="/assets/img/posts/prediction_placeholder.webp"
     class="z-depth-1 w-75"
-    num=14
+    num=16
     alt="Gray placeholder panel that reads: Figure held until Fan Pu gives his prediction."
     caption="Placeholder for a figure from A2 Problem 4.2(d), held until Fan Pu gives his prediction."
 %}
