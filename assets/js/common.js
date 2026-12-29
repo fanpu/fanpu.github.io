@@ -1,3 +1,22 @@
+// Keep the floating button beside Giscus only when it fits in the margin.
+{
+  const backToTop = document.getElementById("back-to-top");
+  const comments = document.getElementById("giscus_thread");
+  if (backToTop && comments) {
+    let commentsVisible = false;
+    const updateBackToTop = () => {
+      const overlaps = commentsVisible && comments.getBoundingClientRect().right > backToTop.getBoundingClientRect().left;
+      backToTop.style.visibility = overlaps ? "hidden" : "";
+    };
+
+    new IntersectionObserver(([entry]) => {
+      commentsVisible = entry.isIntersecting;
+      updateBackToTop();
+    }).observe(comments);
+    window.addEventListener("resize", updateBackToTop);
+  }
+}
+
 $(document).ready(function () {
   // add toggle functionality to abstract, award and bibtex buttons
   $("a.abstract").click(function () {

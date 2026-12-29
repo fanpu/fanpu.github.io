@@ -1,7 +1,6 @@
 <div id="giscus_thread" style="max-width: {{ site.max_width }}; margin: 0 auto;">
   {% if site.giscus.repo %}
     <script>
-      let giscusTheme = determineComputedTheme();
       let giscusAttributes = {
         src: 'https://giscus.app/client.js',
         'data-repo': '{{ site.giscus.repo }}',
@@ -13,7 +12,7 @@
         'data-reactions-enabled': '{{ site.giscus.reactions_enabled }}',
         'data-emit-metadata': '{{ site.giscus.emit_metadata }}',
         'data-input-position': '{{ site.giscus.input_position }}',
-        'data-theme': giscusTheme,
+        'data-theme': document.documentElement.dataset.theme || {{ site.giscus.theme | default: 'light' | jsonify }},
         'data-lang': '{{ site.giscus.lang }}',
         crossorigin: 'anonymous',
         async: '',
