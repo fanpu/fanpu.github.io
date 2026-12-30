@@ -21,6 +21,12 @@
 #   series: delta-rule                            # optional, see 5
 #   part: 1
 
+- title: "The descent lemma"
+  url: /artifacts/descent-lemma/
+  thumb: /assets/img/artifacts/descent-lemma.webp
+  date: 2026-12-30
+  blurb: "Gradient descent only knows which way is down at the spot where it stands, so a step that is too long can overshoot and raise the loss. The descent lemma says how far you can safely go, and how much the loss has to drop when you do. This page proves it with a picture of a triangle, then uses it to explain the 1/L step size, how fast gradient descent converges, and why SGD stalls at a noise floor. It ends with a small neural network that keeps training well past the point where the lemma promises anything."
+
 - title: "Mean-field parameterization"
   url: /artifacts/mean-field-parameterization/
   thumb: /assets/img/artifacts/mean-field-parameterization.webp
